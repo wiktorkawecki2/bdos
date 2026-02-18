@@ -1,4 +1,4 @@
-# Google Ads — Instrukcje analizy danych
+# Wiedza ekspercka — Diagnostyka i analiza
 
 ## Zasady analizy kampanii
 
@@ -54,8 +54,44 @@ Aby zdekodować ID lokalizacji → nazwa, użyj `GeoTargetConstantService` lub s
 | 34 | LOCATION_GROUP |
 | 35 | AUDIENCE |
 
+## Enum: BiddingStrategyType
+
+| Wartość | Nazwa |
+|---|---|
+| 2 | ENHANCED_CPC |
+| 3 | MANUAL_CPC |
+| 4 | MANUAL_CPM |
+| 6 | TARGET_CPA |
+| 8 | TARGET_ROAS |
+| 9 | MAXIMIZE_CLICKS |
+| 10 | MAXIMIZE_CONVERSIONS |
+| 11 | MAXIMIZE_CONVERSION_VALUE |
+| 13 | MANUAL_CPV |
+| 15 | TARGET_IMPRESSION_SHARE |
+
+## Enum: AdvertisingChannelType
+
+| Wartość | Typ |
+|---|---|
+| 2 | SEARCH |
+| 3 | DISPLAY |
+| 4 | SHOPPING |
+| 6 | VIDEO |
+| 10 | PERFORMANCE_MAX |
+| 14 | DEMAND_GEN |
+
 ## Pola wymagające uwagi
 
 - `campaign_criterion.type` w protobuf to `type_` (z podkreślnikiem) — Python rezerwuje `type`
 - Gdy filtrujesz po polu w WHERE, musi być też w SELECT
 - Protobuf `use_proto_plus=False`: pola enum zwracają int, trzeba mapować ręcznie w ENUM_MAPS (client.py)
+
+## Obszary do uzupełnienia
+
+- **CPA / ROAS / CTR** — progi referencyjne per branża i typ kampanii
+- **Lost Impression Share** — diagnostyka budżetowa i rankingowa (search_lost_is_budget, search_lost_is_rank)
+- **Quality Score** — analiza komponentów (expected_ctr, ad_relevance, landing_page_experience)
+- **Search Partners** — kiedy warto wyłączyć, jak mierzyć wpływ
+- **Search terms waste** — automatyczna identyfikacja marnowanych fraz, progi kosztu bez konwersji
+- **Priorytetyzacja** — jak ważyć problemy (high/medium/low) na podstawie wpływu finansowego
+- **Tracking** — weryfikacja poprawności śledzenia konwersji, rozbieżności GA4 vs Google Ads
