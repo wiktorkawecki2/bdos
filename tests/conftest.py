@@ -92,16 +92,13 @@ def sample_search_terms():
 @pytest.fixture
 def registry_with_account(tmp_dir, sample_account):
     """Registry z jednym kontem."""
-    accounts_dir = tmp_dir / "accounts"
-    accounts_dir.mkdir()
-
-    data = {
+    data = {"test": {
         "name": sample_account.name,
         "id": sample_account.id,
         "currency": sample_account.currency,
         "rules": [r.model_dump() for r in sample_account.rules],
-    }
-    with open(accounts_dir / "test.yaml", "w") as f:
+    }}
+    with open(tmp_dir / "accounts.yaml", "w") as f:
         yaml.dump(data, f)
 
     return Registry(gads_dir=tmp_dir)

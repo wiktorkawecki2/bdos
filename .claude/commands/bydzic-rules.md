@@ -3,7 +3,7 @@ Pokaż i edytuj reguły diagnostyczne konta Google Ads.
 Zapytaj mnie o nazwę konta (alias).
 
 Potem:
-1. Wczytaj ~/.gads/accounts/{alias}.yaml
+1. Wczytaj konto z ~/.gads/accounts.yaml (klucz = alias)
 2. Pokaż aktualne reguły w czytelnej formie:
 
    🔴 HIGH: CPA za wysokie — campaigns — cpa > 150

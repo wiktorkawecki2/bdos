@@ -10,7 +10,7 @@ gads/
 ├── core/
 │   ├── client.py           # Google Ads API wrapper (google-ads lib)
 │   ├── store.py            # SQLite: cache, snapshoty, op_log
-│   ├── registry.py         # Wczytuje konta z ~/.gads/accounts/*.yaml
+│   ├── registry.py         # Wczytuje konta z ~/.gads/accounts.yaml
 │   └── formatter.py        # Wyniki → tekst (max 30 linii)
 ├── engine/
 │   ├── query_engine.py     # Dynamiczny GAQL builder (SCHEMA + build + execute)
@@ -28,7 +28,7 @@ google-ads, typer, pydantic, pandas, pyyaml, rich, mcp
 ## Konfiguracja użytkownika (~/.gads/)
 
 credentials.yaml — OAuth do Google Ads API
-accounts/{alias}.yaml — jedno konto = jeden plik z regułami
+accounts.yaml — wszystkie konta z regułami w jednym pliku
 store.db — auto-tworzone
 
 ## Moduły — co robi każdy
@@ -37,7 +37,7 @@ store.db — auto-tworzone
 
 **store.py**: SQLite z 3 tabelami: query_cache (hash klucz, zlib data, TTL), metric_snapshots (dzienne metryki per kampania), op_log (każda operacja). Metoda sql() do surowych zapytań.
 
-**registry.py**: skanuje ~/.gads/accounts/*.yaml, zwraca listę kont. Pydantic model: name, id, currency, rules[], safety{}.
+**registry.py**: wczytuje ~/.gads/accounts.yaml, zwraca listę kont. Pydantic model: name, id, currency, rules[], safety{}.
 
 **query_engine.py**: słownik SCHEMA definiuje encje (campaigns, keywords, search_terms, ads, adgroups, products, audiences, extensions, change_events) z ich polami i metrykami Google Ads API. build(entity, metrics, filters, days, sort, limit) → GAQL string. Filtr "cost > 100" → "metrics.cost_micros > 100000000". execute() = build + client.query + cache.
 

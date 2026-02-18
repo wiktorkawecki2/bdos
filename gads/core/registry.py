@@ -57,16 +57,13 @@ class Registry:
         self._load()
 
     def _load(self):
-        accounts_dir = self.gads_dir / "accounts"
-        if not accounts_dir.exists():
+        path = self.gads_dir / "accounts.yaml"
+        if not path.exists():
             return
-        for path in sorted(accounts_dir.glob("*.yaml")):
-            alias = path.stem
-            with open(path) as f:
-                data = yaml.safe_load(f)
-            if data:
-                account = Account(**data, alias=alias)
-                self._accounts[alias] = account
+        with open(path) as f:
+            data = yaml.safe_load(f) or {}
+        for alias, account_data in data.items():
+            self._accounts[alias] = Account(**account_data, alias=alias)
 
     @property
     def credentials(self) -> Credentials:
@@ -95,11 +92,13 @@ class Registry:
         return list(self._accounts.keys())
 
     def save_account(self, alias: str, account_data: dict):
-        accounts_dir = self.gads_dir / "accounts"
-        accounts_dir.mkdir(parents=True, exist_ok=True)
-        path = accounts_dir / f"{alias}.yaml"
+        self.gads_dir.mkdir(parents=True, exist_ok=True)
+        path = self.gads_dir / "accounts.yaml"
+        existing = {}
+        if path.exists():
+            with open(path) as f:
+                existing = yaml.safe_load(f) or {}
+        existing[alias] = account_data
         with open(path, "w") as f:
-            yaml.dump(account_data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
-        # reload
-        account = Account(**account_data, alias=alias)
-        self._accounts[alias] = account
+            yaml.dump(existing, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        self._accounts[alias] = Account(**account_data, alias=alias)
