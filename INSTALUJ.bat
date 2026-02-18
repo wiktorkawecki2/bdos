@@ -44,7 +44,6 @@ exit /b 1
 
 :dirs
 if not exist "%USERPROFILE%\.gads" mkdir "%USERPROFILE%\.gads"
-if not exist "%USERPROFILE%\.gads\accounts" mkdir "%USERPROFILE%\.gads\accounts"
 
 if exist "%USERPROFILE%\.gads\credentials.yaml" goto :credok
 

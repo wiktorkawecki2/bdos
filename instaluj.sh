@@ -27,7 +27,7 @@ echo "  [OK] GADS zainstalowany"
 echo ""
 
 # Stwórz katalog
-mkdir -p ~/.gads/accounts
+mkdir -p ~/.gads
 
 # Credentials
 if [ -f ~/.gads/credentials.yaml ]; then
