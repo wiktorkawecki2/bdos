@@ -140,7 +140,7 @@ class AdsClient:
         return obj
 
     def _convert_value(self, field_name: str, value) -> Any:
-        """Konwertuje micros→waluta, enum→string."""
+        """Konwertuje micros→waluta, enum→string, protobuf→natywny Python."""
         if value is None:
             return None
 
@@ -157,6 +157,13 @@ class AdsClient:
         # Enumy
         if field_name in ENUM_MAPS:
             return ENUM_MAPS[field_name].get(value, str(value))
+
+        # Konwertuj protobuf kontenery (RepeatedScalarContainer itp.) na natywne typy
+        if hasattr(value, '__iter__') and not isinstance(value, (str, bytes)):
+            try:
+                return list(value)
+            except TypeError:
+                return str(value)
 
         return value
 

@@ -9,6 +9,17 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 
+class _SafeEncoder(json.JSONEncoder):
+    """JSON encoder odporny na protobuf typy (RepeatedScalarContainer itp.)."""
+    def default(self, obj):
+        if hasattr(obj, '__iter__'):
+            try:
+                return list(obj)
+            except TypeError:
+                pass
+        return str(obj)
+
+
 @dataclass
 class CacheEntry:
     data: list[dict]
@@ -87,7 +98,7 @@ class Store:
                   date_from: str, date_to: str,
                   data: list[dict], ttl_hours: int = 24):
         key = self._cache_key(account_id, gaql, date_from, date_to)
-        compressed = zlib.compress(json.dumps(data).encode())
+        compressed = zlib.compress(json.dumps(data, cls=_SafeEncoder).encode())
         self.conn.execute(
             """INSERT OR REPLACE INTO query_cache
                (key, account_id, gaql, date_from, date_to, rows, data, ttl_hours)
