@@ -1,9 +1,10 @@
-"""Testy query_engine — budowanie GAQL."""
+"""Testy query_engine — budowanie GAQL, mapowanie pól, parsowanie SELECT."""
 
 import pytest
 from unittest.mock import MagicMock
 
-from gads.engine.query_engine import QueryEngine, SCHEMA
+from gads.core.client import AdsClient
+from gads.engine.query_engine import QueryEngine, SCHEMA, SCHEMA_API_VERSION
 
 
 @pytest.fixture
@@ -92,3 +93,99 @@ def test_derived_metrics(engine):
     assert result[0]["cpa"] == 10.0
     assert result[0]["roas"] == 5.0
     assert "cpa" not in result[1]  # 0 konwersji = brak CPA
+
+
+def test_sort_space_format(engine):
+    """Sort ze spacją: 'cost desc' powinien działać jak 'cost_desc'."""
+    gaql = engine.build("campaigns", sort="cost desc", days=30)
+    assert "ORDER BY metrics.cost_micros DESC" in gaql
+
+
+def test_sort_space_asc(engine):
+    gaql = engine.build("campaigns", sort="impressions asc", days=30)
+    assert "ORDER BY metrics.impressions ASC" in gaql
+
+
+def test_build_field_map(engine):
+    """_build_field_map zwraca poprawne mapowanie gaql → alias."""
+    field_map = engine._build_field_map("search_terms")
+    assert field_map["search_term_view.search_term"] == "term"
+    assert field_map["campaign.name"] == "campaign"
+    assert field_map["ad_group.name"] == "adgroup"
+    assert field_map["metrics.cost_micros"] == "cost"
+    assert field_map["metrics.conversions"] == "conversions"
+
+
+def test_build_field_map_campaigns(engine):
+    field_map = engine._build_field_map("campaigns")
+    assert field_map["campaign.name"] == "name"
+    assert field_map["campaign_budget.amount_micros"] == "budget"
+    assert field_map["metrics.cost_micros"] == "cost"
+    assert field_map["metrics.search_budget_lost_impression_share"] == "search_lost_is_budget"
+
+
+def test_build_field_map_keywords(engine):
+    field_map = engine._build_field_map("keywords")
+    assert field_map["ad_group_criterion.keyword.text"] == "keyword"
+    assert field_map["ad_group_criterion.quality_info.quality_score"] == "quality_score"
+    assert field_map["ad_group.name"] == "adgroup"
+
+
+def test_schema_api_version():
+    """SCHEMA_API_VERSION jest ustawiona."""
+    assert SCHEMA_API_VERSION == "v23"
+
+
+class TestParseSelectFields:
+    """Testy parsowania SELECT z GAQL (client._parse_select_fields)."""
+
+    @pytest.fixture
+    def client(self):
+        """Mockowany AdsClient do testowania _parse_select_fields."""
+        c = MagicMock(spec=AdsClient)
+        c._parse_select_fields = AdsClient._parse_select_fields.__get__(c)
+        return c
+
+    def test_multiline_gaql(self, client):
+        gaql = """SELECT
+  campaign.name,
+  metrics.cost_micros,
+  metrics.impressions
+FROM campaign
+WHERE segments.date DURING LAST_30_DAYS"""
+        fields = client._parse_select_fields(gaql)
+        assert fields == ["campaign.name", "metrics.cost_micros", "metrics.impressions"]
+
+    def test_single_line_gaql(self, client):
+        gaql = "SELECT campaign.name, metrics.clicks FROM campaign"
+        fields = client._parse_select_fields(gaql)
+        assert fields == ["campaign.name", "metrics.clicks"]
+
+    def test_search_terms_gaql(self, client):
+        gaql = """SELECT
+  search_term_view.search_term,
+  campaign.name,
+  ad_group.name,
+  metrics.cost_micros,
+  metrics.conversions
+FROM search_term_view
+WHERE segments.date DURING LAST_30_DAYS"""
+        fields = client._parse_select_fields(gaql)
+        assert "search_term_view.search_term" in fields
+        assert "metrics.cost_micros" in fields
+        assert len(fields) == 5
+
+    def test_empty_gaql(self, client):
+        assert client._parse_select_fields("") == []
+        assert client._parse_select_fields("garbage") == []
+
+    def test_with_segments(self, client):
+        gaql = """SELECT
+  campaign.name,
+  metrics.cost_micros,
+  segments.date
+FROM campaign
+WHERE segments.date DURING LAST_7_DAYS"""
+        fields = client._parse_select_fields(gaql)
+        assert "segments.date" in fields
+        assert len(fields) == 3

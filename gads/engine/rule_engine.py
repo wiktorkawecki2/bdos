@@ -212,8 +212,8 @@ class RuleEngine:
             except (ValueError, KeyError):
                 return False
 
-        # Standardowy: "cpa > 150"
-        match_num = re.match(r"(\w+)\s*([><=!]+)\s*([\d.]+)", expr)
+        # Standardowy: "cpa > 150" (obsługuje też ujemne: "cost_change_pct < -50")
+        match_num = re.match(r"(\w+)\s*([><=!]+)\s*(-?[\d.]+)", expr)
         if match_num:
             field, op_str, value = match_num.groups()
             actual = row.get(field)

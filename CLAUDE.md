@@ -2,6 +2,10 @@
 
 CLI + MCP do zarządzania kontami Google Ads. Python 3.12+.
 
+## Dla kogo
+
+Produkt dla specjalistów Google Ads, właścicieli agencji reklamowych i e-commerce managerów. Użytkownicy znają Google Ads, nie muszą znać Pythona. Wszelkie komunikaty, warningi i instrukcje — pisać zrozumiałym językiem branży reklamowej, bez żargonu programistycznego.
+
 ## Struktura
 
 ```

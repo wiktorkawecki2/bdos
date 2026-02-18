@@ -1,5 +1,6 @@
 """QueryEngine — buduje GAQL dynamicznie z parametrów."""
 
+import logging
 import re
 import time
 from datetime import datetime, timedelta
@@ -7,6 +8,48 @@ from datetime import datetime, timedelta
 from gads.core.client import AdsClient
 from gads.core.formatter import QueryResult
 from gads.core.store import Store
+
+log = logging.getLogger(__name__)
+
+# Wersja Google Ads API, dla której SCHEMA został zwalidowany.
+SCHEMA_API_VERSION = "v23"
+
+_schema_checked = False
+
+
+def check_api_version():
+    """Sprawdza czy google-ads library pasuje do SCHEMA_API_VERSION.
+
+    Loguje WARNING jeśli domyślna wersja API w bibliotece jest nowsza
+    niż ta, na którą SCHEMA był walidowany.
+    """
+    global _schema_checked
+    if _schema_checked:
+        return
+    _schema_checked = True
+
+    try:
+        import google.ads.googleads
+        import os
+        pkg_dir = os.path.dirname(google.ads.googleads.__file__)
+        available = sorted(
+            [d for d in os.listdir(pkg_dir) if d.startswith("v")],
+            reverse=True,
+        )
+        if not available:
+            return
+
+        newest = available[0]  # np. "v24"
+        if newest != SCHEMA_API_VERSION:
+            log.warning(
+                "Google Ads API ma nowa wersje (%s). GADS byl testowany "
+                "na %s. Jesli cos nie dziala, napisz w Claude: "
+                "\"Zaktualizuj GADS do %s\".",
+                newest, SCHEMA_API_VERSION, newest,
+            )
+    except Exception:
+        pass
+
 
 # Schemat: encja → (resource, pola, metryki, segmenty)
 SCHEMA: dict[str, dict] = {
@@ -124,6 +167,7 @@ class QueryEngine:
     def __init__(self, client: AdsClient, store: Store | None = None):
         self.client = client
         self.store = store
+        check_api_version()
 
     def build(self,
               entity: str,
@@ -252,9 +296,10 @@ class QueryEngine:
                     account_id=self.client.account.id, date_range=dr
                 )
 
-        # Execute
+        # Execute — z mapowaniem pól SCHEMA
+        field_map = self._build_field_map(entity)
         t0 = time.time()
-        data = self.client.query(gaql)
+        data = self.client.query(gaql, field_map=field_map)
         execution_ms = int((time.time() - t0) * 1000)
 
         # Cache put
@@ -299,7 +344,14 @@ class QueryEngine:
         schema = SCHEMA[entity]
         all_fields = {**schema["fields"], **schema.get("metrics", {})}
 
-        # Format: "cost_desc" lub "conversions_asc"
+        # Format ze spacją: "cost desc" lub "conversions asc"
+        space_parts = sort.rsplit(" ", 1)
+        if len(space_parts) == 2 and space_parts[1].lower() in ("asc", "desc"):
+            key, direction = space_parts
+            if key in all_fields:
+                return f"{all_fields[key]} {direction.upper()}"
+
+        # Format z podkreślnikiem: "cost_desc" lub "conversions_asc"
         parts = sort.rsplit("_", 1)
         if len(parts) == 2 and parts[1] in ("asc", "desc"):
             key, direction = parts
@@ -325,3 +377,17 @@ class QueryEngine:
                 row["roas"] = round(conv_value / cost, 2)
 
         return data
+
+    def _build_field_map(self, entity: str) -> dict[str, str]:
+        """Buduje mapę gaql_field → alias SCHEMA dla encji.
+
+        Dzięki temu client.query() zwraca klucze zgodne z SCHEMA:
+        np. 'search_term_view.search_term' → 'term', 'ad_group.name' → 'adgroup'
+        """
+        schema = SCHEMA.get(entity, {})
+        field_map = {}
+        for alias, gaql_name in schema.get("fields", {}).items():
+            field_map[gaql_name] = alias
+        for alias, gaql_name in schema.get("metrics", {}).items():
+            field_map[gaql_name] = alias
+        return field_map

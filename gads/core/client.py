@@ -1,5 +1,6 @@
 """AdsClient — wrapper na google-ads-python z konwersją danych i retry."""
 
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -65,13 +66,21 @@ class AdsClient:
             config["login_customer_id"] = mcc_id
         self._client = _GoogleAdsClient.load_from_dict(config)
 
-    def query(self, gaql: str, max_retries: int = 3) -> list[dict]:
-        """Wykonaj GAQL, zwróć listę słowników z czystymi danymi."""
+    def query(self, gaql: str, field_map: dict[str, str] | None = None,
+              max_retries: int = 3) -> list[dict]:
+        """Wykonaj GAQL, zwróć listę słowników z czystymi danymi.
+
+        Args:
+            gaql: zapytanie GAQL
+            field_map: opcjonalna mapa gaql_field → alias (np. z SCHEMA)
+            max_retries: ile razy ponowić przy rate limit
+        """
         t0 = time.time()
         error_msg = None
+        select_fields = self._parse_select_fields(gaql)
         try:
             rows = self._execute_with_retry(gaql, max_retries)
-            result = [self._convert_row(row) for row in rows]
+            result = [self._convert_row(row, select_fields, field_map) for row in rows]
             return result
         except Exception as e:
             error_msg = str(e)
@@ -101,15 +110,26 @@ class AdsClient:
                 else:
                     raise
 
-    def _convert_row(self, row) -> dict:
-        """Konwertuje wiersz protobuf na czysty dict z konwersją micros i enumów."""
+    def _convert_row(self, row, select_fields: list[str] | None = None,
+                     field_map: dict[str, str] | None = None) -> dict:
+        """Konwertuje wiersz protobuf na czysty dict z konwersją micros i enumów.
+
+        Args:
+            row: wiersz protobuf z Google Ads API
+            select_fields: lista pól z SELECT (ogranicza ekstrakcję)
+            field_map: mapa gaql_field → alias (nadpisuje _short_key)
+        """
         result = {}
-        for field_name in self._get_field_names(row):
+        fields = select_fields or self._get_field_names(row)
+        for field_name in fields:
             value = self._get_nested_value(row, field_name)
             value = self._convert_value(field_name, value)
-            # skróć klucz: "metrics.cost_micros" → "cost"
-            short_key = self._short_key(field_name)
-            result[short_key] = value
+            # Użyj field_map jeśli podano, w.p.p. _short_key
+            if field_map and field_name in field_map:
+                key = field_map[field_name]
+            else:
+                key = self._short_key(field_name)
+            result[key] = value
         return result
 
     def _get_field_names(self, row) -> list[str]:
@@ -182,6 +202,15 @@ class AdsClient:
             if key in ("name", "status", "id", "type"):
                 key = f"{parent}_{key}" if parent != "campaign" else key
         return key
+
+    def _parse_select_fields(self, gaql: str) -> list[str]:
+        """Wyciąga nazwy pól z klauzuli SELECT w GAQL."""
+        match = re.search(r'SELECT\s+(.*?)\s+FROM\s', gaql, re.DOTALL | re.IGNORECASE)
+        if not match:
+            return []
+        fields_str = match.group(1)
+        fields = [f.strip() for f in re.split(r'[,\n]', fields_str)]
+        return [f for f in fields if f]
 
     def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
         """Wykonaj mutacje. dry_run=True domyślnie."""

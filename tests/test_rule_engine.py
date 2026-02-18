@@ -54,6 +54,18 @@ class TestConditionParsing:
         assert rule_engine._check_condition("cost <= 100", {"cost": 100}) is True
         assert rule_engine._check_condition("cost >= 100", {"cost": 99}) is False
 
+    def test_negative_number(self, rule_engine):
+        """Warunki z ujemnymi liczbami (np. cost_change_pct < -50)."""
+        assert rule_engine._check_condition("cost_change_pct < -50", {"cost_change_pct": -70}) is True
+        assert rule_engine._check_condition("cost_change_pct < -50", {"cost_change_pct": -30}) is False
+        assert rule_engine._check_condition("cost_change_pct > -20", {"cost_change_pct": -10}) is True
+
+    def test_or_condition(self, rule_engine):
+        row = {"cost": 200, "ctr": 0.5}
+        assert rule_engine._check_condition("cost > 100 OR ctr < 1", row) is True
+        row2 = {"cost": 50, "ctr": 2.0}
+        assert rule_engine._check_condition("cost > 100 OR ctr < 1", row2) is False
+
 
 class TestRuleEvaluation:
     """Testy ewaluacji reguł na danych."""
