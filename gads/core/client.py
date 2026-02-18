@@ -1,0 +1,206 @@
+"""AdsClient — wrapper na google-ads-python z konwersją danych i retry."""
+
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+from google.ads.googleads.client import GoogleAdsClient as _GoogleAdsClient
+from google.ads.googleads.errors import GoogleAdsException
+from google.api_core.exceptions import ResourceExhausted
+
+from gads.core.registry import Account, Credentials
+from gads.core.store import Store
+
+
+# Pola w micros (dziel przez 1_000_000)
+MICROS_FIELDS = {
+    "cost_micros", "average_cpc", "cost_per_conversion",
+    "amount_micros", "target_cpa_micros",
+    "campaign_budget.amount_micros",
+    "campaign.target_cpa.target_cpa_micros",
+    "campaign.maximize_conversions.target_cpa_micros",
+}
+
+# Enum mappingi (najczęstsze)
+ENUM_MAPS = {
+    "campaign.status": {0: "unspecified", 1: "unknown", 2: "enabled", 3: "paused", 4: "removed"},
+    "campaign.advertising_channel_type": {
+        0: "unspecified", 2: "search", 3: "display", 4: "shopping",
+        5: "hotel", 6: "video", 7: "multi_channel", 8: "local",
+        9: "smart", 10: "pmax", 11: "local_services", 12: "travel",
+        13: "demand_gen",
+    },
+    "campaign.bidding_strategy_type": {
+        0: "unspecified", 2: "manual_cpc", 3: "manual_cpm",
+        4: "manual_cpv", 5: "maximize_conversions",
+        6: "maximize_conversion_value", 7: "target_cpa",
+        8: "target_impression_share", 9: "target_roas",
+        10: "target_spend", 11: "percent_cpc", 12: "target_cpm",
+    },
+    "ad_group_criterion.keyword.match_type": {
+        0: "unspecified", 2: "exact", 3: "phrase", 4: "broad",
+    },
+    "ad_group_criterion.status": {0: "unspecified", 2: "enabled", 3: "paused", 4: "removed"},
+}
+
+
+@dataclass
+class AdsClient:
+    account: Account
+    credentials: Credentials
+    store: Store | None = None
+    _client: Any = field(default=None, repr=False)
+
+    def __post_init__(self):
+        config = {
+            "client_id": self.credentials.client_id,
+            "client_secret": self.credentials.client_secret,
+            "refresh_token": self.credentials.refresh_token,
+            "developer_token": self.credentials.developer_token,
+            "use_proto_plus": False,
+        }
+        # Priorytet: mcc_id z konta > mcc_id z credentials
+        mcc_id = getattr(self.account, "mcc_id", None) or self.credentials.mcc_id
+        if mcc_id:
+            config["login_customer_id"] = mcc_id
+        self._client = _GoogleAdsClient.load_from_dict(config)
+
+    def query(self, gaql: str, max_retries: int = 3) -> list[dict]:
+        """Wykonaj GAQL, zwróć listę słowników z czystymi danymi."""
+        t0 = time.time()
+        error_msg = None
+        try:
+            rows = self._execute_with_retry(gaql, max_retries)
+            result = [self._convert_row(row) for row in rows]
+            return result
+        except Exception as e:
+            error_msg = str(e)
+            raise
+        finally:
+            duration_ms = int((time.time() - t0) * 1000)
+            if self.store:
+                self.store.log(
+                    self.account.id, "query",
+                    gaql[:200], "client",
+                    duration_ms=duration_ms,
+                    error=error_msg
+                )
+
+    def _execute_with_retry(self, gaql: str, max_retries: int) -> list:
+        service = self._client.get_service("GoogleAdsService")
+        customer_id = self.account.id.replace("-", "")
+
+        for attempt in range(max_retries):
+            try:
+                response = service.search(customer_id=customer_id, query=gaql)
+                return list(response)
+            except ResourceExhausted:
+                if attempt < max_retries - 1:
+                    wait = 2 ** (attempt + 1)
+                    time.sleep(wait)
+                else:
+                    raise
+
+    def _convert_row(self, row) -> dict:
+        """Konwertuje wiersz protobuf na czysty dict z konwersją micros i enumów."""
+        result = {}
+        for field_name in self._get_field_names(row):
+            value = self._get_nested_value(row, field_name)
+            value = self._convert_value(field_name, value)
+            # skróć klucz: "metrics.cost_micros" → "cost"
+            short_key = self._short_key(field_name)
+            result[short_key] = value
+        return result
+
+    def _get_field_names(self, row) -> list[str]:
+        """Wyciąga nazwy pól z protobuf row."""
+        names = []
+        for resource_name in ["campaign", "ad_group", "ad_group_criterion",
+                              "ad_group_ad", "campaign_budget", "metrics",
+                              "segments", "search_term_view", "keyword_view",
+                              "conversion_action", "change_event"]:
+            try:
+                resource = getattr(row, resource_name, None)
+                if resource is not None:
+                    for fd in resource.DESCRIPTOR.fields:
+                        full_name = f"{resource_name}.{fd.name}"
+                        names.append(full_name)
+            except (AttributeError, TypeError):
+                continue
+        return names
+
+    def _get_nested_value(self, row, field_name: str):
+        """Pobiera wartość z zagnieżdżonego protobuf."""
+        parts = field_name.split(".")
+        obj = row
+        for part in parts:
+            obj = getattr(obj, part, None)
+            if obj is None:
+                return None
+        return obj
+
+    def _convert_value(self, field_name: str, value) -> Any:
+        """Konwertuje micros→waluta, enum→string."""
+        if value is None:
+            return None
+
+        # Micros
+        for micro_suffix in ("_micros", "amount_micros", "target_cpa_micros"):
+            if field_name.endswith(micro_suffix) and isinstance(value, (int, float)):
+                return round(value / 1_000_000, 2)
+
+        # CTR i inne ułamki → procenty
+        if field_name in ("metrics.ctr", "metrics.conversion_rate"):
+            if isinstance(value, (int, float)):
+                return round(value * 100, 2)
+
+        # Enumy
+        if field_name in ENUM_MAPS:
+            return ENUM_MAPS[field_name].get(value, str(value))
+
+        return value
+
+    def _short_key(self, field_name: str) -> str:
+        """Skraca nazwy pól: metrics.cost_micros → cost, campaign.name → name."""
+        parts = field_name.split(".")
+        key = parts[-1]
+        # Usuń _micros suffix po konwersji
+        if key.endswith("_micros"):
+            key = key[:-7]  # "cost_micros" → "cost"
+            if key == "amount":
+                key = "budget"
+        # Prefixuj jeśli konflikt
+        if len(parts) > 1 and parts[0] not in ("metrics", "segments"):
+            parent = parts[-2] if len(parts) > 2 else parts[0]
+            if key in ("name", "status", "id", "type"):
+                key = f"{parent}_{key}" if parent != "campaign" else key
+        return key
+
+    def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
+        """Wykonaj mutacje. dry_run=True domyślnie."""
+        t0 = time.time()
+        error_msg = None
+        try:
+            if dry_run:
+                return {"executed": False, "operations": len(operations),
+                        "preview": [str(op) for op in operations]}
+
+            service = self._client.get_service("GoogleAdsService")
+            customer_id = self.account.id.replace("-", "")
+            response = service.mutate(customer_id=customer_id, mutate_operations=operations)
+            return {
+                "executed": True,
+                "results": [str(r) for r in response.mutate_operation_responses]
+            }
+        except Exception as e:
+            error_msg = str(e)
+            raise
+        finally:
+            duration_ms = int((time.time() - t0) * 1000)
+            if self.store:
+                self.store.log(
+                    self.account.id,
+                    "mutate" if not dry_run else "mutate_preview",
+                    f"{len(operations)} operations",
+                    "client", duration_ms=duration_ms, error=error_msg
+                )

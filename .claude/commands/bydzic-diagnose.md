@@ -1,0 +1,15 @@
+Zdiagnozuj konto Google Ads.
+
+Zapytaj mnie o nazwę konta (alias z ~/.gads/accounts/) i okres (domyślnie 14 dni).
+
+Kroki:
+1. Wczytaj profil konta z ~/.gads/accounts/{alias}.yaml
+2. Wczytaj reguły diagnostyczne z tego profilu
+3. Pogrupuj reguły po entity (campaigns, keywords, search_terms...)
+4. Per entity — wykonaj jedno zapytanie do Google Ads API przez QueryEngine
+5. Sprawdź każdą regułę na danych
+6. Dla reguł z compare: previous_period — porównaj z poprzednim okresem (snapshoty w Store)
+7. Pokaż wyniki posortowane: high → medium → low
+8. Pokaż podsumowanie: ile problemów, szacowany wpływ w PLN/USD
+
+Jeśli powiem "wszystkie konta" lub "all" — uruchom diagnostykę na każdym koncie z ~/.gads/accounts/.

@@ -1,0 +1,62 @@
+# Przykładowy profil konta — skopiuj do ~/.gads/profiles/ i dostosuj
+
+name: "Przykład Ecommerce Sp. z o.o."
+id: "1234567890"
+currency: PLN
+
+rules:
+  - name: "CPA za wysokie"
+    entity: campaigns
+    condition: "cpa > 150"
+    severity: high
+    message: "Kampania {name} — CPA {cpa} PLN przekracza limit 150 PLN"
+
+  - name: "Marnowanie na frazy"
+    entity: search_terms
+    condition: "cost > 80 AND conversions = 0"
+    severity: high
+    message: "Fraza '{term}' — {cost} PLN wydane, 0 konwersji"
+
+  - name: "ROAS poniżej progu"
+    entity: campaigns
+    condition: "roas < 3.0 AND cost > 500"
+    severity: medium
+    message: "Kampania {name} — ROAS {roas} (próg: 3.0)"
+
+  - name: "Ograniczenie budżetowe"
+    entity: campaigns
+    condition: "search_lost_is_budget > 15"
+    severity: medium
+    message: "Kampania {name} traci {search_lost_is_budget}% IS przez budżet"
+
+  - name: "Niski Quality Score"
+    entity: keywords
+    condition: "quality_score < 4 AND cost > 50"
+    severity: medium
+    message: "Słowo '{keyword}' QS={quality_score}, wydatki {cost} PLN"
+
+  - name: "CPA rośnie"
+    entity: campaigns
+    condition: "cpa_change_pct > 20"
+    compare: previous_period
+    severity: medium
+    message: "Kampania {name} — CPA wzrosło o {cpa_change_pct}%"
+
+  - name: "Konwersje spadają"
+    entity: campaigns
+    condition: "conversions_change_pct < -25"
+    compare: previous_period
+    severity: high
+    message: "Kampania {name} — konwersje spadły o {conversions_change_pct}%"
+
+diagnostics:
+  default_days: 14
+  compare_period: week
+  ignore_paused: true
+  min_spend_threshold: 10
+
+safety:
+  max_budget_change_pct: 50
+  max_mutations_per_hour: 20
+  blocked_campaigns: []
+  require_confirm_above: 500
