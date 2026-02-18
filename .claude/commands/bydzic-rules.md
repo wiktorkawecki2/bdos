@@ -1,5 +1,7 @@
 Pokaż i edytuj reguły diagnostyczne konta Google Ads.
 
+Przed analizą przeczytaj `gads/data/data_analyst.md` — zawiera instrukcje analizy (enumy, gdzie szukać lokalizacji per typ kampanii, zasady filtrowania).
+
 Zapytaj mnie o nazwę konta (alias).
 
 Potem:

@@ -82,6 +82,11 @@ def test_schema_has_required_entities():
     assert "search_terms" in SCHEMA
     assert "ads" in SCHEMA
     assert "adgroups" in SCHEMA
+    assert "geo_performance" in SCHEMA
+    assert "user_locations" in SCHEMA
+    assert "location_targeting" in SCHEMA
+    assert "proximity" in SCHEMA
+    assert "geo_settings" in SCHEMA
 
 
 def test_derived_metrics(engine):
@@ -134,6 +139,85 @@ def test_build_field_map_keywords(engine):
 def test_schema_api_version():
     """SCHEMA_API_VERSION jest ustawiona."""
     assert SCHEMA_API_VERSION == "v23"
+
+
+def test_build_geo_performance(engine):
+    """geo_performance — geographic_view z metrykami i date range."""
+    gaql = engine.build("geo_performance", days=30)
+    assert "FROM geographic_view" in gaql
+    assert "geographic_view.country_criterion_id" in gaql
+    assert "geographic_view.location_type" in gaql
+    assert "campaign.advertising_channel_type" in gaql
+    assert "LAST_30_DAYS" in gaql
+
+
+def test_build_user_locations(engine):
+    """user_locations — user_location_view z metrykami."""
+    gaql = engine.build("user_locations", days=30)
+    assert "FROM user_location_view" in gaql
+    assert "user_location_view.country_criterion_id" in gaql
+    assert "user_location_view.targeting_location" in gaql
+
+
+def test_build_location_targeting_no_date(engine):
+    """location_targeting — campaign_criterion bez date range, z base_filter."""
+    gaql = engine.build("location_targeting")
+    assert "FROM campaign_criterion" in gaql
+    assert "campaign_criterion.type = 'LOCATION'" in gaql
+    assert "campaign_criterion.location.geo_target_constant" in gaql
+    # Nie powinno być date range
+    assert "segments.date" not in gaql
+    assert "LAST_30_DAYS" not in gaql
+
+
+def test_build_proximity_no_date(engine):
+    """proximity — campaign_criterion z base_filter PROXIMITY."""
+    gaql = engine.build("proximity")
+    assert "FROM campaign_criterion" in gaql
+    assert "campaign_criterion.type = 'PROXIMITY'" in gaql
+    assert "campaign_criterion.proximity.radius" in gaql
+    assert "campaign_criterion.proximity.address.city_name" in gaql
+    assert "segments.date" not in gaql
+
+
+def test_build_geo_settings(engine):
+    """geo_settings — campaign z geo_target_type_setting, bez date range."""
+    gaql = engine.build("geo_settings")
+    assert "FROM campaign" in gaql
+    assert "campaign.geo_target_type_setting.positive_geo_target_type" in gaql
+    assert "campaign.geo_target_type_setting.negative_geo_target_type" in gaql
+    assert "segments.date" not in gaql
+
+
+def test_filter_no_substring_replace(engine):
+    """Filtr 'campaign_type = SEARCH' nie zamienia 'campaign' na 'campaign.name'."""
+    gaql = engine.build("geo_performance", filters=["campaign_type = SEARCH"], days=30)
+    assert "campaign.advertising_channel_type = SEARCH" in gaql
+    assert "campaign.name_type" not in gaql
+
+
+def test_filter_word_boundary(engine):
+    """Filtr 'cost > 100' nie zamienia 'cost' wewnątrz 'avg_cpc' itp."""
+    gaql = engine.build("campaigns", filters=["cost > 100"], days=30)
+    assert "100000000" in gaql
+    assert "campaign.name" in gaql  # pole 'name' nie zmienione
+
+
+def test_build_field_map_geo_performance(engine):
+    """field_map dla geo_performance."""
+    fm = engine._build_field_map("geo_performance")
+    assert fm["geographic_view.country_criterion_id"] == "country_id"
+    assert fm["geographic_view.location_type"] == "location_type"
+    assert fm["campaign.name"] == "campaign"
+    assert fm["metrics.cost_micros"] == "cost"
+
+
+def test_build_field_map_proximity(engine):
+    """field_map dla proximity."""
+    fm = engine._build_field_map("proximity")
+    assert fm["campaign_criterion.proximity.radius"] == "radius"
+    assert fm["campaign_criterion.proximity.radius_units"] == "radius_units"
+    assert fm["campaign_criterion.proximity.address.city_name"] == "city"
 
 
 class TestParseSelectFields:

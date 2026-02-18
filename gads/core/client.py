@@ -42,6 +42,18 @@ ENUM_MAPS = {
         0: "unspecified", 2: "exact", 3: "phrase", 4: "broad",
     },
     "ad_group_criterion.status": {0: "unspecified", 2: "enabled", 3: "paused", 4: "removed"},
+    "geographic_view.location_type": {
+        0: "unspecified", 2: "area_of_interest", 3: "location_of_presence",
+    },
+    "campaign.geo_target_type_setting.positive_geo_target_type": {
+        0: "unspecified", 5: "presence_or_interest", 6: "search_interest", 7: "presence",
+    },
+    "campaign.geo_target_type_setting.negative_geo_target_type": {
+        0: "unspecified", 4: "presence_or_interest", 5: "presence",
+    },
+    "campaign_criterion.proximity.radius_units": {
+        0: "unspecified", 2: "miles", 3: "kilometers",
+    },
 }
 
 

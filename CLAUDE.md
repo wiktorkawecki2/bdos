@@ -43,7 +43,7 @@ store.db — auto-tworzone
 
 **registry.py**: wczytuje ~/.gads/accounts.yaml, zwraca listę kont. Pydantic model: name, id, currency, rules[], safety{}.
 
-**query_engine.py**: słownik SCHEMA definiuje encje (campaigns, keywords, search_terms, ads, adgroups, products, audiences, extensions, change_events) z ich polami i metrykami Google Ads API. build(entity, metrics, filters, days, sort, limit) → GAQL string. Filtr "cost > 100" → "metrics.cost_micros > 100000000". execute() = build + client.query + cache.
+**query_engine.py**: słownik SCHEMA definiuje encje (campaigns, keywords, search_terms, ads, adgroups, geo_performance, user_locations, location_targeting, proximity, geo_settings) z ich polami i metrykami Google Ads API. build(entity, metrics, filters, days, sort, limit) → GAQL string. Filtr "cost > 100" → "metrics.cost_micros > 100000000". execute() = build + client.query + cache. Encje z `no_date_range: True` (np. location_targeting, proximity) pomijają zakres dat. Encje z `base_filters` automatycznie dodają WHERE (np. campaign_criterion.type = 'LOCATION').
 
 **rule_engine.py**: wczytuje reguły z YAML konta. Grupuje po entity — jedno zapytanie API per entity. Parsuje warunki: "cpa > 150 AND cost > 500". Dla compare: previous_period — liczy delty ze snapshotów. Wynik: DiagnosticReport z findings (severity, message, dane).
 

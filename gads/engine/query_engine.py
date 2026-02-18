@@ -17,17 +17,8 @@ SCHEMA_API_VERSION = "v23"
 _schema_checked = False
 
 
-def check_api_version():
-    """Sprawdza czy google-ads library pasuje do SCHEMA_API_VERSION.
-
-    Loguje WARNING jeśli domyślna wersja API w bibliotece jest nowsza
-    niż ta, na którą SCHEMA był walidowany.
-    """
-    global _schema_checked
-    if _schema_checked:
-        return
-    _schema_checked = True
-
+def _get_installed_api_version() -> str | None:
+    """Zwraca najnowszą wersję API w zainstalowanej bibliotece google-ads."""
     try:
         import google.ads.googleads
         import os
@@ -36,17 +27,130 @@ def check_api_version():
             [d for d in os.listdir(pkg_dir) if d.startswith("v")],
             reverse=True,
         )
-        if not available:
+        return available[0] if available else None
+    except Exception:
+        return None
+
+
+def _get_reference_api_version() -> str | None:
+    """Zwraca wersję API z field_reference.json (jeśli istnieje)."""
+    try:
+        import json
+        from pathlib import Path
+        ref_path = Path(__file__).parent.parent / "data" / "field_reference.json"
+        if not ref_path.exists():
+            return None
+        with open(ref_path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data.get("_meta", {}).get("api_version")
+    except Exception:
+        return None
+
+
+def check_api_version(client: "AdsClient | None" = None):
+    """Sprawdza wersję API i automatycznie aktualizuje referencję pól.
+
+    1. Porównuje zainstalowaną wersję google-ads z SCHEMA_API_VERSION
+    2. Jeśli field_reference.json nie istnieje lub jest nieaktualny — regeneruje
+    3. Waliduje SCHEMA i loguje ostrzeżenia o błędnych polach
+    """
+    global _schema_checked
+    if _schema_checked:
+        return
+    _schema_checked = True
+
+    installed = _get_installed_api_version()
+    if not installed:
+        return
+
+    # Ostrzeż jeśli biblioteka nowsza niż SCHEMA
+    if installed != SCHEMA_API_VERSION:
+        log.warning(
+            "Google Ads API ma nowa wersje (%s). GADS byl testowany "
+            "na %s. Jesli cos nie dziala, napisz w Claude: "
+            "\"Zaktualizuj GADS do %s\".",
+            installed, SCHEMA_API_VERSION, installed,
+        )
+
+    # Sprawdź czy referencja pól jest aktualna
+    ref_version = _get_reference_api_version()
+    needs_regen = ref_version is None or ref_version != SCHEMA_API_VERSION
+
+    if needs_regen and client is not None:
+        _auto_regenerate_reference(client)
+
+    # Waliduj SCHEMA (jeśli referencja istnieje)
+    _auto_validate_schema()
+
+
+def _auto_regenerate_reference(client: "AdsClient"):
+    """Automatycznie regeneruje field_reference.json z API."""
+    try:
+        import json
+        from pathlib import Path
+        from datetime import datetime
+
+        log.info("Aktualizuje referencje pol Google Ads API...")
+
+        service = client._client.get_service("GoogleAdsFieldService")
+
+        from gads.tools.generate_field_reference import RESOURCES, _category_name, _data_type_name
+
+        reference = {}
+        for resource in RESOURCES:
+            query = f"SELECT name, category, data_type, selectable, filterable, sortable, selectable_with WHERE name LIKE '{resource}.%'"
+            try:
+                response = service.search_google_ads_fields(query=query)
+                fields = {}
+                for field in response:
+                    fields[field.name] = {
+                        "category": _category_name(field.category),
+                        "data_type": _data_type_name(field.data_type),
+                        "selectable": field.selectable,
+                        "filterable": field.filterable,
+                        "sortable": field.sortable,
+                        "selectable_with": list(field.selectable_with),
+                    }
+                reference[resource] = fields
+            except Exception:
+                continue
+
+        if not reference:
             return
 
-        newest = available[0]  # np. "v24"
-        if newest != SCHEMA_API_VERSION:
-            log.warning(
-                "Google Ads API ma nowa wersje (%s). GADS byl testowany "
-                "na %s. Jesli cos nie dziala, napisz w Claude: "
-                "\"Zaktualizuj GADS do %s\".",
-                newest, SCHEMA_API_VERSION, newest,
-            )
+        output = {
+            "_meta": {
+                "api_version": SCHEMA_API_VERSION,
+                "generated": datetime.now().isoformat(),
+                "total_fields": sum(len(v) for v in reference.values()),
+                "resources": len(reference),
+            },
+            **reference,
+        }
+
+        output_path = Path(__file__).parent.parent / "data" / "field_reference.json"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(output_path, "w", encoding="utf-8") as f:
+            json.dump(output, f, indent=2, ensure_ascii=False)
+
+        log.info(
+            "Referencja pol zaktualizowana: %d pol z %d resources (API %s)",
+            output["_meta"]["total_fields"], output["_meta"]["resources"],
+            SCHEMA_API_VERSION,
+        )
+    except Exception as e:
+        log.debug("Nie udalo sie zaktualizowac referencji pol: %s", e)
+
+
+def _auto_validate_schema():
+    """Waliduje SCHEMA i loguje ostrzeżenia o błędnych polach."""
+    try:
+        from gads.tools.schema_validator import validate_schema, REFERENCE_PATH
+        if not REFERENCE_PATH.exists():
+            return
+        errors = validate_schema()
+        for error in errors:
+            log.warning("SCHEMA: %s", error)
     except Exception:
         pass
 
@@ -77,7 +181,7 @@ SCHEMA: dict[str, dict] = {
             "search_lost_is_budget": "metrics.search_budget_lost_impression_share",
             "search_lost_is_rank": "metrics.search_rank_lost_impression_share",
         },
-        "segments": ["date", "device", "network"],
+        "segments": ["date", "device", "ad_network_type"],
     },
     "adgroups": {
         "resource": "ad_group",
@@ -144,7 +248,7 @@ SCHEMA: dict[str, dict] = {
             "ad_id": "ad_group_ad.ad.id",
             "ad_type": "ad_group_ad.ad.type",
             "status": "ad_group_ad.status",
-            "strength": "ad_group_ad.strength",
+            "strength": "ad_group_ad.ad_strength",
             "campaign": "campaign.name",
             "adgroup": "ad_group.name",
         },
@@ -157,6 +261,87 @@ SCHEMA: dict[str, dict] = {
         },
         "segments": [],
     },
+    "geo_performance": {
+        "resource": "geographic_view",
+        "fields": {
+            "campaign": "campaign.name",
+            "campaign_type": "campaign.advertising_channel_type",
+            "campaign_status": "campaign.status",
+            "country_id": "geographic_view.country_criterion_id",
+            "location_type": "geographic_view.location_type",
+        },
+        "metrics": {
+            "impressions": "metrics.impressions",
+            "clicks": "metrics.clicks",
+            "cost": "metrics.cost_micros",
+            "conversions": "metrics.conversions",
+            "conv_value": "metrics.conversions_value",
+            "ctr": "metrics.ctr",
+            "avg_cpc": "metrics.average_cpc",
+        },
+        "segments": ["date"],
+    },
+    "user_locations": {
+        "resource": "user_location_view",
+        "fields": {
+            "campaign": "campaign.name",
+            "campaign_type": "campaign.advertising_channel_type",
+            "campaign_status": "campaign.status",
+            "country_id": "user_location_view.country_criterion_id",
+            "targeting_location": "user_location_view.targeting_location",
+        },
+        "metrics": {
+            "impressions": "metrics.impressions",
+            "clicks": "metrics.clicks",
+            "cost": "metrics.cost_micros",
+            "conversions": "metrics.conversions",
+            "conv_value": "metrics.conversions_value",
+        },
+        "segments": ["date"],
+    },
+    "location_targeting": {
+        "resource": "campaign_criterion",
+        "fields": {
+            "campaign": "campaign.name",
+            "campaign_type": "campaign.advertising_channel_type",
+            "geo_target": "campaign_criterion.location.geo_target_constant",
+            "bid_modifier": "campaign_criterion.bid_modifier",
+            "negative": "campaign_criterion.negative",
+        },
+        "metrics": {},
+        "segments": [],
+        "no_date_range": True,
+        "base_filters": ["campaign_criterion.type = 'LOCATION'"],
+    },
+    "proximity": {
+        "resource": "campaign_criterion",
+        "fields": {
+            "campaign": "campaign.name",
+            "campaign_type": "campaign.advertising_channel_type",
+            "city": "campaign_criterion.proximity.address.city_name",
+            "postal_code": "campaign_criterion.proximity.address.postal_code",
+            "radius": "campaign_criterion.proximity.radius",
+            "radius_units": "campaign_criterion.proximity.radius_units",
+            "negative": "campaign_criterion.negative",
+        },
+        "metrics": {},
+        "segments": [],
+        "no_date_range": True,
+        "base_filters": ["campaign_criterion.type = 'PROXIMITY'"],
+    },
+    "geo_settings": {
+        "resource": "campaign",
+        "fields": {
+            "name": "campaign.name",
+            "status": "campaign.status",
+            "type": "campaign.advertising_channel_type",
+            "positive_geo_type": "campaign.geo_target_type_setting.positive_geo_target_type",
+            "negative_geo_type": "campaign.geo_target_type_setting.negative_geo_target_type",
+        },
+        "metrics": {},
+        "segments": [],
+        "no_date_range": True,
+    },
 }
 
 # Pola metryczne w micros — do konwersji filtrów
@@ -167,7 +352,7 @@ class QueryEngine:
     def __init__(self, client: AdsClient, store: Store | None = None):
         self.client = client
         self.store = store
-        check_api_version()
+        check_api_version(client=client)
 
     def build(self,
               entity: str,
@@ -222,20 +407,25 @@ class QueryEngine:
         # WHERE
         where_parts = []
 
-        # Date range
-        if date_from and date_to:
-            where_parts.append(f'segments.date BETWEEN "{date_from}" AND "{date_to}"')
-        elif days:
-            if days == 7:
-                where_parts.append("segments.date DURING LAST_7_DAYS")
-            elif days == 14:
-                where_parts.append("segments.date DURING LAST_14_DAYS")
-            elif days == 30:
-                where_parts.append("segments.date DURING LAST_30_DAYS")
-            else:
-                end = datetime.now().strftime("%Y-%m-%d")
-                start = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
-                where_parts.append(f'segments.date BETWEEN "{start}" AND "{end}"')
+        # Base filters z SCHEMA (np. campaign_criterion.type = 'LOCATION')
+        for bf in schema.get("base_filters", []):
+            where_parts.append(bf)
+
+        # Date range (pomijaj dla encji statycznych bez metryk)
+        if not schema.get("no_date_range"):
+            if date_from and date_to:
+                where_parts.append(f'segments.date BETWEEN "{date_from}" AND "{date_to}"')
+            elif days:
+                if days == 7:
+                    where_parts.append("segments.date DURING LAST_7_DAYS")
+                elif days == 14:
+                    where_parts.append("segments.date DURING LAST_14_DAYS")
+                elif days == 30:
+                    where_parts.append("segments.date DURING LAST_30_DAYS")
+                else:
+                    end = datetime.now().strftime("%Y-%m-%d")
+                    start = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+                    where_parts.append(f'segments.date BETWEEN "{start}" AND "{end}"')
 
         # Custom filters
         if filters:
@@ -316,27 +506,43 @@ class QueryEngine:
         )
 
     def _translate_filter(self, user_filter: str, entity: str) -> str:
-        """Tłumaczy filtr użytkownika na GAQL."""
+        """Tłumaczy filtr użytkownika na GAQL.
+
+        Używa placeholderów, żeby zamiana 'campaign_type' → 'campaign.advertising_channel_type'
+        nie powodowała ponownej zamiany 'campaign' → 'campaign.name'.
+        """
         schema = SCHEMA[entity]
         all_fields = {**schema["fields"], **schema.get("metrics", {})}
 
         result = user_filter
-        for key, gaql_name in all_fields.items():
-            if key in result:
-                # Konwertuj wartość jeśli pole w micros
-                if key in MICROS_METRIC_KEYS:
-                    # Znajdź liczbę po operatorze i pomnóż × 1_000_000
-                    pattern = rf'\b{re.escape(key)}\s*([><=!]+)\s*(\d+\.?\d*)'
-                    match = re.search(pattern, result)
-                    if match:
-                        op = match.group(1)
-                        val = float(match.group(2)) * 1_000_000
-                        result = result.replace(match.group(0), f"{gaql_name} {op} {int(val)}")
-                        continue
-                result = result.replace(key, gaql_name)
+        placeholders = {}
 
-        # Zamień AND/OR na GAQL
-        result = result.replace(" AND ", " AND ").replace(" OR ", " OR ")
+        # Sortuj klucze najdłuższe-najpierw
+        for i, key in enumerate(sorted(all_fields.keys(), key=len, reverse=True)):
+            gaql_name = all_fields[key]
+            if not re.search(rf'\b{re.escape(key)}\b', result):
+                continue
+
+            placeholder = f"__FIELD_{i}__"
+
+            # Konwertuj wartość jeśli pole w micros
+            if key in MICROS_METRIC_KEYS:
+                pattern = rf'\b{re.escape(key)}\s*([><=!]+)\s*(\d+\.?\d*)'
+                match = re.search(pattern, result)
+                if match:
+                    op = match.group(1)
+                    val = float(match.group(2)) * 1_000_000
+                    placeholders[placeholder] = f"{gaql_name} {op} {int(val)}"
+                    result = result.replace(match.group(0), placeholder)
+                    continue
+
+            placeholders[placeholder] = gaql_name
+            result = re.sub(rf'\b{re.escape(key)}\b', placeholder, result)
+
+        # Zamień placeholdery na docelowe wartości GAQL
+        for placeholder, value in placeholders.items():
+            result = result.replace(placeholder, value)
+
         return result
 
     def _translate_sort(self, sort: str, entity: str) -> str:
