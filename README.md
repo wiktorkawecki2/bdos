@@ -1,4 +1,4 @@
-# GADS — Zarządzaj Google Ads z Claude
+# GADS — Zarządzaj Google Ads z Claude Code
 
 ## Instalacja (raz, 10 minut)
 
@@ -26,7 +26,7 @@ Potrzebujesz 4 rzeczy. Jeśli już masz konto Google Ads:
    - Tools → API Center → Pobierz developer token
 6. Refresh token:
    - Użyj narzędzia Google: https://developers.google.com/google-ads/api/docs/get-started/oauth-desktop-app
-   - Albo w Claude app powiedz "Pomóż mi uzyskać refresh token"
+   - Albo w Claude Code napisz "Pomóż mi uzyskać refresh token"
 
 ### Krok 3: Uruchom instalator
 
@@ -42,13 +42,14 @@ chmod +x instaluj.sh
 Instalator:
 - Zainstaluje system
 - Zapyta o dane z kroku 2
-- Podłączy do Claude app
 
-**Po instalacji zamknij i otwórz Claude app.**
+### Krok 4: Uruchom Claude Code
+
+Otwórz terminal w katalogu projektu i uruchom `claude`.
 
 ## Użycie
 
-W Claude app piszesz po polsku:
+W terminalu z Claude Code piszesz po polsku:
 
 ```
 "Pokaż moje konta"
@@ -62,11 +63,11 @@ W Claude app piszesz po polsku:
 
 ## Dodawanie kont
 
-W Claude app: "Dodaj nowe konto, ID: 2222222222, nazwa: beta"
+W Claude Code: "Dodaj nowe konto, ID: 2222222222, nazwa: beta"
 
 System pobierze dane konta i zaproponuje reguły diagnostyczne.
 
 ## Reguły diagnostyczne
 
 Każde konto ma własne reguły (inne progi dla ecommerce, inne dla lead-gen).
-W Claude app: "Pokaż reguły konta alfa" albo "Zmień próg CPA na koncie alfa na 200 PLN"
+W Claude Code: "Pokaż reguły konta alfa" albo "Zmień próg CPA na koncie alfa na 200 PLN"

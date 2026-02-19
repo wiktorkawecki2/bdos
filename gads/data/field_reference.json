@@ -1,9 +1,9 @@
 {
   "_meta": {
     "api_version": "v23",
-    "generated": "2026-02-18T20:06:15.850877",
-    "total_fields": 941,
-    "resources": 12
+    "generated": "2026-02-19T13:02:16.363692",
+    "total_fields": 944,
+    "resources": 13
   },
   "campaign": {
     "campaign.accessible_bidding_strategy": {
@@ -4657,6 +4657,32 @@
       "selectable_with": []
     },
     "campaign_criterion.youtube_video.video_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    }
+  },
+  "campaign_search_term_view": {
+    "campaign_search_term_view.campaign": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "campaign_search_term_view.resource_name": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "campaign_search_term_view.search_term": {
       "category": "attribute",
       "data_type": "uint64",
       "selectable": true,

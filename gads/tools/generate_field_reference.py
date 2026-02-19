@@ -29,6 +29,7 @@ RESOURCES = [
     "geographic_view",
     "user_location_view",
     "campaign_criterion",
+    "campaign_search_term_view",
     "metrics",
     "segments",
 ]

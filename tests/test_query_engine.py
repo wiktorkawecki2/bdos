@@ -91,13 +91,16 @@ def test_schema_has_required_entities():
 
 def test_derived_metrics(engine):
     data = [
-        {"cost": 100, "conversions": 10, "conv_value": 500},
-        {"cost": 200, "conversions": 0, "conv_value": 0},
+        {"cost": 100, "conversions": 10, "conv_value": 500, "clicks": 200},
+        {"cost": 200, "conversions": 0, "conv_value": 0, "clicks": 50},
     ]
     result = engine._add_derived(data)
     assert result[0]["cpa"] == 10.0
-    assert result[0]["roas"] == 5.0
+    assert result[0]["roas"] == 500  # 500% (int, procentowy format)
+    assert result[0]["cpc"] == 0.5
+    assert result[0]["conv_rate"] == 5.0  # 10/200 * 100
     assert "cpa" not in result[1]  # 0 konwersji = brak CPA
+    assert "conv_rate" not in result[1]  # 0 konwersji = brak Conv.Rate
 
 
 def test_sort_space_format(engine):
@@ -192,7 +195,7 @@ def test_build_geo_settings(engine):
 def test_filter_no_substring_replace(engine):
     """Filtr 'campaign_type = SEARCH' nie zamienia 'campaign' na 'campaign.name'."""
     gaql = engine.build("geo_performance", filters=["campaign_type = SEARCH"], days=30)
-    assert "campaign.advertising_channel_type = SEARCH" in gaql
+    assert "campaign.advertising_channel_type = 'SEARCH'" in gaql
     assert "campaign.name_type" not in gaql
 
 

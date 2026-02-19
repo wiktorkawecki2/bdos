@@ -9,47 +9,92 @@ echo   Instalator Windows
 echo  ========================================
 echo.
 
+:: --- Sprawdz Python ---
 python --version >nul 2>&1
-if %errorlevel% neq 0 goto :nopython
+if %errorlevel% equ 0 (
+    echo  [OK] Python znaleziony
+    python --version
+    echo.
+    goto :install
+)
 
-echo  [OK] Python znaleziony
-python --version
-echo.
-goto :install
-
-:nopython
 echo  [!] Python nie jest zainstalowany.
 echo.
-echo  Pobierz z: https://python.org/downloads
-echo  WAZNE: Zaznacz "Add Python to PATH"
+
+:: --- Sprobuj zainstalowac przez winget ---
+winget --version >nul 2>&1
+if %errorlevel% neq 0 goto :nowinget
+
+echo  Instaluje Python automatycznie (winget)...
+echo  To moze zajac kilka minut.
 echo.
-echo  Po zainstalowaniu uruchom ten plik ponownie.
+winget install Python.Python.3.12 --accept-package-agreements --accept-source-agreements --silent
+if %errorlevel% neq 0 goto :nowinget
+
+:: Odswiez PATH po instalacji
+set "PATH=%LOCALAPPDATA%\Programs\Python\Python312\;%LOCALAPPDATA%\Programs\Python\Python312\Scripts\;%PATH%"
+
+python --version >nul 2>&1
+if %errorlevel% equ 0 (
+    echo.
+    echo  [OK] Python zainstalowany automatycznie
+    python --version
+    echo.
+    echo  WAZNE: Po zakonczeniu instalacji GADS zamknij
+    echo  ten terminal i otworz nowy, zeby PATH sie
+    echo  odswiezyl. Potem mozesz uzywac komendy "gads".
+    echo.
+    goto :install
+)
+
+:nowinget
+echo  Nie udalo sie zainstalowac automatycznie.
+echo.
+echo  Zainstaluj recznie:
+echo    1. Wejdz na https://python.org/downloads
+echo    2. Pobierz Python 3.12+
+echo    3. WAZNE: Zaznacz "Add Python to PATH"
+echo    4. Uruchom ten plik ponownie
+echo.
 pause
 start https://python.org/downloads
 exit /b 1
 
+:: --- Instalacja GADS ---
 :install
 echo  Instaluje GADS...
 echo.
-pip install -e ".[all]" --quiet
+pip install -e ".[all]" --quiet 2>nul
+if %errorlevel% neq 0 (
+    python -m pip install -e ".[all]" --quiet
+)
 if %errorlevel% neq 0 goto :installerr
 echo  [OK] GADS zainstalowany
 echo.
 goto :dirs
 
 :installerr
-echo  [!] Blad instalacji. Sprobuj uruchomic jako administrator.
+echo  [!] Blad instalacji.
+echo.
+echo  Sprobuj:
+echo    1. Uruchom jako administrator (klik prawym, "Uruchom jako administrator")
+echo    2. Sprawdz czy pip jest zainstalowany: python -m pip --version
+echo.
 pause
 exit /b 1
 
+:: --- Katalog konfiguracji ---
 :dirs
 if not exist "%USERPROFILE%\.gads" mkdir "%USERPROFILE%\.gads"
 
 if exist "%USERPROFILE%\.gads\credentials.yaml" goto :credok
 
 echo  ========================================
-echo  Teraz potrzebuje dane z Google Ads API.
+echo  Dane z Google Ads API
 echo  ========================================
+echo.
+echo  Skad wziac te dane? Napisz w Claude:
+echo  "Pomoz mi uzyskac dane do Google Ads API"
 echo.
 
 set /p CLIENT_ID="  Client ID: "
@@ -73,32 +118,19 @@ echo.
 echo  [OK] Credentials skonfigurowane
 echo.
 
-set CLAUDE_CONFIG_DIR=%APPDATA%\Claude
-if not exist "%CLAUDE_CONFIG_DIR%" mkdir "%CLAUDE_CONFIG_DIR%"
-
-set CLAUDE_CONFIG=%CLAUDE_CONFIG_DIR%\claude_desktop_config.json
-
-echo {> "%CLAUDE_CONFIG%"
-echo   "mcpServers": {>> "%CLAUDE_CONFIG%"
-echo     "gads": {>> "%CLAUDE_CONFIG%"
-echo       "command": "python",>> "%CLAUDE_CONFIG%"
-echo       "args": ["-m", "gads.integrations.mcp_server"]>> "%CLAUDE_CONFIG%"
-echo     }>> "%CLAUDE_CONFIG%"
-echo   }>> "%CLAUDE_CONFIG%"
-echo }>> "%CLAUDE_CONFIG%"
-
-echo  [OK] MCP podlaczony do Claude app
+:done
 echo.
 echo  ========================================
 echo   GOTOWE!
 echo  ========================================
 echo.
 echo  Co teraz:
-echo    1. Zamknij i otworz ponownie Claude app
-echo    2. Napisz: "Pokaz moje konta Google Ads"
+echo    1. Otworz terminal w katalogu projektu
+echo    2. Uruchom Claude Code: claude
+echo    3. Napisz: "Pokaz moje konta Google Ads"
 echo.
 echo  Zeby dodac konto:
-echo    Napisz w Claude: "Dodaj konto, ID: 1234567890"
+echo    Napisz w Claude Code: "Dodaj konto, ID: 1234567890"
 echo    Albo w terminalu: gads init nazwaKonta
 echo.
 pause

@@ -24,3 +24,6 @@ store.db
 
 # Claude local settings
 .claude/settings.local.json
+
+# Prywatne notatki — nie publikować
+todo_before_publish.md

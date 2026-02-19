@@ -46,7 +46,7 @@ def test_snapshot_get_missing(store):
 
 def test_log(store):
     store.log("111", "query", "SELECT campaign.name ...", "cli", duration_ms=150)
-    store.log("111", "mutate", "budget Brand PL 200", "mcp")
+    store.log("111", "mutate", "budget Brand PL 200", "cli")
 
     entries = store.log_list("111")
     assert len(entries) == 2

@@ -261,6 +261,22 @@ SCHEMA: dict[str, dict] = {
         },
         "segments": [],
     },
+    "pmax_search_terms": {
+        "resource": "campaign_search_term_view",
+        "fields": {
+            "term": "campaign_search_term_view.search_term",
+            "campaign": "campaign.name",
+            "campaign_type": "campaign.advertising_channel_type",
+        },
+        "metrics": {
+            "impressions": "metrics.impressions",
+            "clicks": "metrics.clicks",
+            "cost": "metrics.cost_micros",
+            "conversions": "metrics.conversions",
+            "conv_value": "metrics.conversions_value",
+        },
+        "segments": ["date"],
+    },
     "geo_performance": {
         "resource": "geographic_view",
         "fields": {
@@ -346,6 +362,13 @@ SCHEMA: dict[str, dict] = {
 
 # Pola metryczne w micros — do konwersji filtrów
 MICROS_METRIC_KEYS = {"cost", "avg_cpc", "cpa", "budget", "target_cpa"}
+
+# Pola enumowe — wartości konwertowane na uppercase z cudzysłowami w GAQL
+ENUM_FIELDS = {
+    "status", "type", "bid_strategy", "match_type", "campaign_status",
+    "campaign_type", "location_type", "positive_geo_type", "negative_geo_type",
+    "ad_type", "strength",
+}
 
 
 class QueryEngine:
@@ -536,6 +559,20 @@ class QueryEngine:
                     result = result.replace(match.group(0), placeholder)
                     continue
 
+            # Konwertuj wartości enumów na GAQL format (uppercase + cudzysłowy)
+            if key in ENUM_FIELDS:
+                pattern = rf'\b{re.escape(key)}\s*([><=!]+|IN|NOT\s+IN|!=)\s*(\w+)'
+                match = re.search(pattern, result, re.IGNORECASE)
+                if match:
+                    op = match.group(1)
+                    val = match.group(2).upper()
+                    # Jeśli wartość nie jest już w cudzysłowach
+                    if not val.startswith("'"):
+                        val = f"'{val}'"
+                    placeholders[placeholder] = f"{gaql_name} {op} {val}"
+                    result = result.replace(match.group(0), placeholder)
+                    continue
+
             placeholders[placeholder] = gaql_name
             result = re.sub(rf'\b{re.escape(key)}\b', placeholder, result)
 
@@ -571,16 +608,38 @@ class QueryEngine:
         return ""
 
     def _add_derived(self, data: list[dict]) -> list[dict]:
-        """Dodaje wyliczane metryki: ROAS, CPA itp."""
-        for row in data:
-            cost = row.get("cost")
-            conv = row.get("conversions")
-            conv_value = row.get("conv_value")
+        """Dodaje wyliczane metryki: ROAS, CPA, CPC, CR, budget utilization.
 
-            if cost and conv and conv > 0:
+        Zasada: kod liczy, Claude interpretuje. Wszystkie derived metrics
+        są pre-kalkulowane tutaj — Claude nigdy nie liczy ręcznie.
+        """
+        for row in data:
+            cost = row.get("cost") or 0
+            clicks = row.get("clicks") or 0
+            impressions = row.get("impressions") or 0
+            conv = row.get("conversions") or 0
+            conv_value = row.get("conv_value") or 0
+            budget = row.get("budget") or 0
+
+            # ROAS (jako procent: 551% = wartość konwersji 5.51x kosztu)
+            if cost > 0 and conv_value > 0:
+                row["roas"] = int(round((conv_value / cost) * 100))
+
+            # CPA
+            if "cpa" not in row and cost > 0 and conv > 0:
                 row["cpa"] = round(cost / conv, 2)
-            if cost and conv_value and cost > 0:
-                row["roas"] = round(conv_value / cost, 2)
+
+            # CPC (cost per click)
+            if "cpc" not in row and cost > 0 and clicks > 0:
+                row["cpc"] = round(cost / clicks, 2)
+
+            # Conv.Rate (%)
+            if "conv_rate" not in row and clicks > 0 and conv > 0:
+                row["conv_rate"] = round((conv / clicks) * 100, 2)
+
+            # Budget utilization %
+            if budget > 0 and cost > 0:
+                row["budget_util_pct"] = round((cost / budget) * 100, 1)
 
         return data
 

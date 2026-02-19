@@ -1,6 +1,6 @@
 # GADS — Google Ads Management System
 
-CLI + MCP do zarządzania kontami Google Ads. Python 3.12+.
+CLI do zarządzania kontami Google Ads. Python 3.12+.
 
 ## Dla kogo
 
@@ -21,13 +21,12 @@ gads/
 │   ├── rule_engine.py      # Reguły diagnostyczne z YAML konta
 │   └── operator.py         # Mutacje z dry-run, safety, logami
 └── integrations/
-    ├── mcp_server.py       # 3 narzędzia: gads, gads_op, gads_sql
     └── notify.py           # Slack webhook, email
 ```
 
 ## Zależności
 
-google-ads, typer, pydantic, pandas, pyyaml, rich, mcp
+google-ads, typer, pydantic, pandas, pyyaml, rich
 
 ## Konfiguracja użytkownika (~/.gads/)
 
@@ -49,13 +48,18 @@ store.db — auto-tworzone
 
 **operator.py**: set_budget, pause, enable, add_negatives, set_bid, create_rsa. Domyślnie dry-run (preview). Snapshot przed zmianą. Limity z safety w YAML konta. Loguje do op_log.
 
-**formatter.py**: for_mcp() max 30 linii. for_cli() z kolorami (rich). Nigdy surowe tabele.
-
-**mcp_server.py**: 3 narzędzia — gads(account, action, params) do odczytu, gads_op(account, operation, params, confirm) do zmian, gads_sql(query) do SQLite.
+**formatter.py**: for_text() max 30 linii. for_cli() z kolorami (rich). Nigdy surowe tabele.
 
 ## CLI
 
 gads accounts | query | diagnose | compare | op | init | rules | log | cache | setup
+
+## Kalkulacje
+
+Kod liczy. Claude interpretuje. NIGDY nie licz ręcznie metryk z surowych danych.
+Wszystkie derived metrics (ROAS, CPA, CPC, CR, budget utilization, change%)
+są pre-kalkulowane przez QueryEngine._add_derived() i RuleEngine._change_pct.
+Jeśli brakuje kalkulacji — dodaj ją do kodu, nie licz w odpowiedzi.
 
 ## Konwencje
 

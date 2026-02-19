@@ -57,6 +57,16 @@ ENUM_MAPS = {
     "campaign_criterion.proximity.radius_units": {
         0: "unspecified", 2: "miles", 3: "kilometers",
     },
+    "segments.conversion_attribution_event_type": {
+        0: "unspecified", 1: "unknown", 2: "impression",
+        3: "interaction", 4: "engaged_view",
+    },
+    "segments.ad_network_type": {
+        0: "unspecified", 1: "unknown", 2: "search", 3: "search_partners",
+        4: "content", 5: "youtube_search", 6: "youtube_watch", 7: "mixed",
+        8: "youtube", 9: "google_tv", 10: "google_owned_channels",
+        11: "maps", 12: "demand_gen",
+    },
 }
 
 

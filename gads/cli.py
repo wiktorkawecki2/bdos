@@ -214,7 +214,7 @@ def compare(
                           date_from=start, date_to=end)
     prev_agg = _aggregate(prev.data)
 
-    text = formatter.compare_for_mcp(account.name, cur_agg, prev_agg,
+    text = formatter.compare_for_text(account.name, cur_agg, prev_agg,
                                       f"ten {period} vs poprzedni")
     console.print(text)
 
