@@ -74,6 +74,27 @@ ENUM_MAPS = {
         8: "youtube", 9: "google_tv", 10: "google_owned_channels",
         11: "maps", 12: "demand_gen",
     },
+    "change_event.change_resource_type": {
+        0: "unspecified", 1: "unknown", 2: "ad", 3: "ad_group",
+        4: "ad_group_criterion", 5: "campaign", 6: "campaign_budget",
+        7: "ad_group_bid_modifier", 8: "campaign_criterion",
+        9: "feed", 10: "feed_item", 11: "campaign_feed",
+        12: "ad_group_feed", 13: "ad_group_ad", 14: "asset",
+        15: "customer_asset", 16: "campaign_asset", 17: "ad_group_asset",
+        18: "asset_set", 19: "asset_set_asset", 20: "campaign_asset_set",
+    },
+    "change_event.resource_change_operation": {
+        0: "unspecified", 1: "unknown", 2: "create", 3: "update", 4: "remove",
+    },
+    "change_event.client_type": {
+        0: "unspecified", 1: "unknown", 2: "google_ads_web_client",
+        3: "google_ads_automated_rule", 4: "google_ads_scripts",
+        5: "google_ads_bulk_upload", 6: "google_ads_api",
+        7: "google_ads_editor", 8: "google_ads_mobile_app",
+        9: "google_ads_recommendations", 10: "search_ads_360_sync",
+        11: "search_ads_360_post", 12: "internal_tool",
+        13: "other", 14: "google_ads_recommendations_subscription",
+    },
 }
 
 
@@ -290,7 +311,7 @@ class AdsClient:
             short = raw.split("\n")[0][:100]
             self.store.error_record(short, msg[:200], "Sprawdź zapytanie GAQL.")
 
-        return GoogleAdsException(exc.error, exc.call, exc.request_id)
+        return RuntimeError(msg)
 
     def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
         """Wykonaj mutacje. dry_run=True domyślnie."""

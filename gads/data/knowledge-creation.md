@@ -75,6 +75,27 @@ RSA da się edytować — użyj `AdService.MutateAds` z `FieldMask`. NIE usuwaj 
 - Callouts: krótkie (max 25 znaków), konkretne korzyści
 - Nie dodawaj rozszerzeń z informacjami o cenach/dostawie (jak w RSA)
 
+## Etykiety zmian — ZAWSZE proponuj
+
+### Zasada
+Przy **każdej** zmianie na koncie (edycja RSA, dodanie keywords, zmiana budżetów, nowe kampanie) — **ZAWSZE zaproponuj etykietę z datą**, np. `BIDZ:20.02` (format: BIDZ:DD.MM).
+
+### Dlaczego
+- Etykieta pozwala potem odfiltrować zmienione elementy i sprawdzić skuteczność
+- `engine.changes_by_label("BIDZ:20.02")` pobiera historię zmian z Google Ads dla oznaczonych elementów
+- Po 7–14 dniach można porównać metryki przed/po i ocenić efekt zmian
+- Bez etykiety nie da się łatwo odróżnić co było zmieniane w ramach jednej sesji
+
+### Workflow
+1. Wykonaj zmiany (np. edycja reklam, dodanie słów kluczowych)
+2. Utwórz etykietę `BIDZ:DD.MM` (data wdrożenia)
+3. Przypisz etykietę do wszystkich zmienionych elementów
+4. Po 7–14 dniach: `engine.changes_by_label("BIDZ:DD.MM")` + porównanie metryk
+
+### Preferencja użytkownika
+- **Domyślnie**: zawsze proponuj etykietę
+- Jeśli użytkownik nie chce etykiet na danym koncie — zapisz to w regułach konta (`accounts.yaml`: `skip_labels: true`)
+
 ## GAQL — ograniczenia przy tworzeniu zapytań
 
 - **GAQL nie obsługuje OR** — trzeba osobne zapytania i połączyć wyniki

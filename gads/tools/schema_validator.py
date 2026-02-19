@@ -39,7 +39,13 @@ def validate_schema() -> list[str]:
 
     errors = []
 
+    # Encje pominięte przy walidacji (brak w GoogleAdsFieldService)
+    skip_entities = {"change_history"}
+
     for entity_name, entity_def in SCHEMA.items():
+        if entity_name in skip_entities:
+            continue
+
         # Waliduj fields
         for alias, gaql_field in entity_def.get("fields", {}).items():
             if gaql_field not in known_fields:

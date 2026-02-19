@@ -281,6 +281,70 @@ Przy tworzeniu kampanii z budżetem i grupami reklam w jednym batch mutate, uży
 - **Brak OR** — GAQL nie obsługuje operatora OR w WHERE. Rozwiązanie: osobne zapytania.
 - **Brak `!=`** — GAQL nie obsługuje operatora `!=`. Rozwiązanie: `NOT IN ('wartość')` lub filtrowanie po stronie klienta.
 
+## Strategia ustalania stawek — co sprawdzać
+
+Przy każdej analizie kampanii **ZAWSZE sprawdź**:
+1. **Jaka strategia** (`campaign.bidding_strategy_type`)
+2. **Czy ma ustawiony cel** (target_roas / target_cpa) — i czy to celowe
+3. **Faktyczny ROAS/CPA** z ostatnich 30 dni vs cel (jeśli ustawiony)
+4. **Potencjał kampanii** — IS, LostRank, trend wydatków, wolumen konwersji
+
+### Maximize Conversion Value / Maximize Conversions BEZ celu
+
+Brak target ROAS/CPA **nie jest automatycznie problemem**. To może być świadoma decyzja:
+- **Zbieranie danych** — nowa kampania bez historii, algorytm potrzebuje konwersji do nauki. Cel ustawia się po zebraniu danych.
+- **Maksymalizacja widoczności** — świadome ryzyko większych wydatków w zamian za wolumen i dane.
+- **Testowanie** — sprawdzenie ile algorytm jest w stanie wygenerować bez ograniczeń.
+
+### Kiedy REKOMENDOWAĆ ustawienie celu
+
+Nie mów "ustaw cel" — przeprowadź diagnostykę:
+1. **Sprawdź aktualny ROAS/CPA** — jaki zwrot generuje kampania?
+2. **Sprawdź potencjał** — IS, LostRank. Kampania z IS 10% ma potencjał wzrostu. Kampania z IS 80% raczej nie.
+3. **Sprawdź trend** — ROAS rośnie czy spada? Koszt rośnie bez wzrostu konwersji?
+4. **Oceń ryzyko** — ile kampania wydaje vs ile zwraca. ROAS < 200% przy braku celu = kampania traci i nie ma mechanizmu obronnego.
+5. **Kontekst produktu** — zapytaj użytkownika o specyfikę (sezonowość, marże, cel biznesowy).
+
+Dopiero po tej analizie rekomenduj: "Kampania X wydała Y, ROAS Z%, IS W% — brak celu oznacza że algorytm nie ma limitu. Przy tym potencjale/braku potencjału warto ustawić target ROAS na poziomie..."
+
+### Problemy ze strategiami
+- **Target ROAS/CPA za agresywny** — kampania przestaje wydawać (zbyt restrykcyjny cel). Sprawdź czy wydaje >80% budżetu.
+- **Target ROAS/CPA za luźny** — kampania wydaje ale ROAS/CPA gorszy niż powinien.
+- **Zmiana strategii** — po zmianie daj algorytmowi 2-3 tygodnie na naukę. Nie oceniaj od razu.
+
+### Query do sprawdzenia
+```sql
+SELECT
+  campaign.id,
+  campaign.name,
+  campaign.status,
+  campaign.bidding_strategy_type,
+  campaign.maximize_conversion_value.target_roas,
+  campaign.maximize_conversions.target_cpa_micros,
+  campaign.target_roas.target_roas,
+  campaign.target_cpa.target_cpa_micros
+FROM campaign
+WHERE campaign.status = 'ENABLED'
+```
+
+### Jak ustawić target ROAS via API
+```python
+service = ctx.client._client.get_service('CampaignService')
+operation = ctx.client._client.get_type('CampaignOperation')
+campaign = operation.update
+campaign.resource_name = service.campaign_path(customer_id, campaign_id)
+campaign.maximize_conversion_value.target_roas = 5.0  # 500%
+operation.update_mask.CopyFrom(
+    field_mask_pb2.FieldMask(paths=['maximize_conversion_value.target_roas'])
+)
+service.mutate_campaigns(customer_id=customer_id, operations=[operation])
+```
+
+### Konwersje — ZAWSZE by conversion time
+- Używaj `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date`
+- NIE `metrics.conversions` / `metrics.conversions_value` (te są by click time)
+- Wymaga `segments.date` w zapytaniu
+
 ## Obszary do uzupełnienia
 
 - **CPA / ROAS / CTR** — progi referencyjne per branża i typ kampanii

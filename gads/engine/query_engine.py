@@ -358,6 +358,25 @@ SCHEMA: dict[str, dict] = {
         "segments": [],
         "no_date_range": True,
     },
+    "change_history": {
+        "resource": "change_event",
+        "fields": {
+            "campaign": "campaign.name",
+            "change_time": "change_event.change_date_time",
+            "resource_type": "change_event.change_resource_type",
+            "operation": "change_event.resource_change_operation",
+            "resource_name": "change_event.resource_name",
+            "changed_resource": "change_event.change_resource_name",
+            "changed_fields": "change_event.changed_fields",
+            "new_resource": "change_event.new_resource",
+            "old_resource": "change_event.old_resource",
+            "user_email": "change_event.user_email",
+            "client_type": "change_event.client_type",
+        },
+        "metrics": {},
+        "segments": [],
+        "no_date_range": True,
+    },
 }
 
 # Pola metryczne w micros — do konwersji filtrów
@@ -368,6 +387,7 @@ ENUM_FIELDS = {
     "status", "type", "bid_strategy", "match_type", "campaign_status",
     "campaign_type", "location_type", "positive_geo_type", "negative_geo_type",
     "ad_type", "strength",
+    "resource_type", "operation", "client_type",
 }
 
 
@@ -449,6 +469,19 @@ class QueryEngine:
                     end = datetime.now().strftime("%Y-%m-%d")
                     start = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
                     where_parts.append(f'segments.date BETWEEN "{start}" AND "{end}"')
+
+        # change_history: automatyczny zakres dat (format YYYYMMDD)
+        elif entity == "change_history":
+            if date_from and date_to:
+                cf = date_from.replace("-", "")
+                ct = date_to.replace("-", "")
+            else:
+                ct = datetime.now().strftime("%Y%m%d")
+                cf = (datetime.now() - timedelta(days=days)).strftime("%Y%m%d")
+            where_parts.append(
+                f"change_event.change_date_time >= '{cf}' "
+                f"AND change_event.change_date_time <= '{ct}'"
+            )
 
         # Custom filters
         if filters:
@@ -642,6 +675,57 @@ class QueryEngine:
                 row["budget_util_pct"] = round((cost / budget) * 100, 1)
 
         return data
+
+    def changes_by_label(self, label_name: str, days: int = 30,
+                         limit: int = 500) -> list[dict]:
+        """Pobierz historię zmian dla reklam z daną etykietą.
+
+        Krok 1: Pobiera ID reklam z etykietą (ad_group_ad_label).
+        Krok 2: Pobiera change_event i filtruje po tych ID.
+        """
+        # Krok 1: reklamy z etykietą
+        labeled = self.client.query(
+            f'SELECT ad_group_ad.ad.id, campaign.name, ad_group.name, label.name '
+            f'FROM ad_group_ad_label '
+            f'WHERE label.name = "{label_name}" '
+            f'LIMIT 1000'
+        )
+        if not labeled:
+            return []
+
+        ad_ids = {str(row["ad_id"]) for row in labeled}
+
+        # Krok 2: change_event z okresu
+        end = (datetime.now() + timedelta(days=1)).strftime("%Y%m%d")
+        start = (datetime.now() - timedelta(days=days)).strftime("%Y%m%d")
+
+        changes = self.client.query(
+            f'SELECT '
+            f'  campaign.name, '
+            f'  change_event.change_date_time, '
+            f'  change_event.change_resource_name, '
+            f'  change_event.change_resource_type, '
+            f'  change_event.resource_change_operation, '
+            f'  change_event.changed_fields, '
+            f'  change_event.client_type, '
+            f'  change_event.user_email '
+            f'FROM change_event '
+            f"WHERE change_event.change_date_time >= '{start}' "
+            f"  AND change_event.change_date_time <= '{end}' "
+            f'ORDER BY change_event.change_date_time DESC '
+            f'LIMIT {limit}'
+        )
+
+        # Krok 3: filtruj — AD ID z change_resource_name
+        results = []
+        for row in changes:
+            crn = str(row.get("change_resource_name", ""))
+            ad_id = crn.rsplit("/", 1)[-1] if "/ads/" in crn else None
+            if ad_id and ad_id in ad_ids:
+                row["ad_id"] = int(ad_id)
+                results.append(row)
+
+        return results
 
     def _build_field_map(self, entity: str) -> dict[str, str]:
         """Buduje mapę gaql_field → alias SCHEMA dla encji.
