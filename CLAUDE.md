@@ -61,6 +61,35 @@ Wszystkie derived metrics (ROAS, CPA, CPC, CR, budget utilization, change%)
 są pre-kalkulowane przez QueryEngine._add_derived() i RuleEngine._change_pct.
 Jeśli brakuje kalkulacji — dodaj ją do kodu, nie licz w odpowiedzi.
 
+## Workflow — co robić gdy użytkownik...
+
+### Pierwsze uruchomienie
+Sprawdź `~/.gads/credentials.yaml`. Jeśli brak → przeprowadź przez setup (`examples/credentials.yaml` jako szablon).
+Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj `/add-account`.
+
+### "Pokaż konta" / "Moje konta"
+`Registry().all()` → tabelka (nazwa, ID, waluta, reguł, configured). Podsumowanie: ile kont, pod jakim MCC.
+
+### "Sprawdź/zdiagnozuj konto X" / "Wyniki konta X"
+1. `account = Registry().get(alias)`
+2. Jeśli `account.configured == False` → uruchom `/first-login`
+3. Przed analizą przeczytaj `gads/data/knowledge-diagnostics.md`
+4. Uruchom `RuleEngine(engine, store).run(account, days)` LUB ad-hoc query przez QueryEngine
+5. Wyniki posortowane: high → medium → low
+
+### "Dodaj konto" → `/add-account`
+
+### "Pokaż/zmień reguły" → `/rules`
+
+### "Zmień budżet / wstrzymaj / wyklucz frazy"
+Operator module (dry-run domyślnie). Przeczytaj `gads/data/knowledge-creation.md` przed tworzeniem reklam.
+
+### "Twórz kampanię / reklamę / keywords"
+Przeczytaj `gads/data/knowledge-creation.md`. Operator module z dry-run.
+
+### "Strategia / bid strategy / budżet / skalowanie"
+Przeczytaj `gads/data/knowledge-strategy.md`.
+
 ## Konwencje
 
 Type hints. Pydantic do YAML. Dataclasses na wyniki. Dependency injection. Pytest + fixtures w tests/fixtures/.

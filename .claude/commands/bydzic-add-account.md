@@ -1,4 +1,4 @@
-Dodaj nowe konto Google Ads do systemu.
+Dodaj nowe konto Google Ads do systemu (lekkie dodanie — konfiguracja przy pierwszym użyciu).
 
 Jeśli ~/.gads/credentials.yaml nie istnieje — powiedz że najpierw trzeba uruchomić `gads setup`.
 
@@ -13,7 +13,7 @@ Zapytaj na początku: **MCC (menedżer z wieloma kontami) czy pojedyncze konto?*
 Zapytaj tylko o **ID konta MCC** (10 cyfr, bez myślników).
 
 ```python
-from gads.core.onboarding import list_mcc_accounts
+from gads.core.onboarding import list_mcc_accounts, make_alias, build_account_data_light
 from gads.core.registry import Registry
 
 registry = Registry()
@@ -22,20 +22,18 @@ mcc_info = list_mcc_accounts(mcc_id, registry.credentials)
 
 Pokaż listę kont z etykietami. Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
 
-Dla wybranych kont:
+Dla wybranych kont — lekkie dodanie:
 
 ```python
-from gads.core.onboarding import onboard_mcc_batch
-
-results = onboard_mcc_batch(mcc_id, selected_ids, registry.credentials, mcc_info)
+for acc in selected_accounts:
+    alias = make_alias(acc["name"])
+    account_data = build_account_data_light(
+        acc["id"], acc["name"], acc["currency"], mcc_id=mcc_id,
+    )
+    registry.save_account(alias, account_data)
 ```
 
-Pokaż podsumowanie (tabela: nazwa, waluta, medCPA, medROAS, reguł). Zapytaj o akceptację.
-
-```python
-for result in results:
-    registry.save_account(result.alias, result.account_data)
-```
+Pokaż podsumowanie (tabela: alias, nazwa, waluta, status).
 
 ---
 
@@ -44,23 +42,29 @@ for result in results:
 Zapytaj tylko o **ID konta** (10 cyfr, bez myślników). Nazwa i waluta zostaną pobrane automatycznie z API.
 
 ```python
-from gads.core.onboarding import onboard_single
+from gads.core.onboarding import fetch_account_info, make_alias, build_account_data_light
 from gads.core.registry import Registry
 
 registry = Registry()
-result = onboard_single(account_id, registry.credentials)
+info = fetch_account_info(account_id, registry.credentials)
+alias = make_alias(info.name)
+account_data = build_account_data_light(
+    info.account_id, info.name, info.currency,
+)
+registry.save_account(alias, account_data)
 ```
 
-Pokaż pobrane dane: nazwę, walutę, metryki, reguły. Zapytaj o akceptację.
-
-```python
-registry.save_account(result.alias, result.account_data)
-```
+Pokaż dane: alias, nazwę, walutę.
 
 ---
+
+## Na koniec
+
+Powiedz: **"Konto dodane. Przy pierwszym użyciu (diagnoza, analiza) zostanie automatycznie skonfigurowane — zapytam o cel biznesowy i targetowe KPI."**
 
 ## Ważne
 
 - NIE pytaj o alias, nazwę ani walutę — system pobiera je automatycznie z API
 - Wywoływaj gotowe funkcje z `gads.core.onboarding` — NIE pisz logiki API inline
-- Jeśli result.error nie jest None, pokaż ostrzeżenie że konto zostanie dodane z domyślnymi regułami
+- Konto dodawane jest z `configured: False` — reguły i safety zostaną ustawione przy first login
+- NIE pobieraj metryk ani nie generuj reguł na tym etapie

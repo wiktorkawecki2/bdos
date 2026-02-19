@@ -57,10 +57,87 @@ WHERE segments.date DURING LAST_30_DAYS
 ORDER BY metrics.conversions_value DESC
 ```
 
-## Obszary do uzupełnienia
+## Bid Strategies — matryca decyzyjna
 
-- **Bid strategies — matryca** — kiedy Manual CPC, Enhanced CPC, Target CPA, Target ROAS, Maximize Conversions — per etap konta i cele
-- **Budżety** — kalkulacja dziennego budżetu, shared budgets, pacing, sezonowość
-- **Struktura konta** — SKAG vs STAG vs tematyczne, kiedy konsolidować kampanie
-- **Skalowanie** — jak bezpiecznie zwiększać budżet, progi procentowe, monitoring po zmianie
-- **Account sizing** — ile kampanii/grup/słów kluczowych ma sens per wielkość biznesu
+### Kiedy która strategia
+
+| Strategia | Cel | Wymagania | Kiedy stosować |
+|---|---|---|---|
+| **Manual CPC** | Pełna kontrola stawek | Czas na optymalizację | Nowe kampanie z małym budżetem, testowanie |
+| **Enhanced CPC** | CPC z lekkim Smart Bidding | Min. 15 konwersji/msc | Przejście z Manual CPC, niski budżet |
+| **Maximize Clicks** | Maksymalizacja ruchu | Budżet dzienny ustawiony | Brand kampanie, budowanie ruchu |
+| **Target CPA** | Kontrola kosztu konwersji | Min. 30 konwersji/msc (15 to minimum) | Lead gen, stabilne konwersje |
+| **Target ROAS** | Kontrola zwrotu z reklam | Min. 50 konwersji/msc + tracking wartości | E-commerce z historią konwersji |
+| **Maximize Conversions** | Maksymalizacja konwersji w budżecie | Budżet dzienny ustawiony ściśle | Gdy brakuje danych na Target CPA |
+| **Maximize Conv. Value** | Maksymalizacja wartości w budżecie | Tracking wartości konwersji | Gdy brakuje danych na Target ROAS |
+
+### Ścieżka migracji strategii
+1. **Nowe konto / kampania**: Manual CPC → Enhanced CPC (po 15+ konwersji)
+2. **Lead gen stabilny**: Enhanced CPC → Target CPA (po 30+ konwersji/msc)
+3. **E-commerce stabilny**: Enhanced CPC → Target ROAS (po 50+ konwersji/msc)
+4. **Za mało konwersji na target**: Maximize Conversions / Maximize Conv. Value z ścisłym budżetem
+
+### Pułapki
+- Target CPA/ROAS z za agresywnym targetem → kampania przestaje wydawać
+- Maximize Conversions bez ścisłego budżetu → niekontrolowane wydatki
+- Zmiana strategii = learning period (7–14 dni) — nie zmieniaj targetów w tym czasie
+
+## Budżety
+
+### Kalkulacja dziennego budżetu
+- Google może wydać do 2x dziennego budżetu w danym dniu (ale miesięczny limit = 30.4 × dzienny)
+- Budżet startowy nowej kampanii = 30% średnich dziennych wydatków per kampania na koncie
+- Formuła: `daily_budget = daily_avg_cost / campaigns_count * 0.3`
+
+### Shared vs. Dedicated budżety
+- **Dedicated (domyślne)**: osobny budżet per kampania — pełna kontrola
+- **Shared**: wspólny budżet dla grupy kampanii — Google sam alokuje
+- Shared ma sens gdy: kampanie mają ten sam cel i podobny ROAS/CPA
+- UWAGA: API domyślnie tworzy shared budżet! Zawsze `explicitly_shared = False`
+
+### Pacing
+- "Standard" (domyślne) — równomierny rozkład w ciągu dnia
+- "Accelerated" (niedostępne dla Search) — wydaje jak najszybciej
+- Jeśli budżet wyczerpuje się do 14:00 → kampania traci wieczorny ruch → podnieś budżet lub zawęź targeting
+
+## Skalowanie kampanii
+
+### Zasady bezpiecznego skalowania
+- **Max +20% budżetu na tydzień** — większe skoki destabilizują Smart Bidding
+- Po każdej zmianie: monitoring 3 dni zanim ocenisz wyniki
+- Nie zmieniaj budżetu i strategii jednocześnie — jeden czynnik naraz
+
+### Progi skalowania
+| Sygnał | Akcja |
+|---|---|
+| ROAS > cel + 30%, IS limited by budget > 10% | Podnieś budżet +15–20% |
+| CPA < cel, Conv.Rate stabilny, IS limited > 20% | Podnieś budżet +10–15% |
+| ROAS/CPA w celu, IS limited < 5% | Budżet ok — szukaj nowych keywords |
+| ROAS/CPA pogarsza się po podwyżce | Cofnij do poprzedniego budżetu, poczekaj tydzień |
+
+### Skalowanie przez ekspansję
+1. Nowe grupy reklam z pokrewnymi frazami
+2. Nowe kampanie na nowe segmenty produktów
+3. Rozszerzenie lokalizacji (ale monitoruj CPA per region)
+4. Dodanie broad match do fraz z dobrym exact match performance
+
+## Sezonowość
+
+### Przygotowanie na szczyt sezonu
+1. **4–6 tygodni przed**: zwiększ budżet o 10–15% co tydzień — daj Smart Bidding czas na adaptację
+2. **2 tygodnie przed**: przygotuj nowe kreacje (RSA, assety) związane z sezonem
+3. **W szczycie**: nie zmieniaj strategii — pozwól algorytmom pracować. Podnoś budżet jeśli IS limited
+4. **Po szczycie**: stopniowo obniżaj budżet (10–15%/tydzień), nie ucinaj nagle
+
+### Typowe sezony (e-commerce PL)
+- Styczeń: wyprzedaże zimowe
+- Marzec-Kwiecień: wiosna, Wielkanoc
+- Maj-Czerwiec: Dzień Matki, Dzień Ojca, Dzień Dziecka
+- Sierpień-Wrzesień: back to school
+- Listopad: Black Friday / Cyber Monday (największy peak)
+- Grudzień: święta Bożego Narodzenia
+
+### Seasonality adjustments (Google Ads)
+- Użyj "Seasonality adjustments" w Google Ads dla krótkich (1–7 dni) eventów
+- Dla dłuższych trendów — pozwól Smart Bidding dostosować się naturalnie
+- NIE ustawiaj seasonality adjustment na > 14 dni — to zaburza uczenie się algorytmu
