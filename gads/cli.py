@@ -6,6 +6,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 
+from gads import connect, GadsContext
 from gads.core.formatter import Formatter
 from gads.core.registry import Registry
 from gads.core.store import Store
@@ -15,21 +16,9 @@ console = Console()
 formatter = Formatter()
 
 
-def _get_deps(alias: str | None = None):
-    """Ładuje registry, store, i opcjonalnie client+engine dla konta."""
-    registry = Registry()
-    store = Store()
-
-    if alias is None:
-        return registry, store, None, None, None
-
-    from gads.core.client import AdsClient
-    from gads.engine.query_engine import QueryEngine
-
-    account = registry.get(alias)
-    client = AdsClient(account=account, credentials=registry.credentials, store=store)
-    engine = QueryEngine(client=client, store=store)
-    return registry, store, account, client, engine
+def _get_ctx(alias: str) -> GadsContext:
+    """Załaduj kontekst konta (connect wrapper dla CLI)."""
+    return connect(alias)
 
 
 # --- Konta ---
@@ -134,10 +123,10 @@ def query(
     segment: Optional[str] = typer.Option(None, help="Segment: date, device"),
 ):
     """Zapytanie do Google Ads."""
-    _, store, account, client, engine = _get_deps(alias)
+    ctx = _get_ctx(alias)
 
     metrics_list = metrics.split(",") if metrics else None
-    result = engine.execute(
+    result = ctx.engine.execute(
         entity=entity, metrics=metrics_list, filters=filters,
         segment_by=segment, sort=sort, limit=limit, days=days,
     )
@@ -147,8 +136,8 @@ def query(
 @app.command()
 def raw(alias: str, gaql: str):
     """Surowe zapytanie GAQL."""
-    _, store, account, client, engine = _get_deps(alias)
-    data = client.query(gaql)
+    ctx = _get_ctx(alias)
+    data = ctx.client.query(gaql)
     for row in data[:30]:
         console.print(str(row))
     if len(data) > 30:
@@ -179,9 +168,9 @@ def diagnose(
 
 def _run_diagnose(alias: str, days: int | None, severity: str | None):
     from gads.engine.rule_engine import RuleEngine
-    _, store, account, client, engine = _get_deps(alias)
-    rule_engine = RuleEngine(engine=engine, store=store)
-    report = rule_engine.run(account, days=days)
+    ctx = _get_ctx(alias)
+    rule_engine = RuleEngine(engine=ctx.engine, store=ctx.store)
+    report = rule_engine.run(ctx.account, days=days)
 
     if severity:
         report.findings = [f for f in report.findings if f.severity == severity]
@@ -195,12 +184,12 @@ def compare(
     period: str = typer.Option("week", help="Okres: week, month"),
 ):
     """Porównanie z poprzednim okresem."""
-    _, store, account, client, engine = _get_deps(alias)
+    ctx = _get_ctx(alias)
 
     days = 7 if period == "week" else 30
 
-    current = engine.execute(entity="campaigns", metrics=["cost", "conversions",
-                             "conv_value", "cpa", "ctr"], days=days)
+    current = ctx.engine.execute(entity="campaigns", metrics=["cost", "conversions",
+                                 "conv_value", "cpa", "ctr"], days=days)
     # Agreguj
     cur_agg = _aggregate(current.data)
 
@@ -209,12 +198,12 @@ def compare(
     end = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
     start = (datetime.now() - timedelta(days=days * 2)).strftime("%Y-%m-%d")
 
-    prev = engine.execute(entity="campaigns", metrics=["cost", "conversions",
-                          "conv_value", "cpa", "ctr"],
-                          date_from=start, date_to=end)
+    prev = ctx.engine.execute(entity="campaigns", metrics=["cost", "conversions",
+                              "conv_value", "cpa", "ctr"],
+                              date_from=start, date_to=end)
     prev_agg = _aggregate(prev.data)
 
-    text = formatter.compare_for_text(account.name, cur_agg, prev_agg,
+    text = formatter.compare_for_text(ctx.account.name, cur_agg, prev_agg,
                                       f"ten {period} vs poprzedni")
     console.print(text)
 
@@ -248,8 +237,8 @@ def op(
     """Operacje na koncie (domyślnie podgląd)."""
     from gads.engine.operator import Operator
 
-    _, store, account, client, engine = _get_deps(alias)
-    operator = Operator(client=client, engine=engine, store=store)
+    ctx = _get_ctx(alias)
+    operator = Operator(client=ctx.client, engine=ctx.engine, store=ctx.store)
 
     if operation == "budget" and args and len(args) >= 2:
         campaign = args[0]

@@ -19,7 +19,8 @@ gads/
 ├── engine/
 │   ├── query_engine.py     # Dynamiczny GAQL builder (SCHEMA + build + execute)
 │   ├── rule_engine.py      # Reguły diagnostyczne z YAML konta
-│   └── operator.py         # Mutacje z dry-run, safety, logami
+│   ├── operator.py         # Mutacje z dry-run, safety, logami
+│   └── learner.py          # Uczenie się z historii konta (wzorce, sugestie)
 └── integrations/
     └── notify.py           # Slack webhook, email
 ```
@@ -36,9 +37,11 @@ store.db — auto-tworzone
 
 ## Moduły — co robi każdy
 
-**client.py**: wrapper na google-ads-python. query(gaql) → list[dict]. Konwertuje micros→waluta, enum→string. Retry przy rate limit. Loguje do store.
+**client.py**: wrapper na google-ads-python. query(gaql) → list[dict]. Konwertuje micros→waluta, enum→string. Retry przy rate limit. Loguje do store. **GaqlValidator** automatycznie waliduje GAQL przed wysłaniem (łapie != , OR, brak pola w SELECT). **_friendly_error()** zamienia surowe błędy API na czytelne komunikaty z sugestią naprawy.
 
-**store.py**: SQLite z 3 tabelami: query_cache (hash klucz, zlib data, TTL), metric_snapshots (dzienne metryki per kampania), op_log (każda operacja). Metoda sql() do surowych zapytań.
+**gaql_validator.py**: waliduje GAQL przed wysłaniem do API. Sprawdza: pole w WHERE musi być w SELECT, brak obsługi != i OR, podejrzane wartości micros. Wpięty automatycznie w client.query().
+
+**store.py**: SQLite z 6 tabelami: query_cache (hash klucz, zlib data, TTL), metric_snapshots (dzienne metryki per kampania), op_log (każda operacja), account_actions (log akcji per konto — Learner), account_insights (wyciągnięte wnioski — Learner), error_patterns (znane wzorce błędów z fixami). Metoda sql() do surowych zapytań.
 
 **registry.py**: wczytuje ~/.gads/accounts.yaml, zwraca listę kont. Pydantic model: name, id, currency, rules[], safety{}.
 
@@ -47,6 +50,8 @@ store.db — auto-tworzone
 **rule_engine.py**: wczytuje reguły z YAML konta. Grupuje po entity — jedno zapytanie API per entity. Parsuje warunki: "cpa > 150 AND cost > 500". Dla compare: previous_period — liczy delty ze snapshotów. Wynik: DiagnosticReport z findings (severity, message, dane).
 
 **operator.py**: set_budget, pause, enable, add_negatives, set_bid, create_rsa. Domyślnie dry-run (preview). Snapshot przed zmianą. Limity z safety w YAML konta. Loguje do op_log.
+
+**learner.py**: uczy się z historii użytkowania konta. record() loguje akcje, build_insights() wyciąga wzorce/progi/luki, get_suggestions() proponuje kolejne kroki, get_account_context() daje Claude sformatowane podsumowanie. Heurystyki, nie ML.
 
 **formatter.py**: for_text() max 30 linii. for_cli() z kolorami (rich). Nigdy surowe tabele.
 
@@ -61,6 +66,16 @@ Wszystkie derived metrics (ROAS, CPA, CPC, CR, budget utilization, change%)
 są pre-kalkulowane przez QueryEngine._add_derived() i RuleEngine._change_pct.
 Jeśli brakuje kalkulacji — dodaj ją do kodu, nie licz w odpowiedzi.
 
+## Ad-hoc skrypty — ZAWSZE używaj connect()
+
+```python
+from gads import connect
+ctx = connect("alias-konta")
+# ctx.client, ctx.engine, ctx.store, ctx.learner, ctx.account, ctx.customer_id
+```
+
+**NIGDY** nie pisz ręcznie importów Registry/AdsClient/Store. `connect()` eliminuje błędy z nazwami klas, kolejnością argumentów i encodingiem stdout.
+
 ## Workflow — co robić gdy użytkownik...
 
 ### Pierwsze uruchomienie
@@ -73,9 +88,11 @@ Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj `/add-account`.
 ### "Sprawdź/zdiagnozuj konto X" / "Wyniki konta X"
 1. `account = Registry().get(alias)`
 2. Jeśli `account.configured == False` → uruchom `/first-login`
-3. Przed analizą przeczytaj `gads/data/knowledge-diagnostics.md`
-4. Uruchom `RuleEngine(engine, store).run(account, days)` LUB ad-hoc query przez QueryEngine
-5. Wyniki posortowane: high → medium → low
+3. **Przeczytaj kontekst Learnera**: `Learner(Store()).get_account_context(account.id)` — uwzględnij insighty i sugestie
+4. Przed analizą przeczytaj `gads/data/knowledge-diagnostics.md`
+5. Uruchom `RuleEngine(engine, store).run(account, days)` LUB ad-hoc query przez QueryEngine
+6. Wyniki posortowane: high → medium → low
+7. **Zapisz akcję**: `learner.record(account.id, "diagnose", detail={...})`
 
 ### "Dodaj konto" → `/add-account`
 
@@ -83,12 +100,35 @@ Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj `/add-account`.
 
 ### "Zmień budżet / wstrzymaj / wyklucz frazy"
 Operator module (dry-run domyślnie). Przeczytaj `gads/data/knowledge-creation.md` przed tworzeniem reklam.
+**Po akcji**: `learner.record(account.id, "optimize_budget"|"optimize_pause"|"optimize_negatives", entity_name=..., metrics={...})`
 
 ### "Twórz kampanię / reklamę / keywords"
 Przeczytaj `gads/data/knowledge-creation.md`. Operator module z dry-run.
 
 ### "Strategia / bid strategy / budżet / skalowanie"
 Przeczytaj `gads/data/knowledge-strategy.md`.
+
+### Learner — kiedy czytać/pisać
+
+**Przed analizą konta** — zawsze przeczytaj kontekst:
+```python
+from gads import connect
+ctx = connect("alias-konta")
+print(ctx.learner.get_account_context(ctx.account.id))
+```
+
+**Po każdej akcji na koncie** — zapisz co zrobiłeś:
+```python
+ctx.learner.record(ctx.account.id, action_type, entity_type=..., entity_name=...,
+                   detail={...}, context={...}, metrics={...})
+```
+
+action_type: `diagnose`, `query`, `analyze_search_terms`, `analyze_geo`, `analyze_quality_score`, `analyze_rsa`, `analyze_competitors`, `analyze_bid_strategy`, `analyze_budget_pacing`, `analyze_device`, `analyze_schedule`, `analyze_audience`, `optimize_budget`, `optimize_pause`, `optimize_enable`, `optimize_negatives`, `optimize_bid`, `optimize_rsa`
+
+**Periodycznie** (np. raz na sesję):
+```python
+learner.build_insights(account_id)  # przelicz wzorce, progi, luki
+```
 
 ## Konwencje
 

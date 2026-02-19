@@ -7,6 +7,15 @@ import yaml
 from pydantic import BaseModel, Field
 
 
+class AccountProfile(BaseModel):
+    """Profil konta — cel, targety, kontekst."""
+    goal: str = ""                    # "ecommerce" | "lead_gen" | "brand"
+    target_cpa: float | None = None   # docelowy CPA w walucie konta
+    target_roas: float | None = None  # docelowy ROAS (procent, np. 500 = 500%)
+    notes: str = ""                   # sezonowość, kontekst, specyfika
+    onboarded_at: str = ""            # ISO date pierwszego logowania
+
+
 class DiagnosticRule(BaseModel):
     name: str
     entity: str  # campaigns, keywords, search_terms, ads, adgroups
@@ -36,6 +45,8 @@ class Account(BaseModel):
     id: str
     currency: str = "PLN"
     mcc_id: str | None = None
+    configured: bool = False
+    profile: AccountProfile = Field(default_factory=AccountProfile)
     rules: list[DiagnosticRule] = Field(default_factory=list)
     safety: SafetyLimits = Field(default_factory=SafetyLimits)
     diagnostics: DiagnosticsConfig = Field(default_factory=DiagnosticsConfig)

@@ -46,7 +46,7 @@ class Operator:
         if self.store:
             self.store.snapshot_save(
                 self.account.id, "campaign", campaign_name,
-                f"pre_budget_{int(time.time())}", current
+                f"pre_op_{time.strftime('%Y%m%d_%H%M%S')}", current
             )
 
         # Execute
@@ -57,11 +57,9 @@ class Operator:
             # Tu logujemy operację
             op_id = None
             if self.store:
-                self.store.log(self.account.id, "mutate",
-                               f"budget: {campaign_name} {old_budget} → {amount}",
-                               "operator")
-                last = self.store.sql("SELECT MAX(id) as id FROM op_log")
-                op_id = last[0]["id"] if last else None
+                op_id = self.store.log(self.account.id, "mutate",
+                                       f"budget: {campaign_name} {old_budget} → {amount}",
+                                       "operator")
 
             return OpResult(executed=True, preview=preview,
                             before={"budget": old_budget},
@@ -77,13 +75,10 @@ class Operator:
         if not confirm:
             return OpResult(executed=False, preview=preview)
 
+        op_id = None
         if self.store:
-            self.store.log(self.account.id, "mutate",
-                           f"pause: {entity_type} {name}", "operator")
-            last = self.store.sql("SELECT MAX(id) as id FROM op_log")
-            op_id = last[0]["id"] if last else None
-        else:
-            op_id = None
+            op_id = self.store.log(self.account.id, "mutate",
+                                   f"pause: {entity_type} {name}", "operator")
 
         return OpResult(executed=True, preview=preview,
                         before={"status": "enabled"},
@@ -97,13 +92,10 @@ class Operator:
         if not confirm:
             return OpResult(executed=False, preview=preview)
 
+        op_id = None
         if self.store:
-            self.store.log(self.account.id, "mutate",
-                           f"enable: {entity_type} {name}", "operator")
-            last = self.store.sql("SELECT MAX(id) as id FROM op_log")
-            op_id = last[0]["id"] if last else None
-        else:
-            op_id = None
+            op_id = self.store.log(self.account.id, "mutate",
+                                   f"enable: {entity_type} {name}", "operator")
 
         return OpResult(executed=True, preview=preview,
                         before={"status": "paused"},
@@ -121,13 +113,10 @@ class Operator:
         if not confirm:
             return OpResult(executed=False, preview=preview)
 
+        op_id = None
         if self.store:
-            self.store.log(self.account.id, "mutate",
-                           f"add_negatives: {level} {kw_str}", "operator")
-            last = self.store.sql("SELECT MAX(id) as id FROM op_log")
-            op_id = last[0]["id"] if last else None
-        else:
-            op_id = None
+            op_id = self.store.log(self.account.id, "mutate",
+                                   f"add_negatives: {level} {kw_str}", "operator")
 
         return OpResult(executed=True, preview=preview,
                         after={"negatives_added": keywords},
@@ -141,13 +130,10 @@ class Operator:
         if not confirm:
             return OpResult(executed=False, preview=preview)
 
+        op_id = None
         if self.store:
-            self.store.log(self.account.id, "mutate",
-                           f"set_bid: {keyword} in {adgroup} → {bid}", "operator")
-            last = self.store.sql("SELECT MAX(id) as id FROM op_log")
-            op_id = last[0]["id"] if last else None
-        else:
-            op_id = None
+            op_id = self.store.log(self.account.id, "mutate",
+                                   f"set_bid: {keyword} in {adgroup} → {bid}", "operator")
 
         return OpResult(executed=True, preview=preview,
                         after={"bid": bid}, operation_id=op_id)

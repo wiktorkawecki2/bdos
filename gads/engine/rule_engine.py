@@ -63,6 +63,18 @@ class RuleEngine:
                     rule_findings = self._evaluate_rule(rule, result.data)
                 findings.extend(rule_findings)
 
+            # Zapisz bieżące metryki jako snapshot diagnostyczny
+            if self.store:
+                today = time.strftime("%Y-%m-%d")
+                period_key = f"diag_{today}_{days}d"
+                for row in result.data:
+                    entity_id = (row.get("name") or row.get("term")
+                                 or row.get("keyword") or str(row.get("ad_id", "")))
+                    if entity_id:
+                        self.store.snapshot_save(
+                            account.id, entity, entity_id, period_key, row
+                        )
+
         # Sortuj: high → medium → low
         severity_order = {"high": 0, "medium": 1, "low": 2}
         findings.sort(key=lambda f: severity_order.get(f.severity, 3))
@@ -100,7 +112,7 @@ class RuleEngine:
                         needed.add(base)
 
         # Zawsze dodaj cost i conversions
-        for default in ["cost", "conversions", "impressions"]:
+        for default in ["cost", "conversions", "impressions", "clicks"]:
             if default in available:
                 needed.add(default)
 
@@ -131,14 +143,16 @@ class RuleEngine:
             return []
 
         findings = []
+        today = time.strftime("%Y-%m-%d")
+        current_period = f"diag_{today}_{days}d"
+
         for row in current_data:
             entity_id = (row.get("name") or row.get("term")
                          or row.get("keyword") or str(row.get("ad_id", "")))
 
-            # Pobierz snapshot z poprzedniego okresu
-            prev = self.store.snapshot_get(
-                account.id, rule.entity, entity_id,
-                f"prev_{days}d"
+            # Pobierz najnowszy poprzedni snapshot diagnostyczny
+            prev = self.store.snapshot_get_previous(
+                account.id, rule.entity, entity_id, current_period
             )
             if not prev:
                 continue

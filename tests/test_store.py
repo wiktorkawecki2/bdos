@@ -64,6 +64,82 @@ def test_log_filter_action(store):
     assert all(e["action"] == "query" for e in entries)
 
 
+def test_log_returns_id(store):
+    """log() zwraca ID wstawionego wiersza."""
+    id1 = store.log("111", "query", "Q1", "cli")
+    id2 = store.log("111", "mutate", "M1", "cli")
+    assert isinstance(id1, int)
+    assert isinstance(id2, int)
+    assert id2 > id1
+
+
+def test_snapshot_get_previous(store):
+    """snapshot_get_previous() znajduje najnowszy starszy snapshot diag_*."""
+    # Starszy snapshot
+    store.snapshot_save("111", "campaigns", "Brand PL",
+                        "diag_2026-02-17_30d", {"cost": 100, "cpa": 50})
+    # Jeszcze starszy
+    store.snapshot_save("111", "campaigns", "Brand PL",
+                        "diag_2026-02-10_30d", {"cost": 80, "cpa": 40})
+    # Bieżący (nie powinien być zwrócony)
+    store.snapshot_save("111", "campaigns", "Brand PL",
+                        "diag_2026-02-19_30d", {"cost": 120, "cpa": 60})
+    # Snapshot z innym prefixem (nie diag_) — ignorowany
+    store.snapshot_save("111", "campaigns", "Brand PL",
+                        "pre_op_20260218_120000", {"cost": 110})
+
+    result = store.snapshot_get_previous(
+        "111", "campaigns", "Brand PL", "diag_2026-02-19_30d"
+    )
+    assert result is not None
+    assert result["cost"] == 100  # diag_2026-02-17, nie 02-10 ani 02-19
+
+
+def test_snapshot_get_previous_none(store):
+    """snapshot_get_previous() zwraca None gdy brak starszych snapshotów."""
+    store.snapshot_save("111", "campaigns", "Brand PL",
+                        "diag_2026-02-19_30d", {"cost": 120})
+
+    result = store.snapshot_get_previous(
+        "111", "campaigns", "Brand PL", "diag_2026-02-19_30d"
+    )
+    assert result is None
+
+
+def test_error_record_and_match(store):
+    """Zapis wzorca błędu + matchowanie."""
+    store.error_record("CUSTOM_TIMEOUT_XYZ", "Timeout API", "Spróbuj ponownie.")
+
+    result = store.error_match("Received CUSTOM_TIMEOUT_XYZ in response")
+    assert result is not None
+    assert result["fix"] == "Spróbuj ponownie."
+
+
+def test_error_seed_patterns(store):
+    """Pre-seed istnieje po init."""
+    result = store.error_match("AUTHORIZATION_ERROR")
+    assert result is not None
+    assert "uprawnień" in result["message"]
+
+
+def test_error_occurrences_increment(store):
+    """Ten sam wzorzec inkrementuje licznik."""
+    store.error_record("custom_error", "Błąd", "Fix")
+    store.error_record("custom_error", "Błąd", "Fix")
+
+    rows = store.sql(
+        "SELECT occurrences FROM error_patterns WHERE pattern = 'custom_error'"
+    )
+    # error_record: first call creates (occ=1), second increments (occ=2)
+    assert rows[0]["occurrences"] == 2
+
+
+def test_error_match_no_match(store):
+    """Brak pasującego wzorca → None."""
+    result = store.error_match("totally unknown error xyz")
+    assert result is None
+
+
 def test_sql(store):
     store.log("111", "query", "test", "cli")
     rows = store.sql("SELECT COUNT(*) as cnt FROM op_log")

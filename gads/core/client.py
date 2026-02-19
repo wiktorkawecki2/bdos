@@ -13,6 +13,13 @@ from gads.core.registry import Account, Credentials
 from gads.core.store import Store
 
 
+class GaqlValidationError(Exception):
+    """Błędy walidacji GAQL wykryte przed wysłaniem do API."""
+    def __init__(self, message: str, issues: list | None = None):
+        super().__init__(message)
+        self.issues = issues or []
+
+
 # Pola w micros (dziel przez 1_000_000)
 MICROS_FIELDS = {
     "cost_micros", "average_cpc", "cost_per_conversion",
@@ -100,6 +107,16 @@ class AdsClient:
             field_map: opcjonalna mapa gaql_field → alias (np. z SCHEMA)
             max_retries: ile razy ponowić przy rate limit
         """
+        # Pre-flight: walidacja GAQL
+        from gads.engine.gaql_validator import GaqlValidator
+        issues = GaqlValidator().validate(gaql)
+        errors = [i for i in issues if i.level == "error"]
+        if errors:
+            msg = "Błędy w zapytaniu GAQL:\n" + "\n".join(
+                f"  • {e.message}\n    → {e.suggestion}" for e in errors
+            )
+            raise GaqlValidationError(msg, issues=errors)
+
         t0 = time.time()
         error_msg = None
         select_fields = self._parse_select_fields(gaql)
@@ -107,6 +124,11 @@ class AdsClient:
             rows = self._execute_with_retry(gaql, max_retries)
             result = [self._convert_row(row, select_fields, field_map) for row in rows]
             return result
+        except GaqlValidationError:
+            raise
+        except GoogleAdsException as e:
+            error_msg = str(e)
+            raise self._friendly_error(e) from e
         except Exception as e:
             error_msg = str(e)
             raise
@@ -236,6 +258,39 @@ class AdsClient:
         fields_str = match.group(1)
         fields = [f.strip() for f in re.split(r'[,\n]', fields_str)]
         return [f for f in fields if f]
+
+    def _friendly_error(self, exc: GoogleAdsException) -> Exception:
+        """Zamień surowy błąd API na czytelny komunikat z sugestią naprawy."""
+        raw = str(exc)
+
+        # Sprawdź znane wzorce w store
+        known_fix = None
+        if self.store:
+            known_fix = self.store.error_match(raw)
+
+        # Sprawdź KNOWN_FIXES z walidatora
+        if not known_fix:
+            from gads.engine.gaql_validator import KNOWN_FIXES
+            for pattern, fix_info in KNOWN_FIXES.items():
+                if pattern in raw:
+                    known_fix = {"message": fix_info["message"],
+                                 "fix": fix_info["fix"]}
+                    break
+
+        if known_fix:
+            msg = (f"{known_fix['message']}\n"
+                   f"  → {known_fix['fix']}\n\n"
+                   f"Szczegóły: {raw[:300]}")
+        else:
+            msg = f"Błąd Google Ads API:\n  {raw[:500]}"
+
+        # Zapisz wzorzec w store
+        if self.store:
+            # Wyciągnij krótki pattern (pierwszy wiersz błędu)
+            short = raw.split("\n")[0][:100]
+            self.store.error_record(short, msg[:200], "Sprawdź zapytanie GAQL.")
+
+        return GoogleAdsException(exc.error, exc.call, exc.request_id)
 
     def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
         """Wykonaj mutacje. dry_run=True domyślnie."""

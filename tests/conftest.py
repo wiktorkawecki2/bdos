@@ -31,6 +31,7 @@ def sample_account():
         name="Test Account",
         id="9999999999",
         currency="PLN",
+        configured=True,
         rules=[
             {"name": "CPA za wysokie", "entity": "campaigns",
              "condition": "cpa > 150", "severity": "high",
@@ -96,6 +97,7 @@ def registry_with_account(tmp_dir, sample_account):
         "name": sample_account.name,
         "id": sample_account.id,
         "currency": sample_account.currency,
+        "configured": True,
         "rules": [r.model_dump() for r in sample_account.rules],
     }}
     with open(tmp_dir / "accounts.yaml", "w") as f:
