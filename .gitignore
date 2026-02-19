@@ -27,3 +27,6 @@ store.db
 
 # Prywatne notatki — nie publikować
 todo_before_publish.md
+
+# Skrypty ad-hoc z danymi klientów — NIGDY nie commituj
+scripts/
