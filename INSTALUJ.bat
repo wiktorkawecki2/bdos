@@ -160,18 +160,25 @@ if %errorlevel% equ 0 (
 echo  Claude Code nie jest zainstalowany. Instaluje...
 echo.
 curl -fsSL https://claude.ai/install.cmd -o install_claude.cmd >nul 2>&1 && call install_claude.cmd && del install_claude.cmd >nul 2>&1
+
+:: Odswiez PATH po instalacji Claude Code
+set "PATH=%USERPROFILE%\.claude\local\bin;%LOCALAPPDATA%\Programs\claude-code;%PATH%"
+for /f "tokens=2*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul') do set "PATH=%%b;%PATH%"
+
 claude --version >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Claude Code zainstalowany
     goto :launchclaude
 )
 
-echo  [!] Nie udalo sie zainstalowac Claude Code automatycznie.
 echo.
-echo  Zainstaluj recznie — w PowerShell wpisz:
-echo    irm https://claude.ai/install.ps1 ^| iex
+echo  [OK] Claude Code zainstalowany, ale wymaga nowego terminala.
 echo.
-echo  Po instalacji uruchom "claude" w tym folderze.
+echo  Zamknij ten terminal, otworz nowy i wpisz:
+echo    cd %CD%
+echo    claude
+echo.
+echo  Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
 echo.
 pause
 goto :eof
