@@ -101,9 +101,22 @@ for camp in report.top_campaigns:
     store.snapshot_save(account.id, "campaigns", camp["name"], period_key, camp)
 ```
 
-## Krok 8 — Kontynuuj
+## Krok 8 — Podsumowanie i kontynuacja
 
-Powiedz: "Konto skonfigurowane. Kontynuuję z [oryginalnym zadaniem]."
+Pokaż podsumowanie konfiguracji, potem wyjaśnij **prostym językiem**:
+
+---
+
+**Konto skonfigurowane!**
+
+System teraz:
+- **Monitoruje** Twoje kampanie wg ustawionych reguł i alertów
+- **Uczy się** z każdej analizy i optymalizacji — im więcej pracujesz z kontem, tym trafniejsze sugestie
+- **Pamięta historię** zmian — możesz w każdej chwili sprawdzić co się zmieniło i jaki miało efekt
+
+Napisz np. *"Zdiagnozuj konto"* — zobaczysz które kampanie wymagają uwagi.
+
+---
 
 Jeśli ta procedura została uruchomiona z diagnozy — kontynuuj diagnostykę. Jeśli z query — kontynuuj zapytanie.
 

@@ -64,7 +64,26 @@ Pokaż dane: alias, nazwę, walutę.
 
 ## Na koniec
 
-Powiedz: **"Konto dodane. Przy pierwszym użyciu (diagnoza, analiza) zostanie automatycznie skonfigurowane — zapytam o cel biznesowy i targetowe KPI."**
+Pokaż podsumowanie w tabelce (dodane konta, aliasy, waluty).
+
+Potem wyjaśnij co dalej — **pisz prostym językiem, bez żargonu technicznego**:
+
+---
+
+**Co dalej?**
+
+Konta są dodane. Żeby zacząć pracę z kontem, napisz np. *"Sprawdź konto [alias]"* — system:
+
+1. **Pobierze dane konta** i pokaże raport otwarcia (struktura, top kampanie, mediany KPI)
+2. **Zapyta o Twój cel** (e-commerce / lead gen / brand) i targetowe KPI (ROAS%, CPA)
+3. **Wygeneruje reguły diagnostyczne** dopasowane do Twojego konta — progi alertów, safety limity
+
+Od tego momentu system **uczy się Twojego konta** — każda analiza, diagnoza i optymalizacja jest zapisywana. Im więcej pracujesz z kontem, tym lepsze sugestie dostajesz:
+- Rozpoznaje wzorce (np. "w poniedziałki CPA rośnie o 20%")
+- Pamięta Twoje progi i preferencje
+- Podpowiada co sprawdzić na podstawie historii zmian
+
+---
 
 ## Ważne
 
