@@ -159,26 +159,33 @@ if %errorlevel% equ 0 (
 
 echo  Claude Code nie jest zainstalowany. Instaluje...
 echo.
-curl -fsSL https://claude.ai/install.cmd -o install_claude.cmd >nul 2>&1 && call install_claude.cmd && del install_claude.cmd >nul 2>&1
+powershell -Command "irm https://claude.ai/install.ps1 | iex"
 
 :: Odswiez PATH po instalacji Claude Code
-set "PATH=%USERPROFILE%\.claude\local\bin;%LOCALAPPDATA%\Programs\claude-code;%PATH%"
+set "PATH=%USERPROFILE%\.local\bin;%PATH%"
 for /f "tokens=2*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul') do set "PATH=%%b;%PATH%"
 
 claude --version >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Claude Code zainstalowany
+    :: Dodaj do PATH na stale jesli brak
+    powershell -Command "if (-not ($env:PATH -split ';' | Where-Object { $_ -like '*\.local\bin*' })) { [Environment]::SetEnvironmentVariable('Path', $env:USERPROFILE + '\.local\bin;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User') }" >nul 2>&1
     goto :launchclaude
 )
 
 echo.
-echo  [OK] Claude Code zainstalowany, ale wymaga nowego terminala.
+echo  ========================================
+echo  Claude Code zostal zainstalowany, ale wymaga
+echo  nowego okna terminala zeby zaczac dzialac.
 echo.
-echo  Zamknij ten terminal, otworz nowy i wpisz:
-echo    cd %CD%
-echo    claude
-echo.
-echo  Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
+echo  Co zrobic:
+echo    1. Zamknij to okno
+echo    2. Otworz nowy terminal (cmd lub PowerShell)
+echo    3. Wpisz:
+echo       cd %CD%
+echo       claude
+echo    4. Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
+echo  ========================================
 echo.
 pause
 goto :eof
