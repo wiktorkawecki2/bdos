@@ -151,6 +151,9 @@ echo    my/CLAUDE.md   — Twoje instrukcje dla Claude
 echo.
 
 :: --- Sprawdz Claude Code ---
+:: Dodaj typowa sciezke instalacji do PATH (installer nie zawsze to robi)
+set "PATH=%USERPROFILE%\.local\bin;%PATH%"
+
 claude --version >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Claude Code znaleziony
