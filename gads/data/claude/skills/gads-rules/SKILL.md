@@ -1,3 +1,7 @@
+---
+description: Use when user asks about diagnostic rules, alert thresholds, or wants to add/edit/remove rules for a Google Ads account
+---
+
 Pokaż i edytuj reguły diagnostyczne konta Google Ads.
 
 Przed analizą przeczytaj `gads/data/knowledge-diagnostics.md` — zawiera instrukcje analizy (enumy, gdzie szukać lokalizacji per typ kampanii, zasady filtrowania).

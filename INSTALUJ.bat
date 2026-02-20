@@ -134,18 +134,15 @@ echo  ========================================
 echo   GOTOWE!
 echo  ========================================
 echo.
-echo  Co teraz:
-echo    1. Otworz terminal w katalogu projektu
+echo  Teraz:
+echo    1. Wpisz: gads accounts — zeby zobaczyc konta
 echo    2. Uruchom Claude Code: claude
-echo    3. Napisz: "Pokaz moje konta Google Ads"
+echo    3. Napisz: "Dodaj konto, ID: 1234567890"
 echo.
-echo  Zeby dodac konto:
-echo    Napisz w Claude Code: "Dodaj konto, ID: 1234567890"
-echo    Albo w terminalu: gads init nazwaKonta
-echo.
-echo  Twoja przestrzen:
+echo  Twoja przestrzen (pliki, ktore NIGDY nie sa nadpisywane):
 echo    my/knowledge/  — Twoja wiedza (.md)
-echo    my/commands/   — Twoje komendy dla Claude
+echo    my/skills/     — Twoje skille (auto-wywoływane)
+echo    my/commands/   — Twoje komendy (reczne)
 echo    my/CLAUDE.md   — Twoje instrukcje dla Claude
 echo.
 pause

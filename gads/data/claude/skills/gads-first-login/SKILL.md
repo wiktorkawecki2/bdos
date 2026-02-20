@@ -1,3 +1,7 @@
+---
+description: Use when a Google Ads account needs first-time configuration, onboarding, goal setting, or KPI targets
+---
+
 Skonfiguruj konto Google Ads przy pierwszym użyciu (first login).
 
 Procedura uruchamiana gdy `account.configured == False`. Przeprowadza pełną konfigurację: raport otwarcia, cel, targety, reguły, safety.

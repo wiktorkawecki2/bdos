@@ -18,13 +18,16 @@ Pliki użytkownika **ZAWSZE** zapisuj w `my/`:
 | Co | Gdzie | Przykład |
 |----|-------|---------|
 | Nowa wiedza | `my/knowledge/nazwa.md` | `my/knowledge/moje-zasady-reklam.md` |
-| Nowa komenda | `my/commands/nazwa.md` | `my/commands/weekly-report.md` |
+| Nowy skill (auto-wywoływany) | `my/skills/nazwa/SKILL.md` | `my/skills/weekly-report/SKILL.md` |
+| Nowa komenda (ręczna) | `my/commands/nazwa.md` | `my/commands/audit-checklist.md` |
 | Nowy moduł Python | `my/extensions/nazwa.py` | `my/extensions/custom_report.py` |
 | Dodatkowe instrukcje | `my/CLAUDE.md` | edytuj istniejący plik |
 
-Po dodaniu/zmianie pliku w `my/` uruchom: `gads update --regenerate` — to przebuduje CLAUDE.md i zsynchronizuje komendy.
+Po dodaniu/zmianie pliku w `my/` uruchom: `gads update --regenerate` — to przebuduje CLAUDE.md i zsynchronizuje skille/komendy.
 
-**Nie używaj prefixu `gads-`** w nazwach komend użytkownika — zarezerwowany dla bazowych komend systemu.
+**WAŻNE**: Gdy użytkownik prosi o zapamiętanie czegoś, dodanie wiedzy, stworzenie komendy lub skilla — **zapisz plik w odpowiednim katalogu `my/` i od razu uruchom** `gads update --regenerate` **żeby zmiany były aktywne**. Nie każ użytkownikowi robić tego ręcznie.
+
+**Nie używaj prefixu `gads-`** w nazwach skilli/komend użytkownika — zarezerwowany dla bazowych skilli systemu.
 
 ## Dla kogo
 

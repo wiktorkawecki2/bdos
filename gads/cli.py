@@ -21,6 +21,16 @@ def _get_ctx(alias: str) -> GadsContext:
     return connect(alias)
 
 
+def _check_stale():
+    """Jednolinijkowe ostrzeżenie jeśli pliki w my/ nowsze niż CLAUDE.md."""
+    try:
+        from update import check_stale_files
+        if check_stale_files():
+            console.print("  [yellow]Masz nowe pliki w my/ — odpal: gads update --regenerate[/yellow]")
+    except Exception:
+        pass
+
+
 # --- Konta ---
 
 @app.command()
@@ -234,6 +244,7 @@ def query(
     segment: Optional[str] = typer.Option(None, help="Segment: date, device"),
 ):
     """Zapytanie do Google Ads."""
+    _check_stale()
     ctx = _get_ctx(alias)
 
     metrics_list = metrics.split(",") if metrics else None
@@ -264,6 +275,7 @@ def diagnose(
     severity: Optional[str] = typer.Option(None, help="Filtruj: high, medium, low"),
 ):
     """Diagnostyka konta wg reguł."""
+    _check_stale()
     from gads.engine.rule_engine import RuleEngine
 
     if alias == "all":
@@ -295,6 +307,7 @@ def compare(
     period: str = typer.Option("week", help="Okres: week, month"),
 ):
     """Porównanie z poprzednim okresem."""
+    _check_stale()
     ctx = _get_ctx(alias)
 
     days = 7 if period == "week" else 30
@@ -445,6 +458,39 @@ def cache(
         console.print("[green]OK: Cache wyczyszczony.[/green]")
 
 
+# --- Commands / Skills ---
+
+@app.command()
+def commands():
+    """Lista dostępnych skilli i komend."""
+    from update import list_all_skills_and_commands
+
+    data = list_all_skills_and_commands()
+
+    if data["base_skills"]:
+        console.print("\n  [bold]Bazowe (auto-wywoływane przez Claude):[/bold]")
+        for name, desc in data["base_skills"]:
+            short = desc[:60] + "..." if len(desc) > 60 else desc
+            console.print(f"    [cyan]{name:30s}[/cyan] {short}")
+
+    if data["user_skills"]:
+        console.print("\n  [bold]Twoje skille:[/bold]")
+        for name, desc in data["user_skills"]:
+            short = desc[:60] + "..." if len(desc) > 60 else desc
+            console.print(f"    [green]{name:30s}[/green] {short}")
+
+    if data["user_commands"]:
+        console.print("\n  [bold]Twoje komendy (ręczne — /nazwa):[/bold]")
+        for name, desc in data["user_commands"]:
+            short = desc[:60] + "..." if len(desc) > 60 else desc
+            console.print(f"    [green]{name:30s}[/green] {short}")
+
+    if not any(data.values()):
+        console.print("  [dim]Brak skilli i komend. Uruchom: gads update --regenerate[/dim]")
+
+    console.print()
+
+
 # --- Update ---
 
 @app.command()
@@ -472,10 +518,11 @@ def update(
     if regenerate:
         path = updater.regenerate_claude_md()
         console.print(f"  [green]OK: CLAUDE.md wygenerowany[/green]")
-        report = updater.sync_commands()
-        base_count = len(report.get("base_synced", []))
-        user_count = len(report.get("user_synced", []))
-        console.print(f"  [green]OK: Komendy zsynchronizowane ({base_count} bazowych, {user_count} Twoich)[/green]")
+        report = updater.sync_skills_and_commands()
+        base_s = len(report.get("base_skills", []))
+        user_s = len(report.get("user_skills", []))
+        user_c = len(report.get("user_commands", []))
+        console.print(f"  [green]OK: Skille ({base_s} bazowych, {user_s} Twoich), komendy ({user_c} Twoich)[/green]")
         return
 
     if do_rollback:
@@ -530,8 +577,9 @@ def update(
         console.print("  [green]OK: CLAUDE.md przeregenerowany[/green]")
     if report.get("sync_commands"):
         synced = report["sync_commands"]
-        total = len(synced.get("base_synced", [])) + len(synced.get("user_synced", []))
-        console.print(f"  [green]OK: Komendy zsynchronizowane ({total})[/green]")
+        total = (len(synced.get("base_skills", [])) + len(synced.get("user_skills", []))
+                 + len(synced.get("base_commands", [])) + len(synced.get("user_commands", [])))
+        console.print(f"  [green]OK: Skille i komendy zsynchronizowane ({total})[/green]")
     if report.get("config_updated"):
         console.print("  [green]OK: Konfiguracja zaktualizowana[/green]")
     if report.get("stash_pop_error"):

@@ -1,3 +1,7 @@
+---
+description: Use when user wants to add, configure, or onboard a Google Ads account
+---
+
 Dodaj nowe konto Google Ads do systemu (lekkie dodanie — konfiguracja przy pierwszym użyciu).
 
 Jeśli ~/.gads/credentials.yaml nie istnieje — powiedz że najpierw trzeba uruchomić `gads setup`.

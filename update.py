@@ -28,9 +28,11 @@ GADS_PKG = PROJECT_ROOT / "gads"
 TEMPLATE_DIR = GADS_PKG / "data" / "claude"
 TEMPLATE_FILE = TEMPLATE_DIR / "CLAUDE_BASE.md"
 TEMPLATE_COMMANDS = TEMPLATE_DIR / "commands"
+TEMPLATE_SKILLS = TEMPLATE_DIR / "skills"
 MY_DIR = PROJECT_ROOT / "my"
 CLAUDE_MD = PROJECT_ROOT / "CLAUDE.md"
 COMMANDS_DIR = PROJECT_ROOT / ".claude" / "commands"
+SKILLS_DIR = PROJECT_ROOT / ".claude" / "skills"
 BACKUP_DIR = PROJECT_ROOT / "_backup"
 CONFIG_FILE = PROJECT_ROOT / "gads_config.yaml"
 BASE_PREFIX = "gads-"
@@ -153,41 +155,203 @@ def regenerate_claude_md() -> str:
     return str(CLAUDE_MD)
 
 
-# --- Sync komend ---
+# --- Sprawdzanie aktualności ---
 
-def sync_commands() -> dict:
-    """Synchronizuj komendy: bazowe (gads-*) z szablonu, user z my/commands/.
+def check_stale_files() -> bool:
+    """Sprawdź czy pliki w my/ są nowsze niż wygenerowany CLAUDE.md.
 
     Returns:
-        dict z kluczami: base_synced (list), user_synced (list), removed (list)
+        True jeśli CLAUDE.md jest nieaktualny (pliki w my/ nowsze).
     """
+    if not CLAUDE_MD.exists() or not MY_DIR.exists():
+        return False
+
+    claude_mtime = CLAUDE_MD.stat().st_mtime
+
+    # Sprawdź my/CLAUDE.md
+    user_claude = MY_DIR / "CLAUDE.md"
+    if user_claude.exists() and user_claude.stat().st_mtime > claude_mtime:
+        return True
+
+    # Sprawdź my/knowledge/*.md
+    knowledge_dir = MY_DIR / "knowledge"
+    if knowledge_dir.exists():
+        for f in knowledge_dir.glob("*.md"):
+            if f.name.lower() != "readme.md" and f.stat().st_mtime > claude_mtime:
+                return True
+
+    # Sprawdź my/commands/*.md
+    commands_dir = MY_DIR / "commands"
+    if commands_dir.exists():
+        for f in commands_dir.glob("*.md"):
+            if f.name.lower() != "readme.md" and f.stat().st_mtime > claude_mtime:
+                return True
+
+    # Sprawdź my/skills/*/SKILL.md
+    skills_dir = MY_DIR / "skills"
+    if skills_dir.exists():
+        for d in skills_dir.iterdir():
+            if d.is_dir():
+                skill_file = d / "SKILL.md"
+                if skill_file.exists() and skill_file.stat().st_mtime > claude_mtime:
+                    return True
+
+    return False
+
+
+def list_all_skills_and_commands() -> dict:
+    """Listuj wszystkie dostępne skille i komendy.
+
+    Returns:
+        dict z kluczami: base_skills, user_skills, user_commands
+        Każdy element: list of (name, description)
+    """
+    result: dict = {"base_skills": [], "user_skills": [], "user_commands": []}
+
+    # Bazowe skille (.claude/skills/gads-*)
+    if SKILLS_DIR.exists():
+        for d in sorted(SKILLS_DIR.iterdir()):
+            if d.is_dir() and d.name.startswith(BASE_PREFIX):
+                desc = _extract_skill_description(d / "SKILL.md")
+                result["base_skills"].append((d.name, desc))
+
+    # User skille (.claude/skills/ bez gads-*)
+    if SKILLS_DIR.exists():
+        for d in sorted(SKILLS_DIR.iterdir()):
+            if d.is_dir() and not d.name.startswith(BASE_PREFIX):
+                desc = _extract_skill_description(d / "SKILL.md")
+                result["user_skills"].append((d.name, desc))
+
+    # User komendy (.claude/commands/ bez gads-*)
+    if COMMANDS_DIR.exists():
+        for f in sorted(COMMANDS_DIR.glob("*.md")):
+            if not f.name.startswith(BASE_PREFIX):
+                desc = _extract_command_description(f)
+                result["user_commands"].append((f.stem, desc))
+
+    return result
+
+
+def _extract_skill_description(path: Path) -> str:
+    """Wyciągnij opis z YAML frontmatter SKILL.md."""
+    if not path.exists():
+        return ""
+    try:
+        text = path.read_text(encoding="utf-8")
+        if text.startswith("---"):
+            end = text.find("---", 3)
+            if end > 0:
+                frontmatter = yaml.safe_load(text[3:end])
+                if isinstance(frontmatter, dict):
+                    return frontmatter.get("description", "")
+        # Fallback: pierwsza niepusta linia po frontmatter
+        for line in text.splitlines():
+            line = line.strip()
+            if line and not line.startswith("---") and not line.startswith("#"):
+                return line[:80]
+    except Exception:
+        pass
+    return ""
+
+
+def _extract_command_description(path: Path) -> str:
+    """Wyciągnij opis z pierwszej linii pliku komendy."""
+    if not path.exists():
+        return ""
+    try:
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                return line[:80]
+    except Exception:
+        pass
+    return ""
+
+
+# --- Sync skilli i komend ---
+
+def sync_commands() -> dict:
+    """Synchronizuj skille i komendy. Wrapper na sync_skills_and_commands()."""
+    return sync_skills_and_commands()
+
+
+def sync_skills_and_commands() -> dict:
+    """Synchronizuj skille (auto-wywoływane) i komendy (ręczne).
+
+    Skille: gads/data/claude/skills/ → .claude/skills/ (bazowe)
+            my/skills/ → .claude/skills/ (user)
+    Komendy: gads/data/claude/commands/ → .claude/commands/ (bazowe, legacy)
+             my/commands/ → .claude/commands/ (user)
+
+    Returns:
+        dict z kluczami: base_skills, user_skills, base_commands, user_commands
+    """
+    SKILLS_DIR.mkdir(parents=True, exist_ok=True)
     COMMANDS_DIR.mkdir(parents=True, exist_ok=True)
-    report: dict = {"base_synced": [], "user_synced": [], "removed": []}
+    report: dict = {
+        "base_skills": [], "user_skills": [],
+        "base_commands": [], "user_commands": [],
+    }
 
-    # 1. Usuń stare bazowe komendy (gads-*)
-    for f in COMMANDS_DIR.glob(f"{BASE_PREFIX}*.md"):
+    # --- Skille ---
+
+    # 1. Usuń stare bazowe skille (gads-*)
+    for d in SKILLS_DIR.iterdir():
+        if d.is_dir() and d.name.startswith(BASE_PREFIX):
+            shutil.rmtree(d)
+
+    # 2. Kopiuj bazowe skille z szablonu
+    if TEMPLATE_SKILLS.exists():
+        for d in TEMPLATE_SKILLS.iterdir():
+            if d.is_dir() and d.name.startswith(BASE_PREFIX):
+                dest = SKILLS_DIR / d.name
+                if dest.exists():
+                    shutil.rmtree(dest)
+                shutil.copytree(d, dest)
+                report["base_skills"].append(d.name)
+
+    # 3. Kopiuj skille użytkownika (pomijaj gads-*)
+    user_skills = MY_DIR / "skills"
+    if user_skills.exists():
+        for d in user_skills.iterdir():
+            if not d.is_dir() or d.name.lower() == "readme.md":
+                continue
+            if d.name.startswith(BASE_PREFIX):
+                continue
+            skill_file = d / "SKILL.md"
+            if not skill_file.exists():
+                continue
+            dest = SKILLS_DIR / d.name
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.copytree(d, dest)
+            report["user_skills"].append(d.name)
+
+    # --- Komendy (legacy, nadal obsługiwane) ---
+
+    # 4. Wyczyść .claude/commands/ (bazowe gads-* + stare user)
+    for f in COMMANDS_DIR.glob("*.md"):
         f.unlink()
-        report["removed"].append(f.name)
 
-    # 2. Kopiuj bazowe z szablonu
+    # 5. Kopiuj bazowe komendy z szablonu (jeśli istnieją)
     if TEMPLATE_COMMANDS.exists():
         for f in TEMPLATE_COMMANDS.glob(f"{BASE_PREFIX}*.md"):
             dest = COMMANDS_DIR / f.name
             shutil.copy2(f, dest)
-            report["base_synced"].append(f.name)
+            report["base_commands"].append(f.name)
 
-    # 3. Kopiuj komendy użytkownika (pomijaj gads-*)
+    # 6. Kopiuj komendy użytkownika (pomijaj gads-*)
     user_commands = MY_DIR / "commands"
     if user_commands.exists():
         for f in user_commands.glob("*.md"):
             if f.name.lower() == "readme.md":
                 continue
             if f.name.startswith(BASE_PREFIX):
-                print(f"  [!] Pomijam {f.name} — prefix '{BASE_PREFIX}' zarezerwowany dla bazowych komend")
                 continue
             dest = COMMANDS_DIR / f.name
             shutil.copy2(f, dest)
-            report["user_synced"].append(f.name)
+            report["user_commands"].append(f.name)
 
     return report
 
@@ -202,7 +366,7 @@ def create_my_skeleton() -> bool:
     """
     if MY_DIR.exists():
         # Upewnij się że podkatalogi istnieją
-        for sub in ["knowledge", "commands", "extensions"]:
+        for sub in ["knowledge", "commands", "skills", "extensions"]:
             (MY_DIR / sub).mkdir(exist_ok=True)
         return False
 
@@ -236,6 +400,29 @@ def create_my_skeleton() -> bool:
         "Komendy będą dostępne w Claude Code jako `/nazwa-pliku`.\n\n"
         "**Uwaga**: Nie używaj prefixu `gads-` — jest zarezerwowany dla bazowych komend systemu.\n\n"
         "Po dodaniu komendy uruchom: `gads update --regenerate`\n",
+        encoding="utf-8",
+    )
+
+    # skills/
+    skills_dir = MY_DIR / "skills"
+    skills_dir.mkdir()
+    (skills_dir / "README.md").write_text(
+        "# Skille użytkownika\n\n"
+        "Twórz tu foldery ze SKILL.md — Claude Code automatycznie je wykryje i będzie używać.\n\n"
+        "## Jak stworzyć skill\n\n"
+        "1. Utwórz folder z nazwą skilla, np. `my/skills/weekly-report/`\n"
+        "2. W folderze utwórz `SKILL.md` z nagłówkiem YAML:\n\n"
+        "```yaml\n"
+        "---\n"
+        "description: Use when user asks for a weekly performance report\n"
+        "---\n\n"
+        "Tu instrukcje dla Claude co ma robić...\n"
+        "```\n\n"
+        "3. Uruchom: `gads update --regenerate`\n\n"
+        "## Ważne\n\n"
+        "- `description` pisz po angielsku — Claude Code tego wymaga do auto-wykrywania\n"
+        "- Treść skilla (pod nagłówkiem YAML) może być po polsku\n"
+        "- **Nie używaj prefixu `gads-`** — zarezerwowany dla bazowych skilli systemu\n",
         encoding="utf-8",
     )
 
@@ -339,11 +526,14 @@ def migrate() -> dict:
     # 1. Utwórz my/ (jeśli brak)
     report["my_created"] = create_my_skeleton()
 
-    # 2. Usuń stare bydzic-* komendy (zastąpione przez gads-*)
+    # 2. Usuń stare komendy (bydzic-* i gads-*) — zastąpione przez skille
     if COMMANDS_DIR.exists():
         for f in COMMANDS_DIR.glob("bydzic-*.md"):
             f.unlink()
-            report["commands_migrated"].append(f"{f.name} (usunięty — zastąpiony przez {BASE_PREFIX}{f.name.replace('bydzic-', '')})")
+            report["commands_migrated"].append(f"{f.name} → skill {BASE_PREFIX}{f.name.replace('bydzic-', '').replace('.md', '')}")
+        for f in COMMANDS_DIR.glob(f"{BASE_PREFIX}*.md"):
+            f.unlink()
+            report["commands_migrated"].append(f"{f.name} → skill {f.stem}")
 
     # 3. Backup CLAUDE.md (jeśli istnieje i nie jest generowany)
     if CLAUDE_MD.exists():
