@@ -2,7 +2,7 @@
 description: Use when user wants to add, configure, or onboard a Google Ads account
 ---
 
-Dodaj nowe konto Google Ads do systemu (lekkie dodanie — konfiguracja przy pierwszym użyciu).
+Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 
 Jeśli ~/.gads/credentials.yaml nie istnieje — powiedz że najpierw trzeba uruchomić `gads setup`.
 
@@ -37,7 +37,7 @@ for acc in selected_accounts:
     registry.save_account(alias, account_data)
 ```
 
-Pokaż podsumowanie (tabela: alias, nazwa, waluta, status).
+Pokaż podsumowanie (tabela: nazwa, ID, waluta).
 
 ---
 
@@ -58,36 +58,36 @@ account_data = build_account_data_light(
 registry.save_account(alias, account_data)
 ```
 
-Pokaż dane: alias, nazwę, walutę.
+Pokaż dane: nazwę, ID, walutę.
 
 ---
 
-## Na koniec
+## Na koniec — OD RAZU przejdź do konfiguracji
 
-Pokaż podsumowanie w tabelce (dodane konta, aliasy, waluty).
+**NIE mów "przy pierwszym użyciu zostanie skonfigurowane"** — skonfiguruj TERAZ.
 
-Potem wyjaśnij co dalej — **pisz prostym językiem, bez żargonu technicznego**:
+Po dodaniu konta (lub kont) od razu powiedz:
+
+> Konto dodane! Zanim zaczniemy — muszę poznać Twoje cele, żeby dopasować system do Twojego konta.
+
+I **natychmiast uruchom procedurę first-login** (skill gads-first-login) dla dodanego konta. Jeśli dodano wiele kont — zapytaj od którego zacząć.
+
+Po konfiguracji wyjaśnij **prostym językiem**:
 
 ---
-
-**Co dalej?**
-
-Konta są dodane. Żeby zacząć pracę z kontem, napisz np. *"Sprawdź konto [alias]"* — system:
-
-1. **Pobierze dane konta** i pokaże raport otwarcia (struktura, top kampanie, mediany KPI)
-2. **Zapyta o Twój cel** (e-commerce / lead gen / brand) i targetowe KPI (ROAS%, CPA)
-3. **Wygeneruje reguły diagnostyczne** dopasowane do Twojego konta — progi alertów, safety limity
 
 Od tego momentu system **uczy się Twojego konta** — każda analiza, diagnoza i optymalizacja jest zapisywana. Im więcej pracujesz z kontem, tym lepsze sugestie dostajesz:
 - Rozpoznaje wzorce (np. "w poniedziałki CPA rośnie o 20%")
 - Pamięta Twoje progi i preferencje
 - Podpowiada co sprawdzić na podstawie historii zmian
 
+Napisz np. *"Zdiagnozuj konto"* albo *"Pokaż wyniki za ostatni tydzień"* — i zaczynamy.
+
 ---
 
 ## Ważne
 
+- **NIGDY nie pokazuj aliasu** użytkownikowi — to wewnętrzny identyfikator, nic mu nie mówi. Pokazuj nazwę konta.
 - NIE pytaj o alias, nazwę ani walutę — system pobiera je automatycznie z API
 - Wywoływaj gotowe funkcje z `gads.core.onboarding` — NIE pisz logiki API inline
-- Konto dodawane jest z `configured: False` — reguły i safety zostaną ustawione przy first login
-- NIE pobieraj metryk ani nie generuj reguł na tym etapie
+- **Po dodaniu konta OD RAZU uruchom first-login** — nie każ użytkownikowi robić tego osobno
