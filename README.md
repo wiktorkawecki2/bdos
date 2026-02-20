@@ -10,23 +10,20 @@ Jeśli nie masz — pobierz z https://python.org/downloads
 
 ### Krok 2: Przygotuj dane Google Ads API
 
-Potrzebujesz 4 rzeczy. Jeśli już masz konto Google Ads:
+Potrzebujesz 3 rzeczy z Google Cloud Console:
 
 1. Wejdź na https://console.cloud.google.com
 2. Stwórz nowy projekt (przycisk "New Project", nazwa dowolna)
-3. Włącz Google Ads API:
+3. Włącz **Google Ads API** (i opcjonalnie **Google Sheets API**):
    - Menu → APIs & Services → Enable APIs
    - Szukaj "Google Ads API" → Enable
 4. Stwórz credentials:
    - APIs & Services → Credentials → Create Credentials → OAuth 2.0 Client ID
-   - Typ: Desktop app
+   - Typ: **Desktop app**
    - Zapisz **Client ID** i **Client Secret**
 5. Developer token:
    - Zaloguj się na https://ads.google.com
    - Tools → API Center → Pobierz developer token
-6. Refresh token:
-   - Użyj narzędzia Google: https://developers.google.com/google-ads/api/docs/get-started/oauth-desktop-app
-   - Albo w Claude Code napisz "Pomóż mi uzyskać refresh token"
 
 ### Krok 3: Uruchom instalator
 
@@ -39,11 +36,18 @@ chmod +x instaluj.sh
 ./instaluj.sh
 ```
 
-Instalator:
-- Zainstaluje system
-- Zapyta o dane z kroku 2
+### Krok 4: Autoryzacja
 
-### Krok 4: Uruchom Claude Code
+W terminalu:
+```bash
+gads auth
+```
+
+Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token wróci automatycznie.
+
+Komenda poprosi o Client ID, Client Secret i Developer Token z kroku 2. Refresh token wygeneruje się sam.
+
+### Krok 5: Uruchom Claude Code
 
 Otwórz terminal w katalogu projektu i uruchom `claude`.
 
@@ -71,3 +75,26 @@ System pobierze dane konta i zaproponuje reguły diagnostyczne.
 
 Każde konto ma własne reguły (inne progi dla ecommerce, inne dla lead-gen).
 W Claude Code: "Pokaż reguły konta alfa" albo "Zmień próg CPA na koncie alfa na 200 PLN"
+
+## Google Sheets (opcjonalne)
+
+Możesz eksportować dane kampanii do arkuszy Google Sheets. To **opcjonalna** funkcja — jeśli jej nie potrzebujesz, nic nie musisz zmieniać.
+
+### Jak włączyć
+
+1. Wejdź na https://console.cloud.google.com (ten sam projekt co Google Ads)
+2. Menu → APIs & Services → Enable APIs → szukaj "Google Sheets API" → **Enable**
+3. W terminalu:
+   ```bash
+   gads auth --add sheets
+   ```
+   Otworzy się przeglądarka — zaloguj się i kliknij Zezwól. Nowy token z dostępem do Sheets zapisze się automatycznie.
+
+### Użycie
+
+W Claude Code:
+```
+"Pobierz dane z arkusza 1BxiMVs0XRA5n...FkwEQ z zakresu Arkusz1!A:Z"
+"Wrzuć wyniki kampanii do arkusza 1BxiMVs0XRA5n...FkwEQ"
+"Dopisz raporty tygodniowe do arkusza"
+```

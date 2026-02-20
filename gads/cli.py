@@ -37,8 +37,120 @@ def accounts():
 
 
 @app.command()
+def auth(
+    add: Optional[str] = typer.Option(None, "--add", help="Dodaj scope: sheets"),
+):
+    """Autoryzacja Google — otwiera przeglądarkę, token wraca automatycznie."""
+    from pathlib import Path
+    import yaml
+    from google_auth_oauthlib.flow import InstalledAppFlow
+
+    SCOPE_ADS = "https://www.googleapis.com/auth/adwords"
+    SCOPE_SHEETS = "https://www.googleapis.com/auth/spreadsheets"
+
+    gads_dir = Path.home() / ".gads"
+    cred_path = gads_dir / "credentials.yaml"
+
+    # Walidacja --add
+    if add and add != "sheets":
+        console.print(f"[red]Nieznany scope: {add}. Dostępne: sheets[/red]")
+        return
+
+    # Scope'y — zawsze Ads, Sheets gdy --add sheets lub pełna autoryzacja
+    if add == "sheets":
+        scopes = [SCOPE_ADS, SCOPE_SHEETS]
+        console.print("\n[bold]Dodaję uprawnienie Google Sheets[/bold]")
+        console.print("Nowy token będzie miał dostęp do Google Ads + Google Sheets\n")
+    else:
+        scopes = [SCOPE_ADS, SCOPE_SHEETS]
+        console.print("\n[bold]Autoryzacja Google Ads + Google Sheets[/bold]\n")
+
+    # Credentials — z pliku lub od użytkownika
+    if cred_path.exists():
+        with open(cred_path) as f:
+            existing = yaml.safe_load(f) or {}
+        client_id = existing.get("client_id", "")
+        client_secret = existing.get("client_secret", "")
+        developer_token = existing.get("developer_token", "")
+        mcc_id = existing.get("mcc_id", "")
+
+        if not client_id or not client_secret:
+            console.print("[red]Brak client_id lub client_secret w credentials.yaml[/red]")
+            return
+
+        console.print(f"Używam danych z [bold]{cred_path}[/bold]")
+    else:
+        if add:
+            console.print(f"[red]Brak {cred_path} — najpierw uruchom: gads auth[/red]")
+            return
+
+        console.print("Potrzebujesz Client ID i Client Secret z Google Cloud Console.")
+        console.print("Instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview\n")
+
+        client_id = typer.prompt("Client ID")
+        client_secret = typer.prompt("Client Secret")
+        developer_token = typer.prompt("Developer Token")
+        mcc_id = typer.prompt("MCC ID (opcjonalnie, Enter = pomiń)", default="")
+
+    # OAuth flow
+    client_config = {
+        "installed": {
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+            "token_uri": "https://oauth2.googleapis.com/token",
+        }
+    }
+
+    flow = InstalledAppFlow.from_client_config(client_config, scopes=scopes)
+
+    console.print("\nOtwieram przeglądarkę — zaloguj się na konto Google i kliknij [bold]Zezwól[/bold]")
+    console.print("[dim]Czekam na odpowiedź...[/dim]\n")
+
+    try:
+        creds = flow.run_local_server(
+            port=8085,
+            access_type="offline",
+            prompt="consent",
+            success_message="Gotowe! Możesz zamknąć tę kartę i wrócić do terminala.",
+            open_browser=True,
+        )
+    except OSError:
+        console.print("[red]Port 8085 jest zajęty. Zamknij program który go używa i spróbuj ponownie.[/red]")
+        return
+    except Exception as exc:
+        console.print(f"[red]Błąd autoryzacji: {exc}[/red]")
+        return
+
+    if not creds.refresh_token:
+        console.print("[red]Nie otrzymano refresh tokena. Spróbuj ponownie z gads auth.[/red]")
+        return
+
+    # Zapis
+    gads_dir.mkdir(parents=True, exist_ok=True)
+    data = {
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "refresh_token": creds.refresh_token,
+        "developer_token": developer_token,
+    }
+    if mcc_id:
+        data["mcc_id"] = mcc_id
+
+    with open(cred_path, "w") as f:
+        yaml.dump(data, f, default_flow_style=False)
+
+    console.print(f"[green]OK: Autoryzacja zakończona![/green]")
+    console.print(f"  Token zapisany: [bold]{cred_path}[/bold]")
+    console.print(f"  Uprawnienia: Google Ads + Google Sheets")
+
+    if not add:
+        console.print("\nNastępny krok: [bold]gads init <ID_konta>[/bold]")
+
+
+@app.command()
 def setup():
-    """Kreator konfiguracji credentials."""
+    """Kreator konfiguracji credentials (ręczny — preferuj gads auth)."""
     from pathlib import Path
     import yaml
 
@@ -51,9 +163,8 @@ def setup():
         if not typer.confirm("Nadpisać?"):
             return
 
-    console.print("\n[bold]Konfiguracja Google Ads API[/bold]\n")
-    console.print("Potrzebujesz: Google Cloud Project z włączonym Google Ads API")
-    console.print("Instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview\n")
+    console.print("\n[bold]Ręczna konfiguracja Google Ads API[/bold]")
+    console.print("[dim]Szybsza opcja: gads auth — autoryzacja przez przeglądarkę[/dim]\n")
 
     client_id = typer.prompt("Client ID")
     client_secret = typer.prompt("Client Secret")
@@ -73,7 +184,7 @@ def setup():
     with open(cred_path, "w") as f:
         yaml.dump(data, f, default_flow_style=False)
 
-    console.print(f"\n[green]✓ Zapisano: {cred_path}[/green]")
+    console.print(f"\n[green]OK: Zapisano: {cred_path}[/green]")
     console.print("Teraz dodaj konto: [bold]gads init <alias>[/bold]")
 
 
@@ -106,7 +217,7 @@ def init(account_id: str):
 
     if typer.confirm("\nZaakceptować?", default=True):
         registry.save_account(result.alias, result.account_data)
-        console.print(f"\n[green]✓ Konto '{result.alias}' zapisane.[/green]")
+        console.print(f"\n[green]OK: Konto '{result.alias}' zapisane.[/green]")
 
 
 # --- Zapytania ---
@@ -331,7 +442,7 @@ def cache(
             registry = Registry()
             account_id = registry.get(alias).id
         store.cache_clear(account_id)
-        console.print("[green]✓ Cache wyczyszczony.[/green]")
+        console.print("[green]OK: Cache wyczyszczony.[/green]")
 
 
 def main():

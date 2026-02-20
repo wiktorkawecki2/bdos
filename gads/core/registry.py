@@ -50,6 +50,7 @@ class Account(BaseModel):
     rules: list[DiagnosticRule] = Field(default_factory=list)
     safety: SafetyLimits = Field(default_factory=SafetyLimits)
     diagnostics: DiagnosticsConfig = Field(default_factory=DiagnosticsConfig)
+    price_sheet_id: str | None = None  # ID arkusza Price Panda
 
 
 class Credentials(BaseModel):

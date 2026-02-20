@@ -18,6 +18,7 @@ AVAILABLE_ANALYSES = {
     "analyze_device": "Wyniki per urządzenie",
     "analyze_schedule": "Wyniki per pora dnia/dzień tygodnia",
     "analyze_audience": "Wyniki per segment odbiorców",
+    "analyze_pricing": "Analiza cenowa (Price Panda)",
 }
 
 # Typy akcji uznawane za analizy (do śledzenia dat)

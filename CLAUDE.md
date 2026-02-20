@@ -22,6 +22,8 @@ gads/
 │   ├── operator.py         # Mutacje z dry-run, safety, logami
 │   └── learner.py          # Uczenie się z historii konta (wzorce, sugestie)
 └── integrations/
+    ├── sheets.py           # Google Sheets API (odczyt/zapis)
+    ├── pricing.py          # Analiza cenowa (Price Panda Pro → Sheets → raporty)
     └── notify.py           # Slack webhook, email
 ```
 
@@ -52,6 +54,10 @@ store.db — auto-tworzone
 **operator.py**: set_budget, pause, enable, add_negatives, set_bid, create_rsa. Domyślnie dry-run (preview). Snapshot przed zmianą. Limity z safety w YAML konta. Loguje do op_log.
 
 **learner.py**: uczy się z historii użytkowania konta. record() loguje akcje, build_insights() wyciąga wzorce/progi/luki, get_suggestions() proponuje kolejne kroki, get_account_context() daje Claude sformatowane podsumowanie. Heurystyki, nie ML.
+
+**sheets.py**: odczyt/zapis Google Sheets (te same credentials co Google Ads). `read_sheet_as_dicts()` → list[dict] z nagłówkami. Czytelne błędy przy braku scope.
+
+**pricing.py**: analiza wpływu cen na wyniki kampanii. Czyta dane z Price Panda Pro (Google Sheets), koreluje zmiany cen z metrykami Google Ads. `build_report()` → PriceAnalysisReport (top performers, promo, overpriced, price-sensitive). Dataclasses: PriceRow, PriceChange, PriceImpact. Wymaga `price_sheet_id` w accounts.yaml.
 
 **formatter.py**: for_text() max 30 linii. for_cli() z kolorami (rich). Nigdy surowe tabele.
 
@@ -108,6 +114,14 @@ Przeczytaj `gads/data/knowledge-creation.md`. Operator module z dry-run.
 ### "Strategia / bid strategy / budżet / skalowanie"
 Przeczytaj `gads/data/knowledge-strategy.md`.
 
+### "Analiza cen / promocje / pricing / Price Panda"
+Przeczytaj `gads/data/knowledge-pricing.md`. Użyj `/price-analysis` lub ręcznie:
+1. Sprawdź `account.price_sheet_id` (jeśli brak → zapytaj o ID arkusza)
+2. `from gads.integrations.pricing import build_report`
+3. `report = build_report(account, reg, target_roas=...)`
+4. Prezentacja w tabelkach — podsumowanie, top performers, promo, overpriced, price-sensitive
+5. **Po analizie**: `learner.record(account.id, "analyze_pricing", detail={...})`
+
 ### Learner — kiedy czytać/pisać
 
 **Przed analizą konta** — zawsze przeczytaj kontekst:
@@ -123,7 +137,7 @@ ctx.learner.record(ctx.account.id, action_type, entity_type=..., entity_name=...
                    detail={...}, context={...}, metrics={...})
 ```
 
-action_type: `diagnose`, `query`, `analyze_search_terms`, `analyze_geo`, `analyze_quality_score`, `analyze_rsa`, `analyze_competitors`, `analyze_bid_strategy`, `analyze_budget_pacing`, `analyze_device`, `analyze_schedule`, `analyze_audience`, `optimize_budget`, `optimize_pause`, `optimize_enable`, `optimize_negatives`, `optimize_bid`, `optimize_rsa`
+action_type: `diagnose`, `query`, `analyze_search_terms`, `analyze_geo`, `analyze_quality_score`, `analyze_rsa`, `analyze_competitors`, `analyze_bid_strategy`, `analyze_budget_pacing`, `analyze_device`, `analyze_schedule`, `analyze_audience`, `analyze_pricing`, `optimize_budget`, `optimize_pause`, `optimize_enable`, `optimize_negatives`, `optimize_bid`, `optimize_rsa`
 
 **Periodycznie** (np. raz na sesję):
 ```python
