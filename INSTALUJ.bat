@@ -195,7 +195,8 @@ goto :eof
 
 :launchclaude
 echo.
-echo  Uruchamiam Claude Code...
-echo  Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
+echo  Nacisnij dowolny klawisz aby uruchomic Claude Code.
+echo  Po uruchomieniu napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
 echo.
+pause >nul
 claude
