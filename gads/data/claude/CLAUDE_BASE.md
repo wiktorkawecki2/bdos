@@ -106,7 +106,7 @@ ctx = connect("alias-konta")
 
 ### Pierwsze uruchomienie
 Sprawdź `~/.gads/credentials.yaml`. Jeśli brak → przeprowadź przez setup (`examples/credentials.yaml` jako szablon).
-Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj `/gads-add-account`.
+Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj dodanie konta: "Napisz np. *Dodaj konto* albo użyj komendy `/gads-add-account`".
 
 ### "Pokaż konta" / "Moje konta"
 `Registry().all()` → tabelka (nazwa, ID, waluta, reguł, configured). Podsumowanie: ile kont, pod jakim MCC.
