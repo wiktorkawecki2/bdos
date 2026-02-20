@@ -2,13 +2,24 @@
 
 ## Instalacja (raz, 10 minut)
 
-### Krok 1: Zainstaluj Pythona
+### Krok 1: Zainstaluj Git (jeśli nie masz)
 
-Jeśli nie masz — pobierz z https://python.org/downloads
+**Windows** — otwórz terminal (cmd lub PowerShell) i wpisz:
+```
+winget install Git.Git
+```
+Po instalacji zamknij terminal i otwórz nowy.
 
-**WAŻNE przy instalacji: zaznacz "Add Python to PATH"**
+**Mac** — Git instaluje się automatycznie przy pierwszym użyciu. Jeśli nie, wpisz: `xcode-select --install`
 
-### Krok 2: Przygotuj dane Google Ads API
+### Krok 2: Pobierz BIDZ OS
+
+```
+git clone https://github.com/liveads-pl/BIDZ-OS.git
+cd BIDZ-OS
+```
+
+### Krok 3: Przygotuj dane Google Ads API
 
 Potrzebujesz 3 rzeczy z Google Cloud Console:
 

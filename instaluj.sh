@@ -3,7 +3,7 @@
 echo ""
 echo "  ╔═══════════════════════════════════════╗"
 echo "  ║   GADS - Google Ads Management        ║"
-echo "  ║   Instalator Mac/Linux                ║"
+echo "  ║   Instalator Mac                      ║"
 echo "  ╚═══════════════════════════════════════╝"
 echo ""
 
@@ -35,29 +35,10 @@ install_python() {
         fi
     fi
 
-    # Linux — apt lub dnf
-    if command -v apt &> /dev/null; then
-        echo "  Instaluję Python (apt)..."
-        sudo apt update -qq && sudo apt install -y python3 python3-pip python3-venv
-        if [ $? -eq 0 ]; then
-            echo "  [OK] Python zainstalowany"
-            return 0
-        fi
-    elif command -v dnf &> /dev/null; then
-        echo "  Instaluję Python (dnf)..."
-        sudo dnf install -y python3 python3-pip
-        if [ $? -eq 0 ]; then
-            echo "  [OK] Python zainstalowany"
-            return 0
-        fi
-    fi
-
     echo "  Nie udało się zainstalować automatycznie."
     echo ""
     echo "  Zainstaluj ręcznie:"
     echo "    Mac:   brew install python"
-    echo "    Ubuntu/Debian: sudo apt install python3 python3-pip"
-    echo "    Fedora: sudo dnf install python3 python3-pip"
     echo ""
     exit 1
 }
@@ -91,32 +72,21 @@ PY_MINOR=$($PYTHON -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
 if [ "$PY_MAJOR" -lt 3 ] || ([ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 12 ]); then
     echo "  [!] Python $PY_VERSION — wymagany 3.12+"
     echo ""
-    if [ "$(uname)" = "Darwin" ]; then
-        echo "  Zaktualizuj: brew install python@3.12"
-    else
-        echo "  Zaktualizuj Python do wersji 3.12+"
-    fi
+    echo "  Zaktualizuj: brew install python@3.12"
     exit 1
 fi
 
 echo "  [OK] Python $PY_VERSION"
 echo ""
 
-# --- Pip ---
-PIP=""
-if command -v pip3 &> /dev/null; then
-    PIP="pip3"
-elif command -v pip &> /dev/null; then
-    PIP="pip"
-else
-    PIP="$PYTHON -m pip"
-fi
-
 # --- Instalacja GADS ---
 echo "  Instaluję GADS..."
-$PIP install -e ".[all]" --quiet 2>/dev/null
+echo "  Pobieranie i instalacja pakietów — to może zająć 2-3 minuty."
+echo "  Proszę czekać..."
+echo ""
+$PYTHON -m pip install -e ".[all]" --quiet --disable-pip-version-check --no-warn-script-location 2>/dev/null
 if [ $? -ne 0 ]; then
-    $PYTHON -m pip install -e ".[all]" --quiet
+    $PYTHON -m pip install -e ".[all]" --disable-pip-version-check --no-warn-script-location
 fi
 if [ $? -ne 0 ]; then
     echo "  [!] Błąd instalacji."
@@ -131,39 +101,6 @@ echo ""
 
 # --- Katalog konfiguracji ---
 mkdir -p ~/.gads
-
-# --- Credentials ---
-if [ -f ~/.gads/credentials.yaml ]; then
-    echo "  [OK] Credentials już skonfigurowane"
-else
-    echo "  ═══════════════════════════════════════"
-    echo "  Dane z Google Ads API"
-    echo "  ═══════════════════════════════════════"
-    echo ""
-    echo "  Skąd wziąć te dane? Napisz w Claude:"
-    echo "  \"Pomóż mi uzyskać dane do Google Ads API\""
-    echo ""
-    read -p "  Client ID: " CLIENT_ID
-    read -p "  Client Secret: " CLIENT_SECRET
-    read -p "  Developer Token: " DEV_TOKEN
-    read -p "  Refresh Token: " REFRESH_TOKEN
-    read -p "  MCC ID (Enter jeśli brak): " MCC_ID
-
-    cat > ~/.gads/credentials.yaml << EOF
-client_id: "$CLIENT_ID"
-client_secret: "$CLIENT_SECRET"
-refresh_token: "$REFRESH_TOKEN"
-developer_token: "$DEV_TOKEN"
-EOF
-
-    if [ -n "$MCC_ID" ]; then
-        echo "mcc_id: \"$MCC_ID\"" >> ~/.gads/credentials.yaml
-    fi
-
-    echo "  [OK] Credentials zapisane"
-fi
-
-echo ""
 
 # --- Przestrzeń użytkownika (my/) ---
 echo "  Przygotowuję Twoją przestrzeń..."
@@ -180,14 +117,15 @@ echo "  ╔═══════════════════════
 echo "  ║   GOTOWE!                             ║"
 echo "  ╚═══════════════════════════════════════╝"
 echo ""
-echo "  Teraz:"
-echo "    1. Wpisz: gads accounts — żeby zobaczyć konta"
-echo "    2. Uruchom Claude Code: claude"
-echo "    3. Napisz: \"Dodaj konto, ID: 1234567890\""
+echo "  Następny krok — dane uwierzytelniające Google Ads API:"
+echo ""
+echo "    1. Uruchom Claude Code: claude"
+echo "    2. Napisz: \"Pomóż mi skonfigurować dane do Google Ads API\""
+echo "       Claude przeprowadzi Cię przez cały proces krok po kroku."
 echo ""
 echo "  Twoja przestrzeń (pliki, które NIGDY nie są nadpisywane):"
 echo "    my/knowledge/  — Twoja wiedza (.md)"
-echo "    my/skills/     — Twoje skille (auto-wywoływane)"
-echo "    my/commands/   — Twoje komendy (ręczne)"
+echo "    my/skills/     — Twoje skille"
+echo "    my/commands/   — Twoje komendy"
 echo "    my/CLAUDE.md   — Twoje instrukcje dla Claude"
 echo ""

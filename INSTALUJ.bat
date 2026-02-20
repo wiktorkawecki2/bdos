@@ -9,7 +9,44 @@ echo   Instalator Windows
 echo  ========================================
 echo.
 
+:: --- Sprawdz Git ---
+git --version >nul 2>&1
+if %errorlevel% equ 0 (
+    echo  [OK] Git znaleziony
+    echo.
+    goto :checkpython
+)
+
+echo  [!] Git nie jest zainstalowany.
+echo.
+
+winget --version >nul 2>&1
+if %errorlevel% neq 0 goto :nogitwinget
+
+echo  Instaluje Git automatycznie (winget)...
+winget install Git.Git --accept-package-agreements --accept-source-agreements --silent
+if %errorlevel% equ 0 (
+    echo.
+    echo  [OK] Git zainstalowany
+    echo  WAZNE: Zamknij ten terminal i otworz nowy,
+    echo  zeby Git byl dostepny. Potem uruchom INSTALUJ.bat ponownie.
+    echo.
+    pause
+    exit /b 0
+)
+
+:nogitwinget
+echo  Zainstaluj Git recznie:
+echo    1. Wejdz na https://git-scm.com/download/win
+echo    2. Pobierz i zainstaluj (domyslne opcje OK)
+echo    3. Uruchom ten plik ponownie
+echo.
+pause
+start https://git-scm.com/download/win
+exit /b 1
+
 :: --- Sprawdz Python ---
+:checkpython
 python --version >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Python znaleziony
@@ -63,10 +100,13 @@ exit /b 1
 :: --- Instalacja GADS ---
 :install
 echo  Instaluje GADS...
+echo  Pobieranie i instalacja pakietow — to moze zajac 2-3 minuty.
+echo  Prosze czekac...
 echo.
-pip install -e ".[all]" --quiet 2>nul
+python -m pip install -e ".[all]" --quiet --disable-pip-version-check --no-warn-script-location 2>nul
 if %errorlevel% neq 0 (
-    python -m pip install -e ".[all]" --quiet
+    echo  Ponawiam probe instalacji...
+    python -m pip install -e ".[all]" --disable-pip-version-check --no-warn-script-location 2>nul
 )
 if %errorlevel% neq 0 goto :installerr
 echo  [OK] GADS zainstalowany
@@ -87,37 +127,6 @@ exit /b 1
 :dirs
 if not exist "%USERPROFILE%\.gads" mkdir "%USERPROFILE%\.gads"
 
-if exist "%USERPROFILE%\.gads\credentials.yaml" goto :credok
-
-echo  ========================================
-echo  Dane z Google Ads API
-echo  ========================================
-echo.
-echo  Skad wziac te dane? Napisz w Claude:
-echo  "Pomoz mi uzyskac dane do Google Ads API"
-echo.
-
-set /p CLIENT_ID="  Client ID: "
-set /p CLIENT_SECRET="  Client Secret: "
-set /p DEV_TOKEN="  Developer Token: "
-set /p REFRESH_TOKEN="  Refresh Token: "
-set /p MCC_ID="  MCC ID (Enter jesli brak): "
-
-echo client_id: "%CLIENT_ID%"> "%USERPROFILE%\.gads\credentials.yaml"
-echo client_secret: "%CLIENT_SECRET%">> "%USERPROFILE%\.gads\credentials.yaml"
-echo refresh_token: "%REFRESH_TOKEN%">> "%USERPROFILE%\.gads\credentials.yaml"
-echo developer_token: "%DEV_TOKEN%">> "%USERPROFILE%\.gads\credentials.yaml"
-
-if not "%MCC_ID%"=="" echo mcc_id: "%MCC_ID%">> "%USERPROFILE%\.gads\credentials.yaml"
-
-echo.
-echo  [OK] Credentials zapisane
-echo.
-
-:credok
-echo  [OK] Credentials skonfigurowane
-echo.
-
 :: --- Przestrzen uzytkownika (my/) ---
 echo  Przygotowuje Twoja przestrzen...
 python update.py regenerate >nul 2>&1
@@ -134,15 +143,29 @@ echo  ========================================
 echo   GOTOWE!
 echo  ========================================
 echo.
-echo  Teraz:
-echo    1. Wpisz: gads accounts — zeby zobaczyc konta
-echo    2. Uruchom Claude Code: claude
-echo    3. Napisz: "Dodaj konto, ID: 1234567890"
-echo.
 echo  Twoja przestrzen (pliki, ktore NIGDY nie sa nadpisywane):
 echo    my/knowledge/  — Twoja wiedza (.md)
-echo    my/skills/     — Twoje skille (auto-wywoływane)
-echo    my/commands/   — Twoje komendy (reczne)
+echo    my/skills/     — Twoje skille
+echo    my/commands/   — Twoje komendy
 echo    my/CLAUDE.md   — Twoje instrukcje dla Claude
 echo.
-pause
+
+:: --- Sprawdz Claude Code i uruchom ---
+claude --version >nul 2>&1
+if %errorlevel% equ 0 (
+    echo  [OK] Claude Code znaleziony
+    echo.
+    echo  Uruchamiam Claude Code...
+    echo  Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
+    echo.
+    claude
+) else (
+    echo  [!] Claude Code nie jest zainstalowany.
+    echo.
+    echo  Zainstaluj — wejdz na:
+    echo    https://claude.ai/download
+    echo.
+    echo  Po instalacji uruchom "claude" w tym folderze.
+    echo.
+    pause
+)
