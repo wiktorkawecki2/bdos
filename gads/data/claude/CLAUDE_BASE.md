@@ -2,6 +2,24 @@
 
 CLI do zarządzania kontami Google Ads. Python 3.12+.
 
+## ZANIM ZROBISZ COKOLWIEK — przeczytaj bazę wiedzy
+
+System ma bazę wiedzy w `gads/data/`. **MUSISZ** przeczytać odpowiedni plik ZANIM wykonasz akcję:
+
+| Akcja | Przeczytaj NAJPIERW |
+|-------|-------------------|
+| Diagnoza / analiza konta | `gads/data/knowledge-diagnostics.md` + `gads/data/knowledge-scripts.md` |
+| Tworzenie kampanii / reklam / keywords | `gads/data/knowledge-creation.md` |
+| Strategia / budżet / skalowanie | `gads/data/knowledge-strategy.md` |
+| Analiza cenowa / Price Panda | `gads/data/knowledge-pricing.md` |
+| Pisanie dowolnego skryptu | `gads/data/knowledge-scripts.md` |
+
+**knowledge-scripts.md** zawiera prawidłowe API obiektów (QueryResult, Finding, DiagnosticReport), encje SCHEMA, pułapki GAQL. Bez tego będziesz zgadywać nazwy atrybutów i skrypt się wysypie.
+
+**knowledge-learner.md** (`gads/data/knowledge-learner.md`) — jak działa system uczenia się. CZYTAJ i ZAPISUJ kontekst Learnera przy KAŻDEJ pracy z kontem.
+
+**NIE ZGADUJ API** — przeczytaj knowledge-scripts.md. Każdy błąd = crash i zła jakość doświadczenia użytkownika.
+
 ## Gdzie zapisywać pliki — WAŻNE
 
 Katalog `gads/` to **core systemu** — nadpisywany przy aktualizacji. **NIGDY nie edytuj plików w `gads/`** chyba że użytkownik jest twórcą systemu i jawnie tego chce.
@@ -80,6 +98,91 @@ store.db — auto-tworzone
 **pricing.py**: analiza wpływu cen na wyniki kampanii. Czyta dane z Price Panda Pro (Google Sheets), koreluje zmiany cen z metrykami Google Ads. `build_report()` → PriceAnalysisReport (top performers, promo, overpriced, price-sensitive). Dataclasses: PriceRow, PriceChange, PriceImpact. Wymaga `price_sheet_id` w accounts.yaml.
 
 **formatter.py**: for_text() max 30 linii. for_cli() z kolorami (rich). Nigdy surowe tabele.
+
+## Kluczowe dataclassy — API obiektów
+
+**WAŻNE**: Używaj DOKŁADNIE tych nazw atrybutów. NIE zgaduj — każdy błąd = crash.
+
+**QueryResult** (zwracany przez `engine.execute()`):
+```
+.data: list[dict]      # ← TO iterujesz, NIE sam QueryResult!
+.gaql: str             # zapytanie GAQL
+.row_count: int
+.from_cache: bool
+.execution_ms: int
+.account_id: str
+.date_range: tuple[str, str]
+```
+Przykład: `result = engine.execute(...); for row in result.data:`
+
+**DiagnosticReport** (zwracany przez `RuleEngine.run()`):
+```
+.account_name: str
+.account_id: str
+.findings: list[Finding]
+.queries_executed: int
+.execution_ms: int
+.period: str           # ← NIE .days!
+.high: list[Finding]   # property: severity == "high"
+.medium: list[Finding] # property: severity == "medium"
+.low: list[Finding]    # property: severity == "low"
+.summary: dict         # {"total_issues", "high_count", "medium_count", "low_count"}
+```
+
+**Finding** (element diagnostyki):
+```
+.rule_name: str
+.severity: str         # "high" / "medium" / "low"
+.entity_type: str
+.entity_name: str
+.message: str
+.raw_data: dict        # ← NIE .data!
+```
+
+## Windows — encoding
+
+**ZAWSZE** w ad-hoc skryptach na Windows dodawaj na początku:
+```python
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+```
+I uruchamiaj z `PYTHONIOENCODING=utf-8` w zmiennej środowiskowej.
+Bez tego polskie znaki (ą, ę, ź) crashują skrypt.
+
+## Pułapki — PRZECZYTAJ ZANIM NAPISZESZ SKRYPT
+
+Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
+
+### API i obiekty
+- `engine.execute()` zwraca `QueryResult` — iteruj po `.data`, NIE po samym obiekcie
+- `client.query()` zwraca **krótkie klucze** (`cost`, `name`, `clicks`) NIE gaql (`metrics.cost_micros`). Micros i enumy konwertowane automatycznie
+- **WYJĄTEK**: `average_cpc` nadal w micros — dziel przez 1_000_000
+- `Finding.raw_data` NIE `Finding.data`
+- `DiagnosticReport.period` NIE `DiagnosticReport.days`
+- `GadsContext` pole to `ctx.reg` NIE `ctx.registry`
+- `Registry().credentials` to PROPERTY — pisz `reg.credentials` NIE `reg.credentials()`
+- Klasa to `AdsClient` NIE `GoogleAdsClient`
+
+### GAQL
+- **GAQL nie obsługuje OR** — trzeba osobne zapytania
+- **GAQL nie obsługuje !=** — użyj NOT IN lub osobnych filtrów
+- **Pole w WHERE musi być też w SELECT** — inaczej GaqlValidator rzuci błąd
+- **ZAWSZE** konwersje by conversion time: `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date` (wymaga `segments.date`)
+
+### Ad-hoc skrypty
+- **ZAWSZE** `from gads import connect; ctx = connect("alias")` — NIGDY ręczne importy Registry/AdsClient/Store
+- **ZAWSZE** na Windows: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu
+- **ZAWSZE** uruchamiaj z `PYTHONIOENCODING=utf-8`
+- Python: `!=` nie `\!=`
+- **NIE wymyślaj testowych ID** — pytaj użytkownika o prawdziwe
+
+### Dane i metryki
+- **ZAWSZE filtruj po status = ENABLED** — wyłączone/wstrzymane nie mają sensu
+- **Pobieraj TYLKO dane z wydatkami > 0** w danym okresie
+- **Sortuj od największych wydatków** — najważniejsze na górze
+- **ZAWSZE prezentuj w tabelkach** z wartością konwersji (conv_value)
+- **ROAS** — format procentowy (551% nie 5.51x)
+- **NIE pokazuj aliasów** użytkownikom — pokazuj nazwę konta
 
 ## CLI
 

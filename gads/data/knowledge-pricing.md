@@ -13,10 +13,10 @@ Price Panda Pro to Google Ads Script. Uruchamia się codziennie (lub na żądani
    - ROAS w arkuszu = ratio (8.15 = 815%), NIE procent
 
 2. **"Historia dzienna"** — append, max 1 snapshot/dzień.
-   - Te same dane co "Aktualne ceny", ale z datą — punkt w czasie
-   - **UWAGA: metryki to TEN SAM 45-dniowy kumulat**, NIE metryki za dany dzień!
-   - NIE sumuj snapshotów — to nie są dzienne delty, to powtórzony kumulat z różnych dat
-   - Przydatne do: śledzenia zmian cen w czasie, porównania punkt-do-punktu
+   - Od 21.02.2026: zawiera **dzienne metryki** (`DURING YESTERDAY`) — kliknięcia, koszt, konwersje, wartość za dany dzień
+   - ROAS i CR **nie są** w arkuszu — liczymy je w `pricing.py` z surowych danych
+   - Dane zbierają się od ~21.02.2026 — wcześniejsze wpisy mogą mieć stary format (kumulaty 45d)
+   - Przydatne do: dziennych trendów per produkt, korelacji cena→wynik w czasie
 
 3. **"Historia zmian cen"** — append, log zmian cen.
    - Porównuje cenę efektywną z POPRZEDNIEGO uruchomienia vs bieżącą
