@@ -20,6 +20,38 @@ System ma bazę wiedzy w `gads/data/`. **MUSISZ** przeczytać odpowiedni plik ZA
 
 **NIE ZGADUJ API** — przeczytaj knowledge-scripts.md. Każdy błąd = crash i zła jakość doświadczenia użytkownika.
 
+## Uczenie się z błędów — OBOWIĄZKOWE
+
+Gdy napotkasz błąd API lub skryptu:
+
+1. **Napraw go** — od razu, nie pytaj użytkownika czy chce naprawić
+2. **Zapisz pattern w store** — żeby system rozpoznał go następnym razem:
+   ```python
+   ctx.store.error_record(
+       pattern="fragment tekstu błędu",
+       message="Czytelny opis co poszło nie tak",
+       fix="Co zrobić żeby naprawić",
+   )
+   ```
+3. **Dopisz lekcję do `my/knowledge/api-lessons.md`** — trwała wiedza, przeżywa restart sesji:
+   - Co się stało (błąd)
+   - Dlaczego (przyczyna)
+   - Jak naprawić (rozwiązanie)
+   - Uruchom `gads update --regenerate` po zapisie
+
+**Przed każdym zapytaniem API** sprawdź czy znany pattern:
+```python
+match = ctx.store.error_match("tekst błędu")
+if match:
+    print(f"Znany problem: {match['message']}\nFix: {match['fix']}")
+```
+
+System uczy się **na dwóch poziomach**:
+- **store.db (error_patterns)** — automatyczny pattern matching, szybki, per-maszyna
+- **my/knowledge/api-lessons.md** — opis lekcji, czytelny dla Claude w każdej sesji
+
+Im więcej pracujesz, tym mniej błędów — system pamięta rozwiązania.
+
 ## Gdzie zapisywać pliki — WAŻNE
 
 Katalog `gads/` to **core systemu** — nadpisywany przy aktualizacji. **NIGDY nie edytuj plików w `gads/`** chyba że użytkownik jest twórcą systemu i jawnie tego chce.
