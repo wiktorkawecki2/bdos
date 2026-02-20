@@ -153,6 +153,8 @@ echo.
 :: --- Sprawdz Claude Code ---
 :: Dodaj typowa sciezke instalacji do PATH (installer nie zawsze to robi)
 set "PATH=%USERPROFILE%\.local\bin;%PATH%"
+:: Dodaj do PATH na stale jesli brak
+powershell -Command "if (-not ([Environment]::GetEnvironmentVariable('Path', 'User') -like '*\.local\bin*')) { [Environment]::SetEnvironmentVariable('Path', $env:USERPROFILE + '\.local\bin;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User') }" >nul 2>&1
 
 claude --version >nul 2>&1
 if %errorlevel% equ 0 (
