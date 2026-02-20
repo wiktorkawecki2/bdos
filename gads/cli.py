@@ -445,6 +445,101 @@ def cache(
         console.print("[green]OK: Cache wyczyszczony.[/green]")
 
 
+# --- Update ---
+
+@app.command()
+def update(
+    check: bool = typer.Option(False, "--check", help="Sprawdź czy jest nowsza wersja"),
+    regenerate: bool = typer.Option(False, "--regenerate", help="Przelicz CLAUDE.md i komendy"),
+    do_rollback: bool = typer.Option(False, "--rollback", help="Przywróć z backupu"),
+    remote: str = typer.Option("origin", "--remote", help="Remote do git pull"),
+    force: bool = typer.Option(False, "--force", help="Kontynuuj mimo lokalnych zmian"),
+):
+    """Aktualizacja GADS — core, CLAUDE.md, komendy."""
+    import update as updater
+
+    console.print()
+
+    if check:
+        result = updater.check_for_updates(remote)
+        if result:
+            console.print(f"  [yellow]{result}[/yellow]")
+            console.print("  Uruchom: [bold]gads update[/bold]")
+        else:
+            console.print("  [green]Masz najnowszą wersję.[/green]")
+        return
+
+    if regenerate:
+        path = updater.regenerate_claude_md()
+        console.print(f"  [green]OK: CLAUDE.md wygenerowany[/green]")
+        report = updater.sync_commands()
+        base_count = len(report.get("base_synced", []))
+        user_count = len(report.get("user_synced", []))
+        console.print(f"  [green]OK: Komendy zsynchronizowane ({base_count} bazowych, {user_count} Twoich)[/green]")
+        return
+
+    if do_rollback:
+        ok = updater.rollback()
+        if ok:
+            console.print("  [green]OK: Przywrócono z backupu.[/green]")
+        else:
+            console.print("  [red]Brak backupu — nie ma czego przywracać.[/red]")
+        return
+
+    # Pełny update
+    console.print("  [bold]GADS — Aktualizacja[/bold]")
+    console.print("  " + "=" * 36)
+    console.print()
+
+    # Migracja jeśli potrzebna
+    cfg = updater.load_config()
+    if not cfg.get("migrated", False):
+        console.print("  Wykryto pierwszą aktualizację — migracja...")
+        report = updater.migrate()
+        if report.get("my_created"):
+            console.print("  [green]OK: Utworzono katalog my/ (Twoja przestrzeń)[/green]")
+        if report.get("commands_migrated"):
+            console.print("  [green]OK: Przeniesiono komendy:[/green]")
+            for c in report["commands_migrated"]:
+                console.print(f"       {c}")
+        if report.get("claude_backed_up"):
+            console.print("  [green]OK: Stary CLAUDE.md → my/CLAUDE_backup.md[/green]")
+        console.print()
+
+    # Sprawdź lokalne zmiany
+    local_changes = updater.check_local_changes()
+    if local_changes and not force:
+        console.print("  [yellow]Masz lokalne zmiany w plikach core:[/yellow]")
+        for f in local_changes:
+            console.print(f"       {f}")
+        console.print()
+        console.print("  Aktualizacja nadpisze te pliki. Kopia zapasowa w _backup/.")
+        console.print("  Kontynuować? Uruchom: [bold]gads update --force[/bold]")
+        return
+
+    # Pełny update
+    report = updater.full_update(remote=remote, force=force)
+
+    if report.get("backup"):
+        console.print(f"  [green]OK: Backup → _backup/[/green]")
+    if report.get("git_pull"):
+        console.print(f"  [green]OK: Git pull: {report['git_pull']}[/green]")
+    if report.get("pip_install"):
+        console.print(f"  [green]OK: Zależności: {report['pip_install']}[/green]")
+    if report.get("regenerate"):
+        console.print("  [green]OK: CLAUDE.md przeregenerowany[/green]")
+    if report.get("sync_commands"):
+        synced = report["sync_commands"]
+        total = len(synced.get("base_synced", [])) + len(synced.get("user_synced", []))
+        console.print(f"  [green]OK: Komendy zsynchronizowane ({total})[/green]")
+    if report.get("config_updated"):
+        console.print("  [green]OK: Konfiguracja zaktualizowana[/green]")
+    if report.get("stash_pop_error"):
+        console.print(f"\n  [yellow]{report['stash_pop_error']}[/yellow]")
+
+    console.print()
+
+
 def main():
     app()
 

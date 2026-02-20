@@ -1,0 +1,174 @@
+# GADS — Google Ads Management System
+
+CLI do zarządzania kontami Google Ads. Python 3.12+.
+
+## Gdzie zapisywać pliki — WAŻNE
+
+Katalog `gads/` to **core systemu** — nadpisywany przy aktualizacji. **NIGDY nie edytuj plików w `gads/`** chyba że użytkownik jest twórcą systemu i jawnie tego chce.
+
+Pliki użytkownika **ZAWSZE** zapisuj w `my/`:
+
+| Co | Gdzie | Przykład |
+|----|-------|---------|
+| Nowa wiedza | `my/knowledge/nazwa.md` | `my/knowledge/moje-zasady-reklam.md` |
+| Nowa komenda | `my/commands/nazwa.md` | `my/commands/weekly-report.md` |
+| Nowy moduł Python | `my/extensions/nazwa.py` | `my/extensions/custom_report.py` |
+| Dodatkowe instrukcje | `my/CLAUDE.md` | edytuj istniejący plik |
+
+Po dodaniu/zmianie pliku w `my/` uruchom: `gads update --regenerate` — to przebuduje CLAUDE.md i zsynchronizuje komendy.
+
+**Nie używaj prefixu `gads-`** w nazwach komend użytkownika — zarezerwowany dla bazowych komend systemu.
+
+## Dla kogo
+
+Produkt dla specjalistów Google Ads, właścicieli agencji reklamowych i e-commerce managerów. Użytkownicy znają Google Ads, nie muszą znać Pythona. Wszelkie komunikaty, warningi i instrukcje — pisać zrozumiałym językiem branży reklamowej, bez żargonu programistycznego.
+
+## Struktura
+
+```
+gads/
+├── cli.py                  # Typer CLI
+├── core/
+│   ├── client.py           # Google Ads API wrapper (google-ads lib)
+│   ├── store.py            # SQLite: cache, snapshoty, op_log
+│   ├── registry.py         # Wczytuje konta z ~/.gads/accounts.yaml
+│   └── formatter.py        # Wyniki → tekst (max 30 linii)
+├── engine/
+│   ├── query_engine.py     # Dynamiczny GAQL builder (SCHEMA + build + execute)
+│   ├── rule_engine.py      # Reguły diagnostyczne z YAML konta
+│   ├── operator.py         # Mutacje z dry-run, safety, logami
+│   └── learner.py          # Uczenie się z historii konta (wzorce, sugestie)
+└── integrations/
+    ├── sheets.py           # Google Sheets API (odczyt/zapis)
+    ├── pricing.py          # Analiza cenowa (Price Panda Pro → Sheets → raporty)
+    └── notify.py           # Slack webhook, email
+```
+
+## Zależności
+
+google-ads, typer, pydantic, pandas, pyyaml, rich
+
+## Konfiguracja użytkownika (~/.gads/)
+
+credentials.yaml — OAuth do Google Ads API
+accounts.yaml — wszystkie konta z regułami w jednym pliku
+store.db — auto-tworzone
+
+## Moduły — co robi każdy
+
+**client.py**: wrapper na google-ads-python. query(gaql) → list[dict]. Konwertuje micros→waluta, enum→string. Retry przy rate limit. Loguje do store. **GaqlValidator** automatycznie waliduje GAQL przed wysłaniem (łapie != , OR, brak pola w SELECT). **_friendly_error()** zamienia surowe błędy API na czytelne komunikaty z sugestią naprawy.
+
+**gaql_validator.py**: waliduje GAQL przed wysłaniem do API. Sprawdza: pole w WHERE musi być w SELECT, brak obsługi != i OR, podejrzane wartości micros. Wpięty automatycznie w client.query().
+
+**store.py**: SQLite z 6 tabelami: query_cache (hash klucz, zlib data, TTL), metric_snapshots (dzienne metryki per kampania), op_log (każda operacja), account_actions (log akcji per konto — Learner), account_insights (wyciągnięte wnioski — Learner), error_patterns (znane wzorce błędów z fixami). Metoda sql() do surowych zapytań.
+
+**registry.py**: wczytuje ~/.gads/accounts.yaml, zwraca listę kont. Pydantic model: name, id, currency, rules[], safety{}.
+
+**query_engine.py**: słownik SCHEMA definiuje encje (campaigns, keywords, search_terms, ads, adgroups, geo_performance, user_locations, location_targeting, proximity, geo_settings) z ich polami i metrykami Google Ads API. build(entity, metrics, filters, days, sort, limit) → GAQL string. Filtr "cost > 100" → "metrics.cost_micros > 100000000". execute() = build + client.query + cache. Encje z `no_date_range: True` (np. location_targeting, proximity) pomijają zakres dat. Encje z `base_filters` automatycznie dodają WHERE (np. campaign_criterion.type = 'LOCATION').
+
+**rule_engine.py**: wczytuje reguły z YAML konta. Grupuje po entity — jedno zapytanie API per entity. Parsuje warunki: "cpa > 150 AND cost > 500". Dla compare: previous_period — liczy delty ze snapshotów. Wynik: DiagnosticReport z findings (severity, message, dane).
+
+**operator.py**: set_budget, pause, enable, add_negatives, set_bid, create_rsa. Domyślnie dry-run (preview). Snapshot przed zmianą. Limity z safety w YAML konta. Loguje do op_log.
+
+**learner.py**: uczy się z historii użytkowania konta. record() loguje akcje, build_insights() wyciąga wzorce/progi/luki, get_suggestions() proponuje kolejne kroki, get_account_context() daje Claude sformatowane podsumowanie. Heurystyki, nie ML.
+
+**sheets.py**: odczyt/zapis Google Sheets (te same credentials co Google Ads). `read_sheet_as_dicts()` → list[dict] z nagłówkami. Czytelne błędy przy braku scope.
+
+**pricing.py**: analiza wpływu cen na wyniki kampanii. Czyta dane z Price Panda Pro (Google Sheets), koreluje zmiany cen z metrykami Google Ads. `build_report()` → PriceAnalysisReport (top performers, promo, overpriced, price-sensitive). Dataclasses: PriceRow, PriceChange, PriceImpact. Wymaga `price_sheet_id` w accounts.yaml.
+
+**formatter.py**: for_text() max 30 linii. for_cli() z kolorami (rich). Nigdy surowe tabele.
+
+## CLI
+
+gads accounts | query | diagnose | compare | op | init | rules | log | cache | setup | update
+
+## Kalkulacje
+
+Kod liczy. Claude interpretuje. NIGDY nie licz ręcznie metryk z surowych danych.
+Wszystkie derived metrics (ROAS, CPA, CPC, CR, budget utilization, change%)
+są pre-kalkulowane przez QueryEngine._add_derived() i RuleEngine._change_pct.
+Jeśli brakuje kalkulacji — dodaj ją do kodu, nie licz w odpowiedzi.
+
+## Ad-hoc skrypty — ZAWSZE używaj connect()
+
+```python
+from gads import connect
+ctx = connect("alias-konta")
+# ctx.client, ctx.engine, ctx.store, ctx.learner, ctx.account, ctx.customer_id
+```
+
+**NIGDY** nie pisz ręcznie importów Registry/AdsClient/Store. `connect()` eliminuje błędy z nazwami klas, kolejnością argumentów i encodingiem stdout.
+
+## Workflow — co robić gdy użytkownik...
+
+### Pierwsze uruchomienie
+Sprawdź `~/.gads/credentials.yaml`. Jeśli brak → przeprowadź przez setup (`examples/credentials.yaml` jako szablon).
+Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj `/gads-add-account`.
+
+### "Pokaż konta" / "Moje konta"
+`Registry().all()` → tabelka (nazwa, ID, waluta, reguł, configured). Podsumowanie: ile kont, pod jakim MCC.
+
+### "Sprawdź/zdiagnozuj konto X" / "Wyniki konta X"
+1. `account = Registry().get(alias)`
+2. Jeśli `account.configured == False` → uruchom `/gads-first-login`
+3. **Przeczytaj kontekst Learnera**: `Learner(Store()).get_account_context(account.id)` — uwzględnij insighty i sugestie
+4. Przed analizą przeczytaj `gads/data/knowledge-diagnostics.md`
+5. Uruchom `RuleEngine(engine, store).run(account, days)` LUB ad-hoc query przez QueryEngine
+6. Wyniki posortowane: high → medium → low
+7. **Zapisz akcję**: `learner.record(account.id, "diagnose", detail={...})`
+
+### "Dodaj konto" → `/gads-add-account`
+
+### "Pokaż/zmień reguły" → `/gads-rules`
+
+### "Zmień budżet / wstrzymaj / wyklucz frazy"
+Operator module (dry-run domyślnie). Przeczytaj `gads/data/knowledge-creation.md` przed tworzeniem reklam.
+**Po akcji**: `learner.record(account.id, "optimize_budget"|"optimize_pause"|"optimize_negatives", entity_name=..., metrics={...})`
+
+### "Twórz kampanię / reklamę / keywords"
+Przeczytaj `gads/data/knowledge-creation.md`. Operator module z dry-run.
+
+### "Strategia / bid strategy / budżet / skalowanie"
+Przeczytaj `gads/data/knowledge-strategy.md`.
+
+### "Analiza cen / promocje / pricing / Price Panda"
+Przeczytaj `gads/data/knowledge-pricing.md`. Użyj `/gads-price-analysis` lub ręcznie:
+1. Sprawdź `account.price_sheet_id` (jeśli brak → zapytaj o ID arkusza)
+2. `from gads.integrations.pricing import build_report`
+3. `report = build_report(account, reg, target_roas=...)`
+4. Prezentacja w tabelkach — podsumowanie, top performers, promo, overpriced, price-sensitive
+5. **Po analizie**: `learner.record(account.id, "analyze_pricing", detail={...})`
+
+### Learner — kiedy czytać/pisać
+
+**Przed analizą konta** — zawsze przeczytaj kontekst:
+```python
+from gads import connect
+ctx = connect("alias-konta")
+print(ctx.learner.get_account_context(ctx.account.id))
+```
+
+**Po każdej akcji na koncie** — zapisz co zrobiłeś:
+```python
+ctx.learner.record(ctx.account.id, action_type, entity_type=..., entity_name=...,
+                   detail={...}, context={...}, metrics={...})
+```
+
+action_type: `diagnose`, `query`, `analyze_search_terms`, `analyze_geo`, `analyze_quality_score`, `analyze_rsa`, `analyze_competitors`, `analyze_bid_strategy`, `analyze_budget_pacing`, `analyze_device`, `analyze_schedule`, `analyze_audience`, `analyze_pricing`, `optimize_budget`, `optimize_pause`, `optimize_enable`, `optimize_negatives`, `optimize_bid`, `optimize_rsa`
+
+**Periodycznie** (np. raz na sesję):
+```python
+learner.build_insights(account_id)  # przelicz wzorce, progi, luki
+```
+
+## Wiedza użytkownika
+
+<!-- KNOWLEDGE_USER -->
+
+## Dodatkowe instrukcje
+
+<!-- CLAUDE_USER -->
+
+## Konwencje
+
+Type hints. Pydantic do YAML. Dataclasses na wyniki. Dependency injection. Pytest + fixtures w tests/fixtures/.

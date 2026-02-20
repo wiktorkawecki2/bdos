@@ -118,6 +118,16 @@ echo.
 echo  [OK] Credentials skonfigurowane
 echo.
 
+:: --- Przestrzen uzytkownika (my/) ---
+echo  Przygotowuje Twoja przestrzen...
+python update.py regenerate >nul 2>&1
+if %errorlevel% equ 0 (
+    echo  [OK] CLAUDE.md i komendy wygenerowane
+) else (
+    echo  [!] Nie udalo sie wygenerowac — uruchom pozniej: gads update --regenerate
+)
+echo.
+
 :done
 echo.
 echo  ========================================
@@ -132,5 +142,10 @@ echo.
 echo  Zeby dodac konto:
 echo    Napisz w Claude Code: "Dodaj konto, ID: 1234567890"
 echo    Albo w terminalu: gads init nazwaKonta
+echo.
+echo  Twoja przestrzen:
+echo    my/knowledge/  — Twoja wiedza (.md)
+echo    my/commands/   — Twoje komendy dla Claude
+echo    my/CLAUDE.md   — Twoje instrukcje dla Claude
 echo.
 pause

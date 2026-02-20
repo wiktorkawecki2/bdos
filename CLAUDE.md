@@ -1,6 +1,30 @@
+<!-- TEN PLIK JEST GENEROWANY AUTOMATYCZNIE.
+     Nie edytuj ręcznie — Twoje zmiany zostaną nadpisane.
+     Edytuj: my/CLAUDE.md (dodatkowe instrukcje)
+            my/knowledge/*.md (wiedza)
+     Potem: gads update --regenerate
+-->
+
 # GADS — Google Ads Management System
 
 CLI do zarządzania kontami Google Ads. Python 3.12+.
+
+## Gdzie zapisywać pliki — WAŻNE
+
+Katalog `gads/` to **core systemu** — nadpisywany przy aktualizacji. **NIGDY nie edytuj plików w `gads/`** chyba że użytkownik jest twórcą systemu i jawnie tego chce.
+
+Pliki użytkownika **ZAWSZE** zapisuj w `my/`:
+
+| Co | Gdzie | Przykład |
+|----|-------|---------|
+| Nowa wiedza | `my/knowledge/nazwa.md` | `my/knowledge/moje-zasady-reklam.md` |
+| Nowa komenda | `my/commands/nazwa.md` | `my/commands/weekly-report.md` |
+| Nowy moduł Python | `my/extensions/nazwa.py` | `my/extensions/custom_report.py` |
+| Dodatkowe instrukcje | `my/CLAUDE.md` | edytuj istniejący plik |
+
+Po dodaniu/zmianie pliku w `my/` uruchom: `gads update --regenerate` — to przebuduje CLAUDE.md i zsynchronizuje komendy.
+
+**Nie używaj prefixu `gads-`** w nazwach komend użytkownika — zarezerwowany dla bazowych komend systemu.
 
 ## Dla kogo
 
@@ -63,7 +87,7 @@ store.db — auto-tworzone
 
 ## CLI
 
-gads accounts | query | diagnose | compare | op | init | rules | log | cache | setup
+gads accounts | query | diagnose | compare | op | init | rules | log | cache | setup | update
 
 ## Kalkulacje
 
@@ -86,23 +110,23 @@ ctx = connect("alias-konta")
 
 ### Pierwsze uruchomienie
 Sprawdź `~/.gads/credentials.yaml`. Jeśli brak → przeprowadź przez setup (`examples/credentials.yaml` jako szablon).
-Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj `/add-account`.
+Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj `/gads-add-account`.
 
 ### "Pokaż konta" / "Moje konta"
 `Registry().all()` → tabelka (nazwa, ID, waluta, reguł, configured). Podsumowanie: ile kont, pod jakim MCC.
 
 ### "Sprawdź/zdiagnozuj konto X" / "Wyniki konta X"
 1. `account = Registry().get(alias)`
-2. Jeśli `account.configured == False` → uruchom `/first-login`
+2. Jeśli `account.configured == False` → uruchom `/gads-first-login`
 3. **Przeczytaj kontekst Learnera**: `Learner(Store()).get_account_context(account.id)` — uwzględnij insighty i sugestie
 4. Przed analizą przeczytaj `gads/data/knowledge-diagnostics.md`
 5. Uruchom `RuleEngine(engine, store).run(account, days)` LUB ad-hoc query przez QueryEngine
 6. Wyniki posortowane: high → medium → low
 7. **Zapisz akcję**: `learner.record(account.id, "diagnose", detail={...})`
 
-### "Dodaj konto" → `/add-account`
+### "Dodaj konto" → `/gads-add-account`
 
-### "Pokaż/zmień reguły" → `/rules`
+### "Pokaż/zmień reguły" → `/gads-rules`
 
 ### "Zmień budżet / wstrzymaj / wyklucz frazy"
 Operator module (dry-run domyślnie). Przeczytaj `gads/data/knowledge-creation.md` przed tworzeniem reklam.
@@ -115,7 +139,7 @@ Przeczytaj `gads/data/knowledge-creation.md`. Operator module z dry-run.
 Przeczytaj `gads/data/knowledge-strategy.md`.
 
 ### "Analiza cen / promocje / pricing / Price Panda"
-Przeczytaj `gads/data/knowledge-pricing.md`. Użyj `/price-analysis` lub ręcznie:
+Przeczytaj `gads/data/knowledge-pricing.md`. Użyj `/gads-price-analysis` lub ręcznie:
 1. Sprawdź `account.price_sheet_id` (jeśli brak → zapytaj o ID arkusza)
 2. `from gads.integrations.pricing import build_report`
 3. `report = build_report(account, reg, target_roas=...)`
@@ -143,6 +167,26 @@ action_type: `diagnose`, `query`, `analyze_search_terms`, `analyze_geo`, `analyz
 ```python
 learner.build_insights(account_id)  # przelicz wzorce, progi, luki
 ```
+
+## Wiedza użytkownika
+
+_Brak plików wiedzy. Dodaj pliki .md do katalogu my/knowledge/ i uruchom: gads update --regenerate_
+
+## Dodatkowe instrukcje
+
+# Moje instrukcje dla Claude
+
+<!-- Wpisz tu dodatkowe instrukcje, które Claude ma uwzględniać.
+     Ten plik NIGDY nie jest nadpisywany przez aktualizacje.
+     Po edycji uruchom: gads update --regenerate -->
+
+## Moje preferencje
+
+<!-- Przykłady:
+- Zawsze pokazuj dane w PLN
+- Przy analizie kampanii skupiaj się na ROAS
+- Nie proponuj zmian budżetów bez mojej zgody
+-->
 
 ## Konwencje
 

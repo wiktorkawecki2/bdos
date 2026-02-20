@@ -30,3 +30,13 @@ todo_before_publish.md
 
 # Skrypty ad-hoc z danymi klientów — NIGDY nie commituj
 scripts/
+
+# Przestrzeń użytkownika — nie commitować do core repo.
+# Jeśli masz forka i chcesz wersjonować swoje pliki, usuń tę linię:
+my/
+
+# Backup przed update
+_backup/
+
+# Lokalna konfiguracja
+gads_config.yaml
