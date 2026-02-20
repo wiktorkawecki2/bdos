@@ -58,7 +58,7 @@ def _default_config() -> dict:
     return {
         "version": _read_version(),
         "updated_at": date.today().isoformat(),
-        "upstream_url": "https://github.com/KrzysztofBycina/gads-project.git",
+        "upstream_url": "https://github.com/liveads-pl/BIDZ-OS.git",
         "migrated": False,
         "claude_md": {
             "include_user": True,
