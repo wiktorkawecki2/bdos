@@ -150,22 +150,35 @@ echo    my/commands/   — Twoje komendy
 echo    my/CLAUDE.md   — Twoje instrukcje dla Claude
 echo.
 
-:: --- Sprawdz Claude Code i uruchom ---
+:: --- Sprawdz Claude Code ---
 claude --version >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Claude Code znaleziony
-    echo.
-    echo  Uruchamiam Claude Code...
-    echo  Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
-    echo.
-    claude
-) else (
-    echo  [!] Claude Code nie jest zainstalowany.
-    echo.
-    echo  Zainstaluj — wejdz na:
-    echo    https://claude.ai/download
-    echo.
-    echo  Po instalacji uruchom "claude" w tym folderze.
-    echo.
-    pause
+    goto :launchclaude
 )
+
+echo  Claude Code nie jest zainstalowany. Instaluje...
+echo.
+curl -fsSL https://claude.ai/install.cmd -o install_claude.cmd >nul 2>&1 && call install_claude.cmd && del install_claude.cmd >nul 2>&1
+claude --version >nul 2>&1
+if %errorlevel% equ 0 (
+    echo  [OK] Claude Code zainstalowany
+    goto :launchclaude
+)
+
+echo  [!] Nie udalo sie zainstalowac Claude Code automatycznie.
+echo.
+echo  Zainstaluj recznie — w PowerShell wpisz:
+echo    irm https://claude.ai/install.ps1 ^| iex
+echo.
+echo  Po instalacji uruchom "claude" w tym folderze.
+echo.
+pause
+goto :eof
+
+:launchclaude
+echo.
+echo  Uruchamiam Claude Code...
+echo  Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
+echo.
+claude
