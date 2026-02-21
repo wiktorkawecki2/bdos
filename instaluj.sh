@@ -142,16 +142,38 @@ else
 fi
 echo ""
 
+# --- Sprawdź Claude Code ---
+if command -v claude &> /dev/null; then
+    echo "  [OK] Claude Code znaleziony"
+else
+    echo "  Claude Code nie jest zainstalowany."
+    echo ""
+    if command -v npm &> /dev/null; then
+        echo "  Instaluję Claude Code..."
+        npm install -g @anthropic-ai/claude-code 2>/dev/null
+    elif command -v brew &> /dev/null; then
+        echo "  Instaluję Node.js i Claude Code..."
+        brew install node
+        npm install -g @anthropic-ai/claude-code 2>/dev/null
+    fi
+
+    if command -v claude &> /dev/null; then
+        echo "  [OK] Claude Code zainstalowany"
+    else
+        echo ""
+        echo "  [!] Nie udało się zainstalować Claude Code automatycznie."
+        echo "  Zainstaluj ręcznie:"
+        echo "    brew install node"
+        echo "    npm install -g @anthropic-ai/claude-code"
+        echo ""
+    fi
+fi
+echo ""
+
 echo ""
 echo "  ╔═══════════════════════════════════════╗"
 echo "  ║   GOTOWE!                             ║"
 echo "  ╚═══════════════════════════════════════╝"
-echo ""
-echo "  Następny krok — dane uwierzytelniające Google Ads API:"
-echo ""
-echo "    1. Uruchom Claude Code: claude"
-echo "    2. Napisz: \"Pomóż mi skonfigurować dane do Google Ads API\""
-echo "       Claude przeprowadzi Cię przez cały proces krok po kroku."
 echo ""
 echo "  Twoja przestrzeń (pliki, które NIGDY nie są nadpisywane):"
 echo "    my/knowledge/  — Twoja wiedza (.md)"
@@ -159,3 +181,8 @@ echo "    my/skills/     — Twoje skille"
 echo "    my/commands/   — Twoje komendy"
 echo "    my/CLAUDE.md   — Twoje instrukcje dla Claude"
 echo ""
+echo "  Naciśnij Enter aby uruchomić Claude Code."
+echo "  Po uruchomieniu napisz: \"Pomóż mi skonfigurować dane do Google Ads API\""
+echo ""
+read -r
+claude
