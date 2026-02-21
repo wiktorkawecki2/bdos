@@ -82,6 +82,8 @@ Otwórz **Terminal** (Applications → Utilities → Terminal) i wpisz:
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
+Instalacja może potrwać kilka minut. Terminal poprosi o hasło do Maca — wpisz je i naciśnij Enter (hasło nie będzie widoczne podczas wpisywania, to normalne).
+
 > Jeśli masz już Homebrew — pomiń ten krok. Sprawdź: `brew --version`
 
 ### 2. Zainstaluj Git (jeśli nie masz)
