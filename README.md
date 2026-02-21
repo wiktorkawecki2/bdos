@@ -47,19 +47,16 @@ Instalator automatycznie:
 
 ### 4. Wpisz credentials
 
-Instalator utworzył plik `~/.gads/credentials.yaml` z szablonem do uzupełnienia.
-
-Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
+Instalator automatycznie otworzy plik `credentials.yaml` w edytorze tekstu. Uzupełnij 3 dane:
 
 1. **Developer Token** — Google Ads → Narzędzia → Centrum API
 2. **Client ID + Client Secret** — Google Cloud Console → Credentials → OAuth 2.0 (typ: Desktop app)
 
-> Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
+Zapisz plik i wróć do instalatora.
 
-Otwórz plik w edytorze tekstu, uzupełnij dane i zapisz:
+> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `gads config` — otworzy go ponownie.
 
-- **Windows**: naciśnij `Win + R`, wpisz `%USERPROFILE%\.gads` i Enter — otwórz `credentials.yaml` w Notatniku
-- **Mac**: w Finderze naciśnij `Cmd + Shift + G`, wpisz `~/.gads` i Enter — otwórz `credentials.yaml` w TextEdit
+> Nie wiesz jak zdobyć te dane? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
 ### 5. Wygeneruj refresh token
 
@@ -131,22 +128,16 @@ Instalator automatycznie:
 
 ### 5. Wpisz credentials
 
-Instalator utworzył plik `~/.gads/credentials.yaml` z szablonem do uzupełnienia.
-
-Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
+Instalator automatycznie otworzy plik `credentials.yaml` w edytorze tekstu. Uzupełnij 3 dane:
 
 1. **Developer Token** — Google Ads → Narzędzia → Centrum API
 2. **Client ID + Client Secret** — Google Cloud Console → Credentials → OAuth 2.0 (typ: Desktop app)
 
-> Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
+Zapisz plik i wróć do instalatora.
 
-Jak znaleźć plik: w Finderze naciśnij `Cmd + Shift + G`, wpisz `~/.gads` i Enter. Otwórz `credentials.yaml` w TextEdit lub VS Code, uzupełnij dane i zapisz.
+> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `gads config` — otworzy go ponownie.
 
-Albo w **terminalu**:
-
-```
-open ~/.gads/credentials.yaml
-```
+> Nie wiesz jak zdobyć te dane? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
 ### 6. Wygeneruj refresh token
 

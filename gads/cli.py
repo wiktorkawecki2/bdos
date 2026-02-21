@@ -154,43 +154,46 @@ def auth(
 
 
 @app.command()
-def setup():
-    """Kreator konfiguracji credentials (ręczny — preferuj gads auth)."""
+def config():
+    """Otwórz plik credentials.yaml w edytorze tekstu."""
     from pathlib import Path
-    import yaml
+    import platform
+    import subprocess
+    import shutil
 
     gads_dir = Path.home() / ".gads"
     gads_dir.mkdir(exist_ok=True)
     cred_path = gads_dir / "credentials.yaml"
 
-    if cred_path.exists():
-        console.print(f"[yellow]Plik {cred_path} już istnieje.[/yellow]")
-        if not typer.confirm("Nadpisać?"):
-            return
+    # Jeśli plik nie istnieje — skopiuj szablon
+    if not cred_path.exists():
+        template = Path(__file__).parent.parent / "examples" / "credentials.yaml"
+        if template.exists():
+            shutil.copy2(template, cred_path)
+        else:
+            # Minimalny szablon
+            cred_path.write_text(
+                'client_id: "YOUR_CLIENT_ID.apps.googleusercontent.com"\n'
+                'client_secret: "YOUR_CLIENT_SECRET"\n'
+                'developer_token: "YOUR_DEVELOPER_TOKEN"\n'
+                'mcc_id: "1234567890"\n'
+            )
+        if platform.system() != "Windows":
+            import os, stat
+            os.chmod(cred_path, stat.S_IRUSR | stat.S_IWUSR)
 
-    console.print("\n[bold]Ręczna konfiguracja Google Ads API[/bold]")
-    console.print("[dim]Szybsza opcja: gads auth — autoryzacja przez przeglądarkę[/dim]\n")
+    # Otwórz w domyślnym edytorze
+    system = platform.system()
+    if system == "Darwin":
+        subprocess.Popen(["open", str(cred_path)])
+    elif system == "Windows":
+        subprocess.Popen(["notepad", str(cred_path)])
+    else:
+        editor = os.environ.get("EDITOR", "nano")
+        subprocess.Popen([editor, str(cred_path)])
 
-    client_id = typer.prompt("Client ID")
-    client_secret = typer.prompt("Client Secret")
-    developer_token = typer.prompt("Developer Token")
-    refresh_token = typer.prompt("Refresh Token")
-    mcc_id = typer.prompt("MCC ID (opcjonalnie, Enter żeby pominąć)", default="")
-
-    data = {
-        "client_id": client_id,
-        "client_secret": client_secret,
-        "refresh_token": refresh_token,
-        "developer_token": developer_token,
-    }
-    if mcc_id:
-        data["mcc_id"] = mcc_id
-
-    with open(cred_path, "w") as f:
-        yaml.dump(data, f, default_flow_style=False)
-
-    console.print(f"\n[green]OK: Zapisano: {cred_path}[/green]")
-    console.print("Teraz dodaj konto: [bold]gads init <alias>[/bold]")
+    console.print(f"\n  Otwieram: [bold]{cred_path}[/bold]")
+    console.print("  Uzupełnij dane, zapisz i uruchom: [bold]gads auth[/bold]\n")
 
 
 @app.command()
