@@ -4,7 +4,9 @@ description: Use when user wants to add, configure, or onboard a Google Ads acco
 
 Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 
-Jeśli ~/.gads/credentials.yaml nie istnieje — powiedz że najpierw trzeba uruchomić `gads setup`.
+**BEZPIECZEŃSTWO: NIGDY nie czytaj, nie wyświetlaj ani nie pytaj o zawartość pliku `credentials.yaml`.** Możesz tylko sprawdzić czy plik istnieje (`test -f`). Credentials to dane poufne — Claude nie powinien ich widzieć.
+
+Jeśli ~/.gads/credentials.yaml nie istnieje — powiedz że najpierw trzeba uzupełnić dane wg instrukcji w README.md i uruchomić `gads auth`.
 
 ## Krok 1 — Typ konta
 
