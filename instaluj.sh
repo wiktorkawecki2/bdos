@@ -185,6 +185,18 @@ if ! grep -q "refresh_token" ~/.bdos/credentials.yaml 2>/dev/null; then
     echo ""
     open -t ~/.bdos/credentials.yaml
     read -r
+    echo ""
+    echo "  Teraz wygeneruję refresh token — otworzy się przeglądarka."
+    echo "  Zaloguj się na konto Google i kliknij \"Zezwól\"."
+    echo ""
+    bdos auth
+    if [ $? -eq 0 ]; then
+        echo "  [OK] Refresh token zapisany"
+    else
+        echo ""
+        echo "  [!] Coś poszło nie tak. Spróbuj później ręcznie: bdos auth"
+    fi
+    echo ""
 fi
 
 # --- Przestrzeń użytkownika (my/) ---
