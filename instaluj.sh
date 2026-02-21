@@ -109,30 +109,20 @@ fi
 echo "  [OK] Python $PY_VERSION"
 echo ""
 
-# --- Środowisko wirtualne (venv) ---
-VENV_DIR=".venv"
-if [ ! -d "$VENV_DIR" ]; then
-    echo "  Tworzę środowisko Python..."
-    $PYTHON -m venv "$VENV_DIR"
-fi
-source "$VENV_DIR/bin/activate"
-echo "  [OK] Środowisko Python gotowe"
-echo ""
-
 # --- Instalacja GADS ---
 echo "  Instaluję GADS..."
 echo "  Pobieranie i instalacja pakietów — to może zająć 2-3 minuty."
 echo "  Proszę czekać..."
 echo ""
-pip install -e ".[all]" --quiet --disable-pip-version-check --no-warn-script-location 2>/dev/null
+$PYTHON -m pip install -e ".[all]" --quiet --disable-pip-version-check --no-warn-script-location --break-system-packages 2>/dev/null
 if [ $? -ne 0 ]; then
-    pip install -e ".[all]" --disable-pip-version-check --no-warn-script-location
+    $PYTHON -m pip install -e ".[all]" --disable-pip-version-check --no-warn-script-location --break-system-packages
 fi
 if [ $? -ne 0 ]; then
     echo "  [!] Błąd instalacji."
     echo ""
     echo "  Spróbuj:"
-    echo "    source .venv/bin/activate && pip install -e \".[all]\""
+    echo "    $PYTHON -m pip install -e \".[all]\" --break-system-packages"
     echo ""
     exit 1
 fi
@@ -144,7 +134,7 @@ mkdir -p ~/.gads
 
 # --- Przestrzeń użytkownika (my/) ---
 echo "  Przygotowuję Twoją przestrzeń..."
-python update.py regenerate > /dev/null 2>&1
+$PYTHON update.py regenerate > /dev/null 2>&1
 if [ $? -eq 0 ]; then
     echo "  [OK] CLAUDE.md i komendy wygenerowane"
 else
@@ -159,14 +149,9 @@ echo "  ╚═══════════════════════
 echo ""
 echo "  Następny krok — dane uwierzytelniające Google Ads API:"
 echo ""
-echo "    1. Aktywuj środowisko:  source .venv/bin/activate"
-echo "    2. Uruchom Claude Code: claude"
-echo "    3. Napisz: \"Pomóż mi skonfigurować dane do Google Ads API\""
+echo "    1. Uruchom Claude Code: claude"
+echo "    2. Napisz: \"Pomóż mi skonfigurować dane do Google Ads API\""
 echo "       Claude przeprowadzi Cię przez cały proces krok po kroku."
-echo ""
-echo "  WAŻNE: Przy każdym nowym terminalu najpierw:"
-echo "    cd $(pwd)"
-echo "    source .venv/bin/activate"
 echo ""
 echo "  Twoja przestrzeń (pliki, które NIGDY nie są nadpisywane):"
 echo "    my/knowledge/  — Twoja wiedza (.md)"
