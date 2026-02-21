@@ -181,12 +181,14 @@ echo    my/CLAUDE.md   — Twoje instrukcje dla Claude
 echo.
 
 :: --- Sprawdz Claude Code ---
-:: Dodaj typowa sciezke instalacji do PATH (installer nie zawsze to robi)
-set "PATH=%USERPROFILE%\.local\bin;%PATH%"
-:: Dodaj do PATH na stale jesli brak
-powershell -Command "if (-not ([Environment]::GetEnvironmentVariable('Path', 'User') -like '*\.local\bin*')) { [Environment]::SetEnvironmentVariable('Path', $env:USERPROFILE + '\.local\bin;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User') }" >nul 2>&1
+echo  Szukam Claude Code...
 
-claude --version >nul 2>&1
+:: Dodaj typowe sciezki instalacji do PATH
+set "PATH=%USERPROFILE%\.local\bin;%USERPROFILE%\.claude\local\bin;%APPDATA%\npm;%PATH%"
+:: Odswiez PATH z rejestru (lapiemy sciezki dodane przez instalatory)
+for /f "tokens=2*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul') do set "PATH=%%b;%PATH%"
+
+where claude >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Claude Code znaleziony
     goto :launchclaude
@@ -196,22 +198,19 @@ echo  Claude Code nie jest zainstalowany. Instaluje...
 echo.
 powershell -Command "irm https://claude.ai/install.ps1 | iex"
 
-:: Odswiez PATH po instalacji Claude Code
-set "PATH=%USERPROFILE%\.local\bin;%PATH%"
+:: Odswiez PATH po instalacji
 for /f "tokens=2*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul') do set "PATH=%%b;%PATH%"
+set "PATH=%USERPROFILE%\.local\bin;%USERPROFILE%\.claude\local\bin;%APPDATA%\npm;%PATH%"
 
-claude --version >nul 2>&1
+where claude >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] Claude Code zainstalowany
-    :: Dodaj do PATH na stale jesli brak
-    powershell -Command "if (-not ($env:PATH -split ';' | Where-Object { $_ -like '*\.local\bin*' })) { [Environment]::SetEnvironmentVariable('Path', $env:USERPROFILE + '\.local\bin;' + [Environment]::GetEnvironmentVariable('Path', 'User'), 'User') }" >nul 2>&1
     goto :launchclaude
 )
 
 echo.
 echo  ========================================
-echo  Claude Code zostal zainstalowany, ale wymaga
-echo  nowego okna terminala zeby zaczac dzialac.
+echo  Claude Code wymaga nowego okna terminala.
 echo.
 echo  Co zrobic:
 echo    1. Zamknij to okno
