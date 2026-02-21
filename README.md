@@ -203,3 +203,11 @@ Pliki, które nigdy nie są nadpisywane przez aktualizacje:
 | `my/CLAUDE.md` | Dodatkowe instrukcje dla Claude |
 
 Po dodaniu plików uruchom `gads update --regenerate` żeby Claude je widział.
+
+## Bezpieczeństwo
+
+- Dane uwierzytelniające (Client ID, Secret, Refresh Token) są zapisane **lokalnie** w `~/.gads/credentials.yaml` — **nigdy nie udostępniaj tego pliku nikomu**
+- Refresh token daje dostęp do Twoich kont Google Ads — traktuj go jak hasło
+- Plik `credentials.yaml` ma ograniczone uprawnienia (tylko Twój użytkownik może go czytać)
+- System nie wysyła żadnych danych na zewnętrzne serwery — działa w 100% lokalnie
+- Jeśli podejrzewasz wyciek — unieważnij token: https://myaccount.google.com/permissions

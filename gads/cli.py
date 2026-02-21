@@ -150,9 +150,17 @@ def auth(
     with open(cred_path, "w") as f:
         yaml.dump(data, f, default_flow_style=False)
 
-    console.print(f"[green]OK: Autoryzacja zakończona![/green]")
+    # Ogranicz uprawnienia — tylko właściciel może czytać (Mac/Linux)
+    import platform
+    if platform.system() != "Windows":
+        import os, stat
+        os.chmod(cred_path, stat.S_IRUSR | stat.S_IWUSR)  # chmod 600
+
+    console.print(f"\n[green]OK: Autoryzacja zakończona![/green]")
     console.print(f"  Token zapisany: [bold]{cred_path}[/bold]")
     console.print(f"  Uprawnienia: Google Ads + Google Sheets")
+    console.print(f"\n[yellow]WAŻNE: Plik {cred_path} zawiera klucze dostępu do Twoich kont Google Ads.[/yellow]")
+    console.print(f"[yellow]Nie udostępniaj tego pliku nikomu i nie kopiuj go w niezabezpieczone miejsca.[/yellow]")
 
     if not add:
         console.print("\nNastępny krok: [bold]gads init <ID_konta>[/bold]")
