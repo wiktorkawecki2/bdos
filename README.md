@@ -238,6 +238,14 @@ Pliki, które nigdy nie są nadpisywane przez aktualizacje:
 
 Po dodaniu plików uruchom w **terminalu**: `bdos update --regenerate` — żeby Claude je widział.
 
+## Odpowiedzialność
+
+BDOS AI to narzędzie wspomagające zarządzanie kampaniami Google Ads.
+Wszelkie zmiany na kontach (budżety, stawki, wykluczenia, reklamy,
+słowa kluczowe, ustawienia oraz wszystkie inne elementy) wymagają
+potwierdzenia użytkownika. Autor nie ponosi odpowiedzialności za
+decyzje podjęte na podstawie danych i sugestii systemu.
+
 ## Bezpieczeństwo
 
 Plik `~/.bdos/credentials.yaml` zawiera **poufne dane dostępowe** do Twoich kont Google Ads.
