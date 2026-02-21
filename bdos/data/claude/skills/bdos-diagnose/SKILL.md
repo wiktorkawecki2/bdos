@@ -6,7 +6,10 @@ Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj 
 
 Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera szczegóły API (enumy, lokalizacje per typ kampanii, zasady filtrowania).
 
-Zapytaj mnie o nazwę konta (alias).
+## Konta w systemie
+!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, {a.currency}, configured: {a.configured})') for a in accs] if accs else print('Brak kont w systemie')"`
+
+Zapytaj użytkownika które konto zdiagnozować (pokaż **nazwy** kont, NIE aliasy).
 
 Potem wykonaj kroki:
 

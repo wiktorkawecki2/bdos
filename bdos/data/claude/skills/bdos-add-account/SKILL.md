@@ -8,25 +8,12 @@ Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 
 Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że najpierw trzeba uzupełnić dane wg instrukcji w README.md i uruchomić `bdos auth`.
 
-## Krok 1 — Sprawdź co już jest w systemie
+## Stan systemu
+!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; r=Registry(); accs=r.all(); mcc={a.mcc_id for a in accs if a.mcc_id}; print(f'Kont w systemie: {len(accs)}'); [print(f'MCC: {m}') for m in mcc] if mcc else print('MCC: brak'); print('---'); [print(f'- {a.name} (ID: {a.id})') for a in accs] if accs else print('Brak kont')"`
 
-```python
-import sys; sys.stdout.reconfigure(encoding='utf-8')
-from bdos.core.registry import Registry
+## Ustal skąd dodać konta
 
-registry = Registry()
-existing = registry.all()
-existing_ids = {acc.id for acc in existing}
-mcc_ids = {acc.mcc_id for acc in existing if acc.mcc_id}
-
-print(f"Kont w systemie: {len(existing)}")
-if mcc_ids:
-    print(f"MCC: {', '.join(mcc_ids)}")
-```
-
-## Krok 2 — Ustal skąd dodać konta
-
-**Jeśli MCC jest znane** (z istniejących kont) → od razu przejdź do Flow A z tym MCC ID. NIE pytaj o ID.
+**Jeśli MCC jest znane** (widoczne powyżej) → od razu przejdź do Flow A z tym MCC ID. NIE pytaj o ID.
 
 **Jeśli brak kont w systemie** → zapytaj: **MCC (menedżer z wieloma kontami) czy pojedyncze konto?**
 - MCC → zapytaj o ID konta MCC (10 cyfr, bez myślników) → Flow A
