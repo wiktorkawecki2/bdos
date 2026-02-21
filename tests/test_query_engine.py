@@ -3,8 +3,8 @@
 import pytest
 from unittest.mock import MagicMock
 
-from gads.core.client import AdsClient
-from gads.engine.query_engine import QueryEngine, SCHEMA, SCHEMA_API_VERSION
+from bdos.core.client import AdsClient
+from bdos.engine.query_engine import QueryEngine, SCHEMA, SCHEMA_API_VERSION
 
 
 @pytest.fixture

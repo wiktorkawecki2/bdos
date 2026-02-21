@@ -4,8 +4,8 @@ from unittest.mock import patch, MagicMock
 
 import pytest
 
-from gads import connect, GadsContext
-from gads.core.registry import Account
+from bdos import connect, BdosContext
+from bdos.core.registry import Account
 
 
 @pytest.fixture
@@ -27,17 +27,17 @@ def mock_registry():
     return mock_reg
 
 
-@patch("gads.core.client._GoogleAdsClient")
-@patch("gads.engine.query_engine.check_api_version")
-@patch("gads.Registry")
-def test_connect_returns_context(mock_reg_cls, mock_check, mock_gads_client, mock_registry):
-    """connect() zwraca GadsContext ze wszystkimi polami."""
+@patch("bdos.core.client._GoogleAdsClient")
+@patch("bdos.engine.query_engine.check_api_version")
+@patch("bdos.Registry")
+def test_connect_returns_context(mock_reg_cls, mock_check, mock_bdos_client, mock_registry):
+    """connect() zwraca BdosContext ze wszystkimi polami."""
     mock_reg_cls.return_value = mock_registry
-    mock_gads_client.load_from_dict.return_value = MagicMock()
+    mock_bdos_client.load_from_dict.return_value = MagicMock()
 
     ctx = connect("test-konto")
 
-    assert isinstance(ctx, GadsContext)
+    assert isinstance(ctx, BdosContext)
     assert ctx.account.alias == "test-konto"
     assert ctx.client is not None
     assert ctx.engine is not None
@@ -47,7 +47,7 @@ def test_connect_returns_context(mock_reg_cls, mock_check, mock_gads_client, moc
     assert ctx.customer_id == "1234567890"
 
 
-@patch("gads.Registry")
+@patch("bdos.Registry")
 def test_connect_invalid_alias(mock_reg_cls):
     """connect() z nieistniejącym aliasem → KeyError."""
     mock_reg = MagicMock()
@@ -58,13 +58,13 @@ def test_connect_invalid_alias(mock_reg_cls):
         connect("xyz")
 
 
-@patch("gads.core.client._GoogleAdsClient")
-@patch("gads.engine.query_engine.check_api_version")
-@patch("gads.Registry")
-def test_connect_customer_id(mock_reg_cls, mock_check, mock_gads_client, mock_registry):
+@patch("bdos.core.client._GoogleAdsClient")
+@patch("bdos.engine.query_engine.check_api_version")
+@patch("bdos.Registry")
+def test_connect_customer_id(mock_reg_cls, mock_check, mock_bdos_client, mock_registry):
     """customer_id = acc.id bez myślników."""
     mock_reg_cls.return_value = mock_registry
-    mock_gads_client.load_from_dict.return_value = MagicMock()
+    mock_bdos_client.load_from_dict.return_value = MagicMock()
 
     ctx = connect("test-konto")
     assert "-" not in ctx.customer_id

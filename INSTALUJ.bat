@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title GADS - Instalacja
+title BDOS - Instalacja
 
 echo.
 echo  ========================================
-echo   GADS - Google Ads Management
+echo   BDOS - Google Ads Management
 echo   Instalator Windows
 echo  ========================================
 echo.
@@ -77,9 +77,9 @@ if %errorlevel% equ 0 (
     echo  [OK] Python zainstalowany automatycznie
     python --version
     echo.
-    echo  WAZNE: Po zakonczeniu instalacji GADS zamknij
+    echo  WAZNE: Po zakonczeniu instalacji BDOS zamknij
     echo  ten terminal i otworz nowy, zeby PATH sie
-    echo  odswiezyl. Potem mozesz uzywac komendy "gads".
+    echo  odswiezyl. Potem mozesz uzywac komendy "bdos".
     echo.
     goto :install
 )
@@ -97,9 +97,9 @@ pause
 start https://python.org/downloads
 exit /b 1
 
-:: --- Instalacja GADS ---
+:: --- Instalacja BDOS ---
 :install
-echo  Instaluje GADS...
+echo  Instaluje BDOS...
 echo  Pobieranie i instalacja pakietow — to moze zajac 2-3 minuty.
 echo  Prosze czekac...
 echo.
@@ -109,7 +109,7 @@ if %errorlevel% neq 0 (
     python -m pip install -e ".[all]" --disable-pip-version-check --no-warn-script-location 2>nul
 )
 if %errorlevel% neq 0 goto :installerr
-echo  [OK] GADS zainstalowany
+echo  [OK] BDOS zainstalowany
 echo.
 goto :dirs
 
@@ -125,22 +125,22 @@ exit /b 1
 
 :: --- Katalog konfiguracji ---
 :dirs
-if not exist "%USERPROFILE%\.gads" mkdir "%USERPROFILE%\.gads"
+if not exist "%USERPROFILE%\.bdos" mkdir "%USERPROFILE%\.bdos"
 
 :: Kopiuj szablon credentials jesli jeszcze nie istnieje
-if not exist "%USERPROFILE%\.gads\credentials.yaml" (
-    copy examples\credentials.yaml "%USERPROFILE%\.gads\credentials.yaml" >nul
+if not exist "%USERPROFILE%\.bdos\credentials.yaml" (
+    copy examples\credentials.yaml "%USERPROFILE%\.bdos\credentials.yaml" >nul
     echo  [OK] Plik credentials.yaml utworzony
 )
 
-:: Otworz plik jesli nie ma refresh_token (nie przeszedl gads auth)
-findstr /C:"refresh_token" "%USERPROFILE%\.gads\credentials.yaml" >nul 2>&1
+:: Otworz plik jesli nie ma refresh_token (nie przeszedl bdos auth)
+findstr /C:"refresh_token" "%USERPROFILE%\.bdos\credentials.yaml" >nul 2>&1
 if %errorlevel% neq 0 (
     echo.
     echo  Otwieram plik credentials — uzupelnij swoimi danymi i zapisz.
     echo  Potem wroc tutaj i nacisnij dowolny klawisz.
     echo.
-    start notepad "%USERPROFILE%\.gads\credentials.yaml"
+    start notepad "%USERPROFILE%\.bdos\credentials.yaml"
     pause >nul
 )
 
@@ -150,7 +150,7 @@ python update.py regenerate >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] CLAUDE.md i komendy wygenerowane
 ) else (
-    echo  [!] Nie udalo sie wygenerowac — uruchom pozniej: gads update --regenerate
+    echo  [!] Nie udalo sie wygenerowac — uruchom pozniej: bdos update --regenerate
 )
 echo.
 

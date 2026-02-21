@@ -18,7 +18,7 @@ fi
 
 echo ""
 echo "  ╔═══════════════════════════════════════╗"
-echo "  ║   GADS - Google Ads Management        ║"
+echo "  ║   BDOS - Google Ads Management        ║"
 echo "  ║   Instalator Mac                      ║"
 echo "  ╚═══════════════════════════════════════╝"
 echo ""
@@ -145,8 +145,8 @@ fi
 echo "  [OK] Python $PY_VERSION"
 echo ""
 
-# --- Instalacja GADS ---
-echo "  Instaluję GADS..."
+# --- Instalacja BDOS ---
+echo "  Instaluję BDOS..."
 echo "  Pobieranie i instalacja pakietów — to może zająć 2-3 minuty."
 echo "  Proszę czekać..."
 echo ""
@@ -162,28 +162,28 @@ if [ $? -ne 0 ]; then
     echo ""
     exit 1
 fi
-echo "  [OK] GADS zainstalowany"
+echo "  [OK] BDOS zainstalowany"
 echo ""
 
 # --- Katalog konfiguracji ---
-mkdir -p ~/.gads
+mkdir -p ~/.bdos
 
 # Kopiuj szablon credentials jeśli jeszcze nie istnieje
-if [ ! -f ~/.gads/credentials.yaml ]; then
-    cp examples/credentials.yaml ~/.gads/credentials.yaml
-    chmod 600 ~/.gads/credentials.yaml
+if [ ! -f ~/.bdos/credentials.yaml ]; then
+    cp examples/credentials.yaml ~/.bdos/credentials.yaml
+    chmod 600 ~/.bdos/credentials.yaml
     echo "  [OK] Plik credentials.yaml utworzony"
 fi
 
-# Otwórz plik jeśli nie ma refresh_token (nie przeszedł gads auth)
-if ! grep -q "refresh_token" ~/.gads/credentials.yaml 2>/dev/null; then
+# Otwórz plik jeśli nie ma refresh_token (nie przeszedł bdos auth)
+if ! grep -q "refresh_token" ~/.bdos/credentials.yaml 2>/dev/null; then
     echo ""
     echo "  Otwieram plik credentials — uzupełnij swoimi danymi i zapisz."
     echo "  Potem wróć tutaj i naciśnij Enter."
     echo ""
-    echo "  (Jeśli plik się nie otworzył, w nowym terminalu wpisz: gads config)"
+    echo "  (Jeśli plik się nie otworzył, w nowym terminalu wpisz: bdos config)"
     echo ""
-    open -t ~/.gads/credentials.yaml
+    open -t ~/.bdos/credentials.yaml
     read -r
 fi
 
@@ -193,7 +193,7 @@ $PYTHON update.py regenerate > /dev/null 2>&1
 if [ $? -eq 0 ]; then
     echo "  [OK] CLAUDE.md i komendy wygenerowane"
 else
-    echo "  [!] Nie udało się wygenerować — uruchom później: gads update --regenerate"
+    echo "  [!] Nie udało się wygenerować — uruchom później: bdos update --regenerate"
 fi
 echo ""
 

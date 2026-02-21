@@ -1,4 +1,4 @@
-# GADS — Zarządzaj Google Ads z Claude Code
+# BDOS — Zarządzaj Google Ads z Claude Code
 
 System do zarządzania kampaniami Google Ads przez konwersację z AI. Piszesz po polsku, system analizuje konta, diagnozuje problemy i optymalizuje kampanie.
 
@@ -25,22 +25,22 @@ winget install Git.Git
 
 > Jeśli `winget` nie działa: wejdź na https://git-scm.com/download/win, pobierz i zainstaluj (domyślne opcje OK).
 
-### 2. Pobierz BIDZ OS
+### 2. Pobierz BDOS OS
 
 W nowym terminalu:
 
 ```
-git clone https://github.com/liveads-pl/BIDZ-OS.git
-cd BIDZ-OS
+git clone https://github.com/liveads-pl/BDOS-OS.git
+cd BDOS-OS
 ```
 
 ### 3. Uruchom instalator
 
-Kliknij dwukrotnie plik `INSTALUJ.bat` w katalogu BIDZ-OS.
+Kliknij dwukrotnie plik `INSTALUJ.bat` w katalogu BDOS-OS.
 
 Instalator automatycznie:
 - Sprawdzi/zainstaluje Python 3.12+
-- Zainstaluje GADS i zależności (2-3 minuty)
+- Zainstaluje BDOS i zależności (2-3 minuty)
 - Przygotuje przestrzeń użytkownika (`my/`)
 - Sprawdzi/zainstaluje Claude Code
 - Uruchomi Claude Code
@@ -54,7 +54,7 @@ Instalator automatycznie otworzy plik `credentials.yaml` w edytorze tekstu. Uzup
 
 Zapisz plik i wróć do instalatora.
 
-> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `gads config` — otworzy go ponownie.
+> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `bdos config` — otworzy go ponownie.
 
 > Nie wiesz jak zdobyć te dane? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
@@ -63,14 +63,14 @@ Zapisz plik i wróć do instalatora.
 Otwórz **nowe okno terminala** (cmd lub PowerShell) i wpisz:
 
 ```
-gads auth
+bdos auth
 ```
 
 Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
 
 ### 6. Dodaj konto Google Ads
 
-Teraz uruchom Claude Code (w terminalu, w katalogu BIDZ-OS):
+Teraz uruchom Claude Code (w terminalu, w katalogu BDOS-OS):
 
 ```
 claude
@@ -108,11 +108,11 @@ git --version
 
 Jeśli pojawi się okno instalacji Xcode tools — kliknij **Install** i poczekaj. Jeśli masz już Git — pomiń.
 
-### 3. Pobierz BIDZ OS
+### 3. Pobierz BDOS OS
 
 ```
-git clone https://github.com/liveads-pl/BIDZ-OS.git
-cd BIDZ-OS
+git clone https://github.com/liveads-pl/BDOS-OS.git
+cd BDOS-OS
 ```
 
 ### 4. Uruchom instalator
@@ -123,7 +123,7 @@ bash instaluj.sh
 
 Instalator automatycznie:
 - Sprawdzi/zainstaluje Python 3.12+ (przez Homebrew)
-- Zainstaluje GADS i zależności (2-3 minuty)
+- Zainstaluje BDOS i zależności (2-3 minuty)
 - Przygotuje przestrzeń użytkownika (`my/`)
 
 ### 5. Wpisz credentials
@@ -135,7 +135,7 @@ Instalator automatycznie otworzy plik `credentials.yaml` w edytorze tekstu. Uzup
 
 Zapisz plik i wróć do instalatora.
 
-> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `gads config` — otworzy go ponownie.
+> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `bdos config` — otworzy go ponownie.
 
 > Nie wiesz jak zdobyć te dane? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
@@ -144,14 +144,14 @@ Zapisz plik i wróć do instalatora.
 W **terminalu** wpisz:
 
 ```
-gads auth
+bdos auth
 ```
 
 Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
 
 ### 7. Uruchom Claude Code
 
-W **terminalu**, w katalogu BIDZ-OS:
+W **terminalu**, w katalogu BDOS-OS:
 
 ```
 claude
@@ -207,10 +207,10 @@ Claude pomoże z konfiguracją.
 
 ## Aktualizacja
 
-W **terminalu**, w katalogu BIDZ-OS:
+W **terminalu**, w katalogu BDOS-OS:
 
 ```
-gads update
+bdos update
 ```
 
 Aktualizuje core systemu. Twoje pliki w `my/` nigdy nie są nadpisywane.
@@ -226,11 +226,11 @@ Pliki, które nigdy nie są nadpisywane przez aktualizacje:
 | `my/commands/` | Twoje komendy (ręczne) |
 | `my/CLAUDE.md` | Dodatkowe instrukcje dla Claude |
 
-Po dodaniu plików uruchom w **terminalu**: `gads update --regenerate` — żeby Claude je widział.
+Po dodaniu plików uruchom w **terminalu**: `bdos update --regenerate` — żeby Claude je widział.
 
 ## Bezpieczeństwo
 
-Plik `~/.gads/credentials.yaml` zawiera **poufne dane dostępowe** do Twoich kont Google Ads.
+Plik `~/.bdos/credentials.yaml` zawiera **poufne dane dostępowe** do Twoich kont Google Ads.
 
 Credentials (Client ID, Secret, Refresh Token) są zapisane **tylko na Twoim komputerze** i nigdy nie są wysyłane nigdzie.
 
@@ -242,4 +242,4 @@ Credentials (Client ID, Secret, Refresh Token) są zapisane **tylko na Twoim kom
 
 Plik jest automatycznie chroniony uprawnieniami systemowymi (tylko Twój użytkownik może go czytać) i wykluczony z Git (.gitignore).
 
-Instalując i używając BIDZ OS, akceptujesz pełną odpowiedzialność za bezpieczeństwo pliku `credentials.yaml` oraz danych na swoim komputerze.
+Instalując i używając BDOS OS, akceptujesz pełną odpowiedzialność za bezpieczeństwo pliku `credentials.yaml` oraz danych na swoim komputerze.

@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 
-from gads.core.registry import Account
-from gads.integrations.pricing import (
+from bdos.core.registry import Account
+from bdos.integrations.pricing import (
     PriceRow,
     PriceChange,
     PriceImpact,
@@ -544,7 +544,7 @@ def _make_account(**kwargs):
 
 
 class TestReadCurrentPrices:
-    @patch("gads.integrations.pricing.read_sheet_as_dicts")
+    @patch("bdos.integrations.pricing.read_sheet_as_dicts")
     def test_parses_rows(self, mock_read):
         mock_read.return_value = [
             {
@@ -576,14 +576,14 @@ class TestReadCurrentPrices:
         assert p.clicks == 234
         assert p.has_performance is True
 
-    @patch("gads.integrations.pricing.read_sheet_as_dicts")
+    @patch("bdos.integrations.pricing.read_sheet_as_dicts")
     def test_empty_sheet(self, mock_read):
         mock_read.return_value = []
         acc = _make_account()
         prices = read_current_prices(acc, None)
         assert prices == []
 
-    @patch("gads.integrations.pricing.read_sheet_as_dicts")
+    @patch("bdos.integrations.pricing.read_sheet_as_dicts")
     def test_skips_rows_without_id(self, mock_read):
         mock_read.return_value = [
             {"Tytuł produktu": "Bez ID", "Cena regularna": "99"},
@@ -594,7 +594,7 @@ class TestReadCurrentPrices:
 
 
 class TestReadPriceChanges:
-    @patch("gads.integrations.pricing.read_sheet_as_dicts")
+    @patch("bdos.integrations.pricing.read_sheet_as_dicts")
     def test_parses_changes(self, mock_read):
         mock_read.return_value = [
             {
@@ -610,7 +610,7 @@ class TestReadPriceChanges:
         assert len(changes) == 1
         assert changes[0].change_type == "promo_start"  # -25%
 
-    @patch("gads.integrations.pricing.read_sheet_as_dicts")
+    @patch("bdos.integrations.pricing.read_sheet_as_dicts")
     def test_skips_zero_prices(self, mock_read):
         mock_read.return_value = [
             {"Item ID": "X", "Stara cena": "0", "Nowa cena": "0", "Data zmiany": "01.01.2026"},
@@ -630,10 +630,10 @@ class TestEdgeCases:
         with pytest.raises(ValueError, match="arkusza cenowego"):
             read_current_prices(acc, None)
 
-    @patch("gads.integrations.pricing.read_sheet_as_dicts")
-    @patch("gads.integrations.pricing.read_current_prices")
-    @patch("gads.integrations.pricing.read_price_changes")
-    @patch("gads.integrations.pricing.read_daily_history")
+    @patch("bdos.integrations.pricing.read_sheet_as_dicts")
+    @patch("bdos.integrations.pricing.read_current_prices")
+    @patch("bdos.integrations.pricing.read_price_changes")
+    @patch("bdos.integrations.pricing.read_daily_history")
     def test_build_report_empty(self, mock_daily, mock_changes, mock_prices, mock_dicts):
         mock_prices.return_value = []
         mock_changes.return_value = []

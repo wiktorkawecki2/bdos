@@ -1,13 +1,13 @@
-"""Aktualizacja GADS — regeneracja CLAUDE.md, sync komend, backup/restore.
+"""Aktualizacja BDOS — regeneracja CLAUDE.md, sync komend, backup/restore.
 
 Użycie:
     python update.py regenerate   — przelicza CLAUDE.md i komendy
     python update.py backup       — backup core do _backup/
     python update.py rollback     — przywróć z _backup/
-    python update.py migrate      — jednorazowa migracja (bydzic-* → gads-*, tworzenie my/)
+    python update.py migrate      — jednorazowa migracja (bydzic-* → bdos-*, tworzenie my/)
     python update.py full         — pełny update: backup + git pull + pip install + regenerate
 
-Wywoływane też z CLI: gads update
+Wywoływane też z CLI: bdos update
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ import yaml
 # --- Ścieżki ---
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-GADS_PKG = PROJECT_ROOT / "gads"
-TEMPLATE_DIR = GADS_PKG / "data" / "claude"
+BDOS_PKG = PROJECT_ROOT / "bdos"
+TEMPLATE_DIR = BDOS_PKG / "data" / "claude"
 TEMPLATE_FILE = TEMPLATE_DIR / "CLAUDE_BASE.md"
 TEMPLATE_COMMANDS = TEMPLATE_DIR / "commands"
 TEMPLATE_SKILLS = TEMPLATE_DIR / "skills"
@@ -34,14 +34,14 @@ CLAUDE_MD = PROJECT_ROOT / "CLAUDE.md"
 COMMANDS_DIR = PROJECT_ROOT / ".claude" / "commands"
 SKILLS_DIR = PROJECT_ROOT / ".claude" / "skills"
 BACKUP_DIR = PROJECT_ROOT / "_backup"
-CONFIG_FILE = PROJECT_ROOT / "gads_config.yaml"
-BASE_PREFIX = "gads-"
+CONFIG_FILE = PROJECT_ROOT / "bdos_config.yaml"
+BASE_PREFIX = "bdos-"
 
 
 # --- Konfiguracja ---
 
 def load_config() -> dict:
-    """Wczytaj gads_config.yaml (tworzy domyślny jeśli brak)."""
+    """Wczytaj bdos_config.yaml (tworzy domyślny jeśli brak)."""
     if CONFIG_FILE.exists():
         with open(CONFIG_FILE, encoding="utf-8") as f:
             return yaml.safe_load(f) or {}
@@ -49,7 +49,7 @@ def load_config() -> dict:
 
 
 def save_config(cfg: dict) -> None:
-    """Zapisz gads_config.yaml."""
+    """Zapisz bdos_config.yaml."""
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
         yaml.dump(cfg, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
 
@@ -58,7 +58,7 @@ def _default_config() -> dict:
     return {
         "version": _read_version(),
         "updated_at": date.today().isoformat(),
-        "upstream_url": "https://github.com/liveads-pl/BIDZ-OS.git",
+        "upstream_url": "https://github.com/liveads-pl/BDOS-OS.git",
         "migrated": False,
         "claude_md": {
             "include_user": True,
@@ -72,8 +72,8 @@ def _default_config() -> dict:
 
 
 def _read_version() -> str:
-    """Odczytaj wersję z gads/__init__.py."""
-    init_file = GADS_PKG / "__init__.py"
+    """Odczytaj wersję z bdos/__init__.py."""
+    init_file = BDOS_PKG / "__init__.py"
     if init_file.exists():
         for line in init_file.read_text(encoding="utf-8").splitlines():
             if line.startswith("__version__"):
@@ -136,7 +136,7 @@ def regenerate_claude_md() -> str:
         "     Nie edytuj ręcznie — Twoje zmiany zostaną nadpisane.\n"
         "     Edytuj: my/CLAUDE.md (dodatkowe instrukcje)\n"
         "            my/knowledge/*.md (wiedza)\n"
-        "     Potem: gads update --regenerate\n"
+        "     Potem: bdos update --regenerate\n"
         "-->\n\n"
     )
 
@@ -148,7 +148,7 @@ def regenerate_claude_md() -> str:
     else:
         result = result.replace(
             "<!-- KNOWLEDGE_USER -->",
-            "_Brak plików wiedzy. Dodaj pliki .md do katalogu my/knowledge/ i uruchom: gads update --regenerate_",
+            "_Brak plików wiedzy. Dodaj pliki .md do katalogu my/knowledge/ i uruchom: bdos update --regenerate_",
         )
 
     # Wstaw CLAUDE.md użytkownika
@@ -157,7 +157,7 @@ def regenerate_claude_md() -> str:
     else:
         result = result.replace(
             "<!-- CLAUDE_USER -->",
-            "_Brak dodatkowych instrukcji. Edytuj my/CLAUDE.md i uruchom: gads update --regenerate_",
+            "_Brak dodatkowych instrukcji. Edytuj my/CLAUDE.md i uruchom: bdos update --regenerate_",
         )
 
     CLAUDE_MD.write_text(result, encoding="utf-8")
@@ -217,21 +217,21 @@ def list_all_skills_and_commands() -> dict:
     """
     result: dict = {"base_skills": [], "user_skills": [], "user_commands": []}
 
-    # Bazowe skille (.claude/skills/gads-*)
+    # Bazowe skille (.claude/skills/bdos-*)
     if SKILLS_DIR.exists():
         for d in sorted(SKILLS_DIR.iterdir()):
             if d.is_dir() and d.name.startswith(BASE_PREFIX):
                 desc = _extract_skill_description(d / "SKILL.md")
                 result["base_skills"].append((d.name, desc))
 
-    # User skille (.claude/skills/ bez gads-*)
+    # User skille (.claude/skills/ bez bdos-*)
     if SKILLS_DIR.exists():
         for d in sorted(SKILLS_DIR.iterdir()):
             if d.is_dir() and not d.name.startswith(BASE_PREFIX):
                 desc = _extract_skill_description(d / "SKILL.md")
                 result["user_skills"].append((d.name, desc))
 
-    # User komendy (.claude/commands/ bez gads-*)
+    # User komendy (.claude/commands/ bez bdos-*)
     if COMMANDS_DIR.exists():
         for f in sorted(COMMANDS_DIR.glob("*.md")):
             if not f.name.startswith(BASE_PREFIX):
@@ -288,9 +288,9 @@ def sync_commands() -> dict:
 def sync_skills_and_commands() -> dict:
     """Synchronizuj skille (auto-wywoływane) i komendy (ręczne).
 
-    Skille: gads/data/claude/skills/ → .claude/skills/ (bazowe)
+    Skille: bdos/data/claude/skills/ → .claude/skills/ (bazowe)
             my/skills/ → .claude/skills/ (user)
-    Komendy: gads/data/claude/commands/ → .claude/commands/ (bazowe, legacy)
+    Komendy: bdos/data/claude/commands/ → .claude/commands/ (bazowe, legacy)
              my/commands/ → .claude/commands/ (user)
 
     Returns:
@@ -305,7 +305,7 @@ def sync_skills_and_commands() -> dict:
 
     # --- Skille ---
 
-    # 1. Usuń stare bazowe skille (gads-*)
+    # 1. Usuń stare bazowe skille (bdos-*)
     for d in SKILLS_DIR.iterdir():
         if d.is_dir() and d.name.startswith(BASE_PREFIX):
             shutil.rmtree(d)
@@ -320,7 +320,7 @@ def sync_skills_and_commands() -> dict:
                 shutil.copytree(d, dest)
                 report["base_skills"].append(d.name)
 
-    # 3. Kopiuj skille użytkownika (pomijaj gads-*)
+    # 3. Kopiuj skille użytkownika (pomijaj bdos-*)
     user_skills = MY_DIR / "skills"
     if user_skills.exists():
         for d in user_skills.iterdir():
@@ -339,7 +339,7 @@ def sync_skills_and_commands() -> dict:
 
     # --- Komendy (legacy, nadal obsługiwane) ---
 
-    # 4. Wyczyść .claude/commands/ (bazowe gads-* + stare user)
+    # 4. Wyczyść .claude/commands/ (bazowe bdos-* + stare user)
     for f in COMMANDS_DIR.glob("*.md"):
         f.unlink()
 
@@ -350,7 +350,7 @@ def sync_skills_and_commands() -> dict:
             shutil.copy2(f, dest)
             report["base_commands"].append(f.name)
 
-    # 6. Kopiuj komendy użytkownika (pomijaj gads-*)
+    # 6. Kopiuj komendy użytkownika (pomijaj bdos-*)
     user_commands = MY_DIR / "commands"
     if user_commands.exists():
         for f in user_commands.glob("*.md"):
@@ -391,7 +391,7 @@ def create_my_skeleton() -> bool:
         "- `moje-zasady-reklam.md` — Twoje zasady tworzenia reklam\n"
         "- `sezonowosc.md` — sezonowe wzorce w Twoich kampaniach\n"
         "- `slownik-branzy.md` — terminy specyficzne dla Twojej branży\n\n"
-        "Po dodaniu pliku uruchom: `gads update --regenerate`\n"
+        "Po dodaniu pliku uruchom: `bdos update --regenerate`\n"
         "— wiedza zostanie dołączona do CLAUDE.md i Claude będzie z niej korzystać.\n",
         encoding="utf-8",
     )
@@ -407,8 +407,8 @@ def create_my_skeleton() -> bool:
         "- `client-brief.md` — briefing dla nowego klienta\n"
         "- `audit-checklist.md` — lista kontrolna audytu\n\n"
         "Komendy będą dostępne w Claude Code jako `/nazwa-pliku`.\n\n"
-        "**Uwaga**: Nie używaj prefixu `gads-` — jest zarezerwowany dla bazowych komend systemu.\n\n"
-        "Po dodaniu komendy uruchom: `gads update --regenerate`\n",
+        "**Uwaga**: Nie używaj prefixu `bdos-` — jest zarezerwowany dla bazowych komend systemu.\n\n"
+        "Po dodaniu komendy uruchom: `bdos update --regenerate`\n",
         encoding="utf-8",
     )
 
@@ -427,11 +427,11 @@ def create_my_skeleton() -> bool:
         "---\n\n"
         "Tu instrukcje dla Claude co ma robić...\n"
         "```\n\n"
-        "3. Uruchom: `gads update --regenerate`\n\n"
+        "3. Uruchom: `bdos update --regenerate`\n\n"
         "## Ważne\n\n"
         "- `description` pisz po angielsku — Claude Code tego wymaga do auto-wykrywania\n"
         "- Treść skilla (pod nagłówkiem YAML) może być po polsku\n"
-        "- **Nie używaj prefixu `gads-`** — zarezerwowany dla bazowych skilli systemu\n",
+        "- **Nie używaj prefixu `bdos-`** — zarezerwowany dla bazowych skilli systemu\n",
         encoding="utf-8",
     )
 
@@ -454,7 +454,7 @@ def create_my_skeleton() -> bool:
         "# Moje instrukcje dla Claude\n\n"
         "<!-- Wpisz tu dodatkowe instrukcje, które Claude ma uwzględniać.\n"
         "     Ten plik NIGDY nie jest nadpisywany przez aktualizacje.\n"
-        "     Po edycji uruchom: gads update --regenerate -->\n\n"
+        "     Po edycji uruchom: bdos update --regenerate -->\n\n"
         "## Moje preferencje\n\n"
         "<!-- Przykłady:\n"
         "- Zawsze pokazuj dane w PLN\n"
@@ -475,8 +475,8 @@ def backup() -> str:
         shutil.rmtree(BACKUP_DIR)
     BACKUP_DIR.mkdir()
 
-    # gads/
-    shutil.copytree(GADS_PKG, BACKUP_DIR / "gads")
+    # bdos/
+    shutil.copytree(BDOS_PKG, BACKUP_DIR / "bdos")
     # pyproject.toml
     pyproject = PROJECT_ROOT / "pyproject.toml"
     if pyproject.exists():
@@ -493,12 +493,12 @@ def rollback() -> bool:
     if not BACKUP_DIR.exists():
         return False
 
-    # gads/
-    backup_gads = BACKUP_DIR / "gads"
-    if backup_gads.exists():
-        if GADS_PKG.exists():
-            shutil.rmtree(GADS_PKG)
-        shutil.copytree(backup_gads, GADS_PKG)
+    # bdos/
+    backup_bdos = BACKUP_DIR / "bdos"
+    if backup_bdos.exists():
+        if BDOS_PKG.exists():
+            shutil.rmtree(BDOS_PKG)
+        shutil.copytree(backup_bdos, BDOS_PKG)
 
     # pyproject.toml
     backup_pyproject = BACKUP_DIR / "pyproject.toml"
@@ -516,7 +516,7 @@ def rollback() -> bool:
 # --- Migracja (jednorazowa) ---
 
 def migrate() -> dict:
-    """Jednorazowa migracja: bydzic-* → my/commands/, tworzenie my/, regeneracja.
+    """Jednorazowa migracja: bydzic-* → bdos-*, tworzenie my/, regeneracja.
 
     Returns:
         dict z kluczami: my_created, commands_migrated, claude_backed_up, already_migrated
@@ -535,7 +535,7 @@ def migrate() -> dict:
     # 1. Utwórz my/ (jeśli brak)
     report["my_created"] = create_my_skeleton()
 
-    # 2. Usuń stare komendy (bydzic-* i gads-*) — zastąpione przez skille
+    # 2. Usuń stare komendy (bydzic-* i bdos-*) — zastąpione przez skille
     if COMMANDS_DIR.exists():
         for f in COMMANDS_DIR.glob("bydzic-*.md"):
             f.unlink()
@@ -580,10 +580,10 @@ def check_local_changes() -> list[str]:
         if result.returncode != 0:
             return []
         changed = result.stdout.strip().splitlines()
-        # Filtruj: tylko pliki core (gads/, pyproject.toml, tests/)
+        # Filtruj: tylko pliki core (bdos/, pyproject.toml, tests/)
         core_files = [
             f for f in changed
-            if f.startswith("gads/") or f.startswith("tests/") or f == "pyproject.toml"
+            if f.startswith("bdos/") or f.startswith("tests/") or f == "pyproject.toml"
         ]
         return core_files
     except FileNotFoundError:
@@ -643,7 +643,7 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     stashed = False
     if report["local_changes"]:
         r = subprocess.run(
-            ["git", "stash", "push", "-m", "gads-update-auto-stash"],
+            ["git", "stash", "push", "-m", "bdos-update-auto-stash"],
             capture_output=True, text=True, cwd=PROJECT_ROOT,
         )
         stashed = r.returncode == 0 and "No local changes" not in r.stdout
@@ -774,7 +774,7 @@ def main():
     action = sys.argv[1].lower()
 
     print()
-    print("  GADS — Aktualizacja")
+    print("  BDOS — Aktualizacja")
     print("  " + "=" * 36)
     print()
 

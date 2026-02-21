@@ -3,8 +3,8 @@
 import pytest
 from unittest.mock import MagicMock
 
-from gads.core.registry import Account, SafetyLimits
-from gads.engine.operator import Operator
+from bdos.core.registry import Account, SafetyLimits
+from bdos.engine.operator import Operator
 
 
 @pytest.fixture

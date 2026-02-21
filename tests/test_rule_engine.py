@@ -3,8 +3,8 @@
 import pytest
 from unittest.mock import MagicMock, patch
 
-from gads.core.formatter import Finding
-from gads.engine.rule_engine import RuleEngine
+from bdos.core.formatter import Finding
+from bdos.engine.rule_engine import RuleEngine
 
 
 @pytest.fixture

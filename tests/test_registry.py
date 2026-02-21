@@ -33,8 +33,8 @@ def test_missing_account(registry_with_account):
 
 
 def test_save_account(tmp_dir):
-    from gads.core.registry import Registry
-    reg = Registry(gads_dir=tmp_dir)
+    from bdos.core.registry import Registry
+    reg = Registry(bdos_dir=tmp_dir)
     reg.save_account("nowy", {
         "name": "Nowe Konto",
         "id": "1111111111",

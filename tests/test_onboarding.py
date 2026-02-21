@@ -2,8 +2,8 @@
 
 import pytest
 
-from gads.core.registry import Account, AccountProfile
-from gads.core.onboarding import (
+from bdos.core.registry import Account, AccountProfile
+from bdos.core.onboarding import (
     AccountMetrics,
     CampaignTypeSummary,
     OpeningReport,

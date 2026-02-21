@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from gads.core.store import Store
-from gads.core.registry import Registry, Account
+from bdos.core.store import Store
+from bdos.core.registry import Registry, Account
 
 
 @pytest.fixture
 def tmp_dir(tmp_path):
-    """Tymczasowy katalog ~/.gads/."""
+    """Tymczasowy katalog ~/.bdos/."""
     return tmp_path
 
 
@@ -103,4 +103,4 @@ def registry_with_account(tmp_dir, sample_account):
     with open(tmp_dir / "accounts.yaml", "w") as f:
         yaml.dump(data, f)
 
-    return Registry(gads_dir=tmp_dir)
+    return Registry(bdos_dir=tmp_dir)

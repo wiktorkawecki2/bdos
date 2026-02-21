@@ -1,6 +1,6 @@
 """Testy GaqlValidator — walidacja GAQL przed wysłaniem do API."""
 
-from gads.engine.gaql_validator import GaqlValidator, GaqlIssue
+from bdos.engine.gaql_validator import GaqlValidator, GaqlIssue
 
 
 def _validator():

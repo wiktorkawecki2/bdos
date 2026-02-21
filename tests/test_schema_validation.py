@@ -1,13 +1,13 @@
 """Test walidacji SCHEMA względem referencji pól Google Ads API.
 
 Jeśli test failuje — pole w SCHEMA nie istnieje w API.
-Uruchom: python -m gads.tools.generate_field_reference żeby odświeżyć referencję.
+Uruchom: python -m bdos.tools.generate_field_reference żeby odświeżyć referencję.
 """
 
 import pytest
 from pathlib import Path
 
-from gads.tools.schema_validator import validate_schema, REFERENCE_PATH
+from bdos.tools.schema_validator import validate_schema, REFERENCE_PATH
 
 
 @pytest.fixture(autouse=True)

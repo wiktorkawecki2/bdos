@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "gads"
+name = "bdos"
 version = "0.1.0"
 description = "System do zarządzania kampaniami Google Ads — zapytania, diagnostyka, bezpieczne zmiany"
 readme = "README.md"
@@ -32,8 +32,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/liveads-pl/BIDZ-OS"
-Repository = "https://github.com/liveads-pl/BIDZ-OS"
+Homepage = "https://github.com/liveads-pl/BDOS-OS"
+Repository = "https://github.com/liveads-pl/BDOS-OS"
 
 [project.optional-dependencies]
 notify = ["requests>=2.31.0"]
@@ -42,10 +42,10 @@ dev = [
     "pytest-cov>=5.0.0",
     "ruff>=0.5.0",
 ]
-all = ["gads[notify,dev]"]
+all = ["bdos[notify,dev]"]
 
 [project.scripts]
-gads = "gads.cli:app"
+bdos = "bdos.cli:app"
 
 [tool.ruff]
 line-length = 100

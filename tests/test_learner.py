@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from gads.engine.learner import Learner, AVAILABLE_ANALYSES
+from bdos.engine.learner import Learner, AVAILABLE_ANALYSES
 
 
 def test_record_and_get_history(store):
