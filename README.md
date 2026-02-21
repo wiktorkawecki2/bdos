@@ -82,7 +82,7 @@ Otwórz **Terminal** (Applications → Utilities → Terminal) i wpisz:
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-Instalacja może potrwać kilka minut. Terminal poprosi o hasło do Maca — wpisz je i naciśnij Enter (hasło nie będzie widoczne podczas wpisywania, to normalne).
+Instalacja może potrwać kilka minut. Terminal poprosi o hasło do Maca — wpisz je i naciśnij Enter (hasło nie będzie widoczne podczas wpisywania, to normalne). W trakcie instalacji mogą być pobierane Xcode Command Line Tools (~1-2 GB) — to może trwać 10-15 minut.
 
 > Jeśli masz już Homebrew — pomiń ten krok. Sprawdź: `brew --version`
 
@@ -92,7 +92,7 @@ Instalacja może potrwać kilka minut. Terminal poprosi o hasło do Maca — wpi
 git --version
 ```
 
-Jeśli pojawi się okno instalacji Xcode Command Line Tools — kliknij **Install** i poczekaj. Pobiera ~1-2 GB, może trwać 10-15 minut. Jeśli masz już Git — pomiń.
+Jeśli pojawi się okno instalacji Xcode tools — kliknij **Install** i poczekaj. Jeśli masz już Git — pomiń.
 
 ### 3. Pobierz BIDZ OS
 
