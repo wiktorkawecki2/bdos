@@ -1,0 +1,8 @@
+# Normalizuj końce linii — zapobiega konfliktom Windows/Mac
+* text=auto
+
+# Skrypty shell — zawsze LF (Mac/Linux wymaga)
+*.sh text eol=lf
+
+# Batch — zawsze CRLF (Windows wymaga)
+*.bat text eol=crlf
