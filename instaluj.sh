@@ -168,6 +168,16 @@ echo ""
 # --- Katalog konfiguracji ---
 mkdir -p ~/.gads
 
+# Kopiuj szablon credentials jeśli jeszcze nie istnieje
+if [ ! -f ~/.gads/credentials.yaml ]; then
+    cp examples/credentials.yaml ~/.gads/credentials.yaml
+    chmod 600 ~/.gads/credentials.yaml
+    echo "  [OK] Plik credentials.yaml utworzony w ~/.gads/"
+    echo "       Otwórz go w edytorze i uzupełnij swoimi danymi."
+    echo "       Potem uruchom w terminalu: gads auth"
+    echo ""
+fi
+
 # --- Przestrzeń użytkownika (my/) ---
 echo "  Przygotowuję Twoją przestrzeń..."
 $PYTHON update.py regenerate > /dev/null 2>&1

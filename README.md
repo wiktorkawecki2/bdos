@@ -47,6 +47,8 @@ Instalator automatycznie:
 
 ### 4. Wpisz credentials
 
+Instalator utworzył plik `~/.gads/credentials.yaml` z szablonem do uzupełnienia.
+
 Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
 
 1. **Developer Token** — Google Ads → Narzędzia → Centrum API
@@ -54,12 +56,10 @@ Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
 
 > Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
-Gdy masz dane:
+Otwórz plik w edytorze tekstu (Notatnik / VS Code), uzupełnij dane i zapisz:
 
-1. Skopiuj `examples/credentials.yaml` do `~/.gads/credentials.yaml`
-2. Otwórz w edytorze tekstu (Notatnik / TextEdit / VS Code)
-3. Uzupełnij: Client ID, Client Secret, Developer Token
-4. Zapisz plik
+- Windows: `%USERPROFILE%\.gads\credentials.yaml`
+- Mac: `~/.gads/credentials.yaml`
 
 ### 5. Wygeneruj refresh token
 
@@ -131,6 +131,8 @@ Instalator automatycznie:
 
 ### 5. Wpisz credentials
 
+Instalator utworzył plik `~/.gads/credentials.yaml` z szablonem do uzupełnienia.
+
 Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
 
 1. **Developer Token** — Google Ads → Narzędzia → Centrum API
@@ -138,12 +140,11 @@ Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
 
 > Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
-Gdy masz dane:
+Otwórz plik w edytorze tekstu (TextEdit / VS Code), uzupełnij dane i zapisz:
 
-1. Skopiuj `examples/credentials.yaml` do `~/.gads/credentials.yaml`
-2. Otwórz w edytorze tekstu (TextEdit / VS Code)
-3. Uzupełnij: Client ID, Client Secret, Developer Token
-4. Zapisz plik
+```
+open ~/.gads/credentials.yaml
+```
 
 ### 6. Wygeneruj refresh token
 

@@ -127,6 +127,15 @@ exit /b 1
 :dirs
 if not exist "%USERPROFILE%\.gads" mkdir "%USERPROFILE%\.gads"
 
+:: Kopiuj szablon credentials jesli jeszcze nie istnieje
+if not exist "%USERPROFILE%\.gads\credentials.yaml" (
+    copy examples\credentials.yaml "%USERPROFILE%\.gads\credentials.yaml" >nul
+    echo  [OK] Plik credentials.yaml utworzony w %USERPROFILE%\.gads\
+    echo       Otworz go w edytorze i uzupelnij swoimi danymi.
+    echo       Potem uruchom w terminalu: gads auth
+    echo.
+)
+
 :: --- Przestrzen uzytkownika (my/) ---
 echo  Przygotowuje Twoja przestrzen...
 python update.py regenerate >nul 2>&1
