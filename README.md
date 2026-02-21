@@ -1,111 +1,204 @@
 # GADS — Zarządzaj Google Ads z Claude Code
 
-## Instalacja (raz, 10 minut)
+System do zarządzania kampaniami Google Ads przez konwersację z AI. Piszesz po polsku, system analizuje konta, diagnozuje problemy i optymalizuje kampanie.
 
-### Krok 1: Zainstaluj Git (jeśli nie masz)
+---
 
-**Windows** — otwórz terminal (cmd lub PowerShell) i wpisz:
+## Wymagania
+
+- Konto Google Ads z dostępem do API (developer token)
+- Claude Code (instalowany automatycznie przez instalator)
+
+---
+
+## Instalacja — Windows
+
+### 1. Zainstaluj Git
+
+Otwórz **cmd** (wyszukaj "cmd" w menu Start) i wpisz:
+
 ```
 winget install Git.Git
 ```
-Po instalacji zamknij terminal i otwórz nowy.
 
-**Mac** — Git instaluje się automatycznie przy pierwszym użyciu. Jeśli nie, wpisz: `xcode-select --install`
+**Po instalacji zamknij terminal i otwórz nowy** — to ważne, żeby Git był dostępny.
 
-### Krok 2: Pobierz BIDZ OS
+> Jeśli `winget` nie działa: wejdź na https://git-scm.com/download/win, pobierz i zainstaluj (domyślne opcje OK).
+
+### 2. Pobierz BIDZ OS
+
+W nowym terminalu:
 
 ```
 git clone https://github.com/liveads-pl/BIDZ-OS.git
 cd BIDZ-OS
 ```
 
-### Krok 3: Przygotuj dane Google Ads API
+### 3. Uruchom instalator
 
-Potrzebujesz 3 rzeczy z Google Cloud Console:
+Kliknij dwukrotnie plik `INSTALUJ.bat` w katalogu BIDZ-OS.
 
-1. Wejdź na https://console.cloud.google.com
-2. Stwórz nowy projekt (przycisk "New Project", nazwa dowolna)
-3. Włącz **Google Ads API** (i opcjonalnie **Google Sheets API**):
-   - Menu → APIs & Services → Enable APIs
-   - Szukaj "Google Ads API" → Enable
-4. Stwórz credentials:
-   - APIs & Services → Credentials → Create Credentials → OAuth 2.0 Client ID
-   - Typ: **Desktop app**
-   - Zapisz **Client ID** i **Client Secret**
-5. Developer token:
-   - Zaloguj się na https://ads.google.com
-   - Tools → API Center → Pobierz developer token
+Instalator automatycznie:
+- Sprawdzi/zainstaluje Python 3.12+
+- Zainstaluje GADS i zależności (2-3 minuty)
+- Przygotuje przestrzeń użytkownika (`my/`)
+- Sprawdzi/zainstaluje Claude Code
+- Uruchomi Claude Code
 
-### Krok 3: Uruchom instalator
+### 4. Konfiguracja Google Ads API
 
-**Windows:** kliknij dwukrotnie `INSTALUJ.bat`
+Po uruchomieniu Claude Code napisz:
 
-**Mac/Linux:**
-```bash
-cd gads-project
+```
+Pomóż mi skonfigurować dane do Google Ads API
+```
+
+Claude przeprowadzi Cię krok po kroku przez:
+- Stworzenie projektu w Google Cloud Console
+- Włączenie Google Ads API
+- Wygenerowanie OAuth credentials (Client ID + Client Secret)
+- Podanie Developer Token
+- Autoryzację (otworzy przeglądarkę → zaloguj się → Zezwól)
+
+### 5. Dodaj konto Google Ads
+
+W Claude Code napisz:
+
+```
+Dodaj konto
+```
+
+Podaj ID konta (10 cyfr, bez myślników) lub ID konta MCC — system pobierze resztę danych automatycznie.
+
+---
+
+## Instalacja — Mac
+
+### 1. Zainstaluj Homebrew (jeśli nie masz)
+
+Otwórz **Terminal** (Applications → Utilities → Terminal) i wpisz:
+
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+> Jeśli masz już Homebrew — pomiń ten krok. Sprawdź: `brew --version`
+
+### 2. Zainstaluj Git (jeśli nie masz)
+
+```
+git --version
+```
+
+Jeśli pojawi się okno instalacji Xcode tools — kliknij **Install** i poczekaj. Jeśli masz Git — pomiń.
+
+### 3. Pobierz BIDZ OS
+
+```
+git clone https://github.com/liveads-pl/BIDZ-OS.git
+cd BIDZ-OS
+```
+
+### 4. Uruchom instalator
+
+```
 chmod +x instaluj.sh
 ./instaluj.sh
 ```
 
-### Krok 4: Autoryzacja
+Instalator automatycznie:
+- Sprawdzi/zainstaluje Python 3.12+ (przez Homebrew)
+- Zainstaluje GADS i zależności (2-3 minuty)
+- Przygotuje przestrzeń użytkownika (`my/`)
 
-W terminalu:
-```bash
-gads auth
+### 5. Zainstaluj Claude Code
+
+```
+npm install -g @anthropic-ai/claude-code
 ```
 
-Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token wróci automatycznie.
+> Jeśli nie masz npm: `brew install node`
 
-Komenda poprosi o Client ID, Client Secret i Developer Token z kroku 2. Refresh token wygeneruje się sam.
+### 6. Uruchom Claude Code
 
-### Krok 5: Uruchom Claude Code
+```
+cd BIDZ-OS
+claude
+```
 
-Otwórz terminal w katalogu projektu i uruchom `claude`.
+### 7. Konfiguracja Google Ads API
+
+Po uruchomieniu Claude Code napisz:
+
+```
+Pomóż mi skonfigurować dane do Google Ads API
+```
+
+Claude przeprowadzi Cię krok po kroku (identycznie jak na Windows — patrz krok 4 wyżej).
+
+### 8. Dodaj konto Google Ads
+
+W Claude Code napisz:
+
+```
+Dodaj konto
+```
+
+---
 
 ## Użycie
 
-W terminalu z Claude Code piszesz po polsku:
+W Claude Code piszesz po polsku, np.:
 
 ```
 "Pokaż moje konta"
-"Dodaj konto, ID: 1234567890, nazwa: alfa"
-"Zdiagnozuj konto alfa"
-"Jakie frazy marnują budżet na koncie alfa?"
+"Zdiagnozuj konto"
+"Jakie frazy marnują budżet?"
 "Porównaj wyniki tego tygodnia z poprzednim"
 "Podnieś budżet kampanii Brand o 20%"
 "Wyklucz frazy: darmowe, torrent"
 ```
 
-## Dodawanie kont
-
-W Claude Code: "Dodaj nowe konto, ID: 2222222222, nazwa: beta"
-
-System pobierze dane konta i zaproponuje reguły diagnostyczne.
-
 ## Reguły diagnostyczne
 
 Każde konto ma własne reguły (inne progi dla ecommerce, inne dla lead-gen).
-W Claude Code: "Pokaż reguły konta alfa" albo "Zmień próg CPA na koncie alfa na 200 PLN"
+
+```
+"Pokaż reguły konta"
+"Zmień próg CPA na 200 PLN"
+```
 
 ## Google Sheets (opcjonalne)
 
-Możesz eksportować dane kampanii do arkuszy Google Sheets. To **opcjonalna** funkcja — jeśli jej nie potrzebujesz, nic nie musisz zmieniać.
-
-### Jak włączyć
-
-1. Wejdź na https://console.cloud.google.com (ten sam projekt co Google Ads)
-2. Menu → APIs & Services → Enable APIs → szukaj "Google Sheets API" → **Enable**
-3. W terminalu:
-   ```bash
-   gads auth --add sheets
-   ```
-   Otworzy się przeglądarka — zaloguj się i kliknij Zezwól. Nowy token z dostępem do Sheets zapisze się automatycznie.
-
-### Użycie
+Eksport danych do arkuszy Google. Wymaga włączenia Google Sheets API w Google Cloud Console.
 
 W Claude Code:
+
 ```
-"Pobierz dane z arkusza 1BxiMVs0XRA5n...FkwEQ z zakresu Arkusz1!A:Z"
-"Wrzuć wyniki kampanii do arkusza 1BxiMVs0XRA5n...FkwEQ"
-"Dopisz raporty tygodniowe do arkusza"
+"Włącz integrację z Google Sheets"
 ```
+
+Claude pomoże z konfiguracją.
+
+## Aktualizacja
+
+W terminalu, w katalogu BIDZ-OS:
+
+```
+gads update
+```
+
+Aktualizuje core systemu. Twoje pliki w `my/` nigdy nie są nadpisywane.
+
+## Twoja przestrzeń (`my/`)
+
+Pliki, które nigdy nie są nadpisywane przez aktualizacje:
+
+| Katalog | Co tam wrzucać |
+|---------|---------------|
+| `my/knowledge/` | Twoja wiedza (.md) — zasady, preferencje |
+| `my/skills/` | Twoje skille (auto-wywoływane przez Claude) |
+| `my/commands/` | Twoje komendy (ręczne) |
+| `my/CLAUDE.md` | Dodatkowe instrukcje dla Claude |
+
+Po dodaniu plików uruchom `gads update --regenerate` żeby Claude je widział.
