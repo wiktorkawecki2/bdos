@@ -20,6 +20,8 @@ account = registry.get(alias)  # alias podany przez użytkownika lub kontekst
 report = fetch_opening_report(account.id, creds, account.mcc_id)
 ```
 
+**Nad każdą tabelką** napisz: *"Dane używają konwersji i wartości konwersji wg czasu konwersji (by conversion time)."*
+
 Pokaż raport w tabelkach:
 - **Struktura konta** — tabela per typ kampanii (aktywne, wstrzymane, wydatki, konwersje, wartość)
 - **Top 5 kampanii** po wydatkach (nazwa, typ, koszt, konwersje, CPA, ROAS%)

@@ -245,6 +245,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **Pobieraj TYLKO dane z wydatkami > 0** w danym okresie
 - **Sortuj od największych wydatków** — najważniejsze na górze
 - **ZAWSZE prezentuj w tabelkach** z wartością konwersji (conv_value)
+- **Nad każdą tabelką z danymi** napisz: *"Dane używają konwersji i wartości konwersji wg czasu konwersji (by conversion time)."*
 - **ROAS** — format procentowy (551% nie 5.51x)
 - **NIE pokazuj aliasów** użytkownikom — pokazuj nazwę konta
 

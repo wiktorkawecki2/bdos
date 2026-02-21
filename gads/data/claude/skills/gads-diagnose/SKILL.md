@@ -35,6 +35,7 @@ Potem wykonaj kroki:
    ```
 
 5. **Pokaż wyniki**
+   - **Nad każdą tabelką** napisz: *"Dane używają konwersji i wartości konwersji wg czasu konwersji (by conversion time)."*
    - Posortowane: HIGH → MEDIUM → LOW
    - Każdy finding z severity, opisem i danymi
    - Rekomendacje co zrobić
