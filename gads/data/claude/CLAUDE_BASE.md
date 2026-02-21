@@ -231,7 +231,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **GAQL nie obsługuje OR** — trzeba osobne zapytania
 - **GAQL nie obsługuje !=** — użyj NOT IN lub osobnych filtrów
 - **Pole w WHERE musi być też w SELECT** — inaczej GaqlValidator rzuci błąd
-- **ZAWSZE** konwersje by conversion time: `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date` (wymaga `segments.date`)
+- **ZAWSZE** konwersje by conversion time: `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date` (wymaga `segments.date`). `engine.execute()` z `days=N` robi to automatycznie — ale przy surowym GAQL (`client.query()`) musisz dodać `segments.date` ręcznie
 
 ### Ad-hoc skrypty
 - **ZAWSZE** `from gads import connect; ctx = connect("alias")` — NIGDY ręczne importy Registry/AdsClient/Store
@@ -239,6 +239,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **ZAWSZE** uruchamiaj z `PYTHONIOENCODING=utf-8`
 - Python: `!=` nie `\!=`
 - **NIE wymyślaj testowych ID** — pytaj użytkownika o prawdziwe
+- **Aliasy kont — NIE zgaduj separatora!** Mogą być myślniki (`firma-pl`) LUB kropki (`firma.sk`). Gdy użytkownik poda "firma sk" — sprawdź `Registry().aliases()` zanim użyjesz aliasu
 
 ### Dane i metryki
 - **ZAWSZE filtruj po status = ENABLED** — wyłączone/wstrzymane nie mają sensu
@@ -246,8 +247,9 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **Sortuj od największych wydatków** — najważniejsze na górze
 - **ZAWSZE prezentuj w tabelkach** z wartością konwersji (conv_value)
 - **Nad każdą tabelką z danymi** napisz: *"Dane używają konwersji i wartości konwersji wg czasu konwersji (by conversion time)."*
-- **ROAS** — format procentowy (551% nie 5.51x)
+- **ROAS** — format procentowy (551% nie 5.51x). Pisz "Conv.Rate" nie "CR"
 - **NIE pokazuj aliasów** użytkownikom — pokazuj nazwę konta
+- **Historia zmian** — `engine.changes_by_label(label)` pobiera zmiany z Google Ads po etykiecie
 
 ## CLI
 
