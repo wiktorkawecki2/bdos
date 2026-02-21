@@ -213,7 +213,7 @@ Po dodaniu plików uruchom `gads update --regenerate` żeby Claude je widział.
 
 Plik `~/.gads/credentials.yaml` zawiera **poufne dane dostępowe** do Twoich kont Google Ads.
 
-System działa **w 100% lokalnie** — nie wysyła żadnych danych na zewnętrzne serwery. Credentials są zapisane tylko na Twoim komputerze i nigdy nie opuszczają Twojej maszyny.
+Credentials (Client ID, Secret, Refresh Token) są zapisane **tylko na Twoim komputerze** i nigdy nie są wysyłane nigdzie.
 
 **Twoja odpowiedzialność:**
 - Nie udostępniaj pliku `credentials.yaml` nikomu
@@ -222,3 +222,5 @@ System działa **w 100% lokalnie** — nie wysyła żadnych danych na zewnętrzn
 - Dbaj o bezpieczeństwo komputera, na którym pracujesz — to Ty odpowiadasz za dane na swoim urządzeniu
 
 Plik jest automatycznie chroniony uprawnieniami systemowymi (tylko Twój użytkownik może go czytać) i wykluczony z Git (.gitignore).
+
+Instalując i używając BIDZ OS, akceptujesz pełną odpowiedzialność za bezpieczeństwo pliku `credentials.yaml` oraz danych na swoim komputerze.
