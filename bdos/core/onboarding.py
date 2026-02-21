@@ -249,6 +249,67 @@ def fetch_opening_report(
     )
 
 
+def enrich_accounts_with_metrics(
+    accounts: list[dict],
+    credentials: Credentials,
+    mcc_id: str,
+) -> list[dict]:
+    """Wzbogaca listę kont z MCC o 30-dniowe metryki i sortuje po koszcie.
+
+    Dla każdego konta robi lekkie zapytanie FROM customer (max 30 wierszy).
+    Konta bez wydatków trafiają na koniec listy.
+
+    Zwraca nową listę dictów z dodanymi kluczami:
+      cost_30d, clicks_30d, conversions_30d, conv_value_30d
+    """
+    ga_client = _build_client(credentials, mcc_id)
+    service = ga_client.get_service("GoogleAdsService")
+
+    gaql = """SELECT
+        metrics.cost_micros,
+        metrics.clicks,
+        metrics.conversions,
+        metrics.conversions_value
+    FROM customer
+    WHERE segments.date DURING LAST_30_DAYS"""
+
+    enriched = []
+    for acc in accounts:
+        account_id = acc["id"]
+        try:
+            total_cost = 0
+            total_clicks = 0
+            total_conversions = 0.0
+            total_conv_value = 0.0
+
+            for row in service.search(customer_id=account_id, query=gaql):
+                m = row.metrics
+                total_cost += (m.cost_micros or 0) / 1_000_000
+                total_clicks += m.clicks or 0
+                total_conversions += m.conversions or 0
+                total_conv_value += m.conversions_value or 0
+
+            enriched.append({
+                **acc,
+                "cost_30d": round(total_cost, 2),
+                "clicks_30d": total_clicks,
+                "conversions_30d": round(total_conversions, 1),
+                "conv_value_30d": round(total_conv_value, 2),
+            })
+        except Exception:
+            # Konto niedostępne — dodaj z zerami
+            enriched.append({
+                **acc,
+                "cost_30d": 0,
+                "clicks_30d": 0,
+                "conversions_30d": 0,
+                "conv_value_30d": 0,
+            })
+
+    enriched.sort(key=lambda a: a["cost_30d"], reverse=True)
+    return enriched
+
+
 def list_mcc_accounts(mcc_id: str, credentials: Credentials) -> MccInfo:
     """Pobiera listę kont klientów i etykiet z MCC."""
     ga_client = _build_client(credentials, mcc_id)

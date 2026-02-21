@@ -19,21 +19,30 @@ Zapytaj na początku: **MCC (menedżer z wieloma kontami) czy pojedyncze konto?*
 Zapytaj tylko o **ID konta MCC** (10 cyfr, bez myślników).
 
 ```python
-from bdos.core.onboarding import list_mcc_accounts, make_alias, build_account_data_light
+from bdos.core.onboarding import list_mcc_accounts, enrich_accounts_with_metrics, make_alias, build_account_data_light
 from bdos.core.registry import Registry
 
 registry = Registry()
 mcc_info = list_mcc_accounts(mcc_id, registry.credentials)
-# mcc_info to MccInfo dataclass — lista kont jest w mcc_info.accounts
-# mcc_info.accounts = [{"id": "123", "name": "Konto X", "currency": "PLN", "label": "..."}, ...]
+# Wzbogać o metryki 30d i posortuj po koszcie
+enriched = enrich_accounts_with_metrics(mcc_info.accounts, registry.credentials, mcc_id)
 ```
 
-Pokaż listę kont (`mcc_info.accounts`) z etykietami. Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
+Pokaż **jedną tabelę** posortowaną od największego kosztu:
+
+| Nazwa | Koszt (30d) | Kliknięcia | Konwersje | Wart. konwersji | Etykiety |
+|-------|-------------|------------|-----------|-----------------|----------|
+
+- **Bez ID, bez waluty** — użytkownik nie potrzebuje ich na tym etapie
+- Koszt formatuj z walutą konta (np. "12 450 PLN")
+- Konta z zerowymi wydatkami grupuj na dole z adnotacją "(brak wydatków w ostatnich 30 dniach)"
+
+Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
 
 Dla wybranych kont — lekkie dodanie:
 
 ```python
-for acc in mcc_info.accounts:  # lub wybrane konta z mcc_info.accounts
+for acc in enriched:  # lub wybrane konta
     alias = make_alias(acc["name"])
     account_data = build_account_data_light(
         acc["id"], acc["name"], acc["currency"], mcc_id=mcc_id,
@@ -41,7 +50,7 @@ for acc in mcc_info.accounts:  # lub wybrane konta z mcc_info.accounts
     registry.save_account(alias, account_data)
 ```
 
-Pokaż podsumowanie (tabela: nazwa, ID, waluta).
+Pokaż podsumowanie dodanych kont (nazwa + koszt 30d).
 
 ---
 
