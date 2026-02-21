@@ -142,6 +142,19 @@ if %errorlevel% neq 0 (
     echo.
     start notepad "%USERPROFILE%\.bdos\credentials.yaml"
     pause >nul
+    echo.
+    echo  Teraz wygeneruje refresh token — otworzy sie przegladarka.
+    echo  Zaloguj sie na konto Google i kliknij "Zezwol".
+    echo.
+    bdos auth
+    if %errorlevel% neq 0 (
+        echo.
+        echo  [!] Cos poszlo nie tak. Sprobuj pozniej recznie: bdos auth
+        echo.
+    ) else (
+        echo  [OK] Refresh token zapisany
+        echo.
+    )
 )
 
 :: --- Przestrzen uzytkownika (my/) ---
