@@ -7,7 +7,7 @@ name = "gads"
 version = "0.1.0"
 description = "System do zarządzania kampaniami Google Ads — zapytania, diagnostyka, bezpieczne zmiany"
 readme = "README.md"
-license = {text = "MIT"}
+license = {text = "Proprietary"}
 requires-python = ">=3.12"
 authors = [
     {name = "Krzysztof Bycina", email = "krzysztofbycina@gmail.com"},
@@ -15,7 +15,7 @@ authors = [
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Other Audience",
-    "License :: OSI Approved :: MIT License",
+    "License :: Other/Proprietary License",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Office/Business",
@@ -32,8 +32,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/KrzysztofBycina/gads-project"
-Repository = "https://github.com/KrzysztofBycina/gads-project"
+Homepage = "https://github.com/liveads-pl/BIDZ-OS"
+Repository = "https://github.com/liveads-pl/BIDZ-OS"
 
 [project.optional-dependencies]
 notify = ["requests>=2.31.0"]
