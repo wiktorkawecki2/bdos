@@ -72,8 +72,30 @@ PY_MINOR=$($PYTHON -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
 if [ "$PY_MAJOR" -lt 3 ] || ([ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 12 ]); then
     echo "  [!] Python $PY_VERSION — wymagany 3.12+"
     echo ""
-    echo "  Zaktualizuj: brew install python@3.12"
-    exit 1
+    if command -v brew &> /dev/null; then
+        echo "  Instaluję Python 3.12 przez Homebrew..."
+        echo "  To może zająć kilka minut."
+        echo ""
+        brew install python@3.12
+        if command -v python3.12 &> /dev/null; then
+            PYTHON="python3.12"
+        elif command -v python3 &> /dev/null; then
+            PYTHON="python3"
+        fi
+        PY_MAJOR=$($PYTHON -c "import sys; print(sys.version_info.major)" 2>/dev/null)
+        PY_MINOR=$($PYTHON -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
+        PY_VERSION="$PY_MAJOR.$PY_MINOR"
+        if [ "$PY_MAJOR" -lt 3 ] || ([ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 12 ]); then
+            echo "  [!] Nie udało się zainstalować Python 3.12+"
+            echo "  Spróbuj ręcznie: brew install python@3.12"
+            exit 1
+        fi
+        echo "  [OK] Python $PY_VERSION zainstalowany"
+        echo ""
+    else
+        echo "  Zainstaluj ręcznie: brew install python@3.12"
+        exit 1
+    fi
 fi
 
 echo "  [OK] Python $PY_VERSION"
