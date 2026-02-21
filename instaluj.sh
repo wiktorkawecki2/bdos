@@ -4,8 +4,16 @@
 # bash nie ładuje .zshrc, więc trzeba dodać ręcznie
 if [ -f /opt/homebrew/bin/brew ]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
+    # Dodaj do .zprofile na stałe (żeby zsh też widział brew, node, claude)
+    if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
+        echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+        echo "  [OK] Homebrew dodany do PATH na stałe"
+    fi
 elif [ -f /usr/local/bin/brew ]; then
     eval "$(/usr/local/bin/brew shellenv)"
+    if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
+        echo 'eval "$(/usr/local/bin/brew shellenv)"' >> ~/.zprofile
+    fi
 fi
 
 echo ""
