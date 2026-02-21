@@ -25,7 +25,7 @@ winget install Git.Git
 
 > Jeśli `winget` nie działa: wejdź na https://git-scm.com/download/win, pobierz i zainstaluj (domyślne opcje OK).
 
-### 2. Pobierz BDOS OS
+### 2. Pobierz BDOS AI
 
 W nowym terminalu:
 
@@ -108,7 +108,7 @@ git --version
 
 Jeśli pojawi się okno instalacji Xcode tools — kliknij **Install** i poczekaj. Jeśli masz już Git — pomiń.
 
-### 3. Pobierz BDOS OS
+### 3. Pobierz BDOS AI
 
 ```
 git clone https://github.com/liveads-pl/BDOS-AI.git
@@ -242,4 +242,4 @@ Credentials (Client ID, Secret, Refresh Token) są zapisane **tylko na Twoim kom
 
 Plik jest automatycznie chroniony uprawnieniami systemowymi (tylko Twój użytkownik może go czytać) i wykluczony z Git (.gitignore).
 
-Instalując i używając BDOS OS, akceptujesz pełną odpowiedzialność za bezpieczeństwo pliku `credentials.yaml` oraz danych na swoim komputerze.
+Instalując i używając BDOS AI, akceptujesz pełną odpowiedzialność za bezpieczeństwo pliku `credentials.yaml` oraz danych na swoim komputerze.
