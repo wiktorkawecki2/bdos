@@ -134,7 +134,7 @@ if not exist "%USERPROFILE%\.gads\credentials.yaml" (
 )
 
 :: Otworz plik jesli ma placeholdery (nie uzupelniony)
-findstr /C:"YOUR_" "%USERPROFILE%\.gads\credentials.yaml" >nul 2>&1
+findstr /C:"WKLEJ_TUTAJ" "%USERPROFILE%\.gads\credentials.yaml" >nul 2>&1
 if %errorlevel% equ 0 (
     echo.
     echo  Otwieram plik credentials — uzupelnij swoimi danymi i zapisz.

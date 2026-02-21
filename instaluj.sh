@@ -176,7 +176,7 @@ if [ ! -f ~/.gads/credentials.yaml ]; then
 fi
 
 # Otwórz plik jeśli ma placeholdery (nie uzupełniony)
-if grep -q "YOUR_" ~/.gads/credentials.yaml 2>/dev/null; then
+if grep -q "WKLEJ_TUTAJ" ~/.gads/credentials.yaml 2>/dev/null; then
     echo ""
     echo "  Otwieram plik credentials — uzupełnij swoimi danymi i zapisz."
     echo "  Potem wróć tutaj i naciśnij Enter."

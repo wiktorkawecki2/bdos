@@ -88,7 +88,7 @@ def auth(
     developer_token = existing.get("developer_token", "")
     mcc_id = existing.get("mcc_id", "")
 
-    if not client_id or not client_secret or client_id.startswith("YOUR_"):
+    if not client_id or not client_secret or "WKLEJ_TUTAJ" in (client_id, client_secret):
         console.print(f"[red]Brak lub niezupełnione dane.[/red]")
         console.print(f"Uzupełnij dane wg instrukcji w [bold]README.md[/bold]")
         return
