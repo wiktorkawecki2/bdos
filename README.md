@@ -56,10 +56,10 @@ Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
 
 > Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
-Otwórz plik w edytorze tekstu (Notatnik / VS Code), uzupełnij dane i zapisz:
+Otwórz plik w edytorze tekstu, uzupełnij dane i zapisz:
 
-- Windows: `%USERPROFILE%\.gads\credentials.yaml`
-- Mac: `~/.gads/credentials.yaml`
+- **Windows**: naciśnij `Win + R`, wpisz `%USERPROFILE%\.gads` i Enter — otwórz `credentials.yaml` w Notatniku
+- **Mac**: w Finderze naciśnij `Cmd + Shift + G`, wpisz `~/.gads` i Enter — otwórz `credentials.yaml` w TextEdit
 
 ### 5. Wygeneruj refresh token
 
@@ -140,7 +140,9 @@ Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
 
 > Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
-Otwórz plik w edytorze tekstu (TextEdit / VS Code), uzupełnij dane i zapisz:
+Jak znaleźć plik: w Finderze naciśnij `Cmd + Shift + G`, wpisz `~/.gads` i Enter. Otwórz `credentials.yaml` w TextEdit lub VS Code, uzupełnij dane i zapisz.
+
+Albo w **terminalu**:
 
 ```
 open ~/.gads/credentials.yaml
