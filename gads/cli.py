@@ -185,7 +185,7 @@ def config():
     # Otwórz w domyślnym edytorze
     system = platform.system()
     if system == "Darwin":
-        subprocess.Popen(["open", str(cred_path)])
+        subprocess.Popen(["open", "-t", str(cred_path)])
     elif system == "Windows":
         subprocess.Popen(["notepad", str(cred_path)])
     else:

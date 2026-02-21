@@ -181,7 +181,7 @@ if grep -q "WKLEJ_TUTAJ" ~/.gads/credentials.yaml 2>/dev/null; then
     echo "  Otwieram plik credentials — uzupełnij swoimi danymi i zapisz."
     echo "  Potem wróć tutaj i naciśnij Enter."
     echo ""
-    open ~/.gads/credentials.yaml 2>/dev/null || nano ~/.gads/credentials.yaml
+    open -t ~/.gads/credentials.yaml 2>/dev/null || nano ~/.gads/credentials.yaml
     read -r
 fi
 
