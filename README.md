@@ -63,7 +63,7 @@ Gdy masz dane:
 
 ### 5. Wygeneruj refresh token
 
-W terminalu:
+Otwórz **nowe okno terminala** (cmd lub PowerShell) i wpisz:
 
 ```
 gads auth
@@ -72,6 +72,12 @@ gads auth
 Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
 
 ### 6. Dodaj konto Google Ads
+
+Teraz uruchom Claude Code (w terminalu, w katalogu BIDZ-OS):
+
+```
+claude
+```
 
 W Claude Code napisz:
 
@@ -123,38 +129,57 @@ Instalator automatycznie:
 - Zainstaluje GADS i zależności (2-3 minuty)
 - Przygotuje przestrzeń użytkownika (`my/`)
 
-### 5. Zainstaluj Claude Code
+### 5. Wpisz credentials
+
+Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
+
+1. **Developer Token** — Google Ads → Narzędzia → Centrum API
+2. **Client ID + Client Secret** — Google Cloud Console → Credentials → OAuth 2.0 (typ: Desktop app)
+
+> Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
+
+Gdy masz dane:
+
+1. Skopiuj `examples/credentials.yaml` do `~/.gads/credentials.yaml`
+2. Otwórz w edytorze tekstu (TextEdit / VS Code)
+3. Uzupełnij: Client ID, Client Secret, Developer Token
+4. Zapisz plik
+
+### 6. Wygeneruj refresh token
+
+W **terminalu** wpisz:
 
 ```
-npm install -g @anthropic-ai/claude-code
+gads auth
 ```
 
-> Jeśli nie masz npm: `brew install node`
+Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
 
-### 6. Uruchom Claude Code
+### 7. Uruchom Claude Code
+
+W **terminalu**, w katalogu BIDZ-OS:
 
 ```
-cd BIDZ-OS
 claude
 ```
 
-### 7. Wpisz credentials i wygeneruj token
-
-Identycznie jak na Windows — patrz kroki 4-5 wyżej (edytuj plik, potem `gads auth`).
+> Jeśli terminal mówi `command not found: claude` — zamknij terminal, otwórz nowy i spróbuj ponownie.
 
 ### 8. Dodaj konto Google Ads
 
-W Claude Code napisz:
+W **Claude Code** napisz:
 
 ```
 Dodaj konto
 ```
 
+Podaj ID konta (10 cyfr, bez myślników) lub ID konta MCC — system pobierze resztę danych automatycznie.
+
 ---
 
 ## Użycie
 
-W Claude Code piszesz po polsku, np.:
+W **Claude Code** piszesz po polsku, np.:
 
 ```
 "Pokaż moje konta"
@@ -188,7 +213,7 @@ Claude pomoże z konfiguracją.
 
 ## Aktualizacja
 
-W terminalu, w katalogu BIDZ-OS:
+W **terminalu**, w katalogu BIDZ-OS:
 
 ```
 gads update
@@ -207,7 +232,7 @@ Pliki, które nigdy nie są nadpisywane przez aktualizacje:
 | `my/commands/` | Twoje komendy (ręczne) |
 | `my/CLAUDE.md` | Dodatkowe instrukcje dla Claude |
 
-Po dodaniu plików uruchom `gads update --regenerate` żeby Claude je widział.
+Po dodaniu plików uruchom w **terminalu**: `gads update --regenerate` — żeby Claude je widział.
 
 ## Bezpieczeństwo
 
