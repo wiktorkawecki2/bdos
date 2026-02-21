@@ -17,10 +17,10 @@ elif [ -f /usr/local/bin/brew ]; then
 fi
 
 echo ""
-echo "  ╔═══════════════════════════════════════╗"
-echo "  ║   BDOS - Google Ads Management        ║"
-echo "  ║   Instalator Mac                      ║"
-echo "  ╚═══════════════════════════════════════╝"
+echo "  ╔══════════════════════════════════════════════════════╗"
+echo "  ║   BDOS AI by Krzysztof Bycina & Karol Dziedzic   ║"
+echo "  ║   Instalator Mac                                 ║"
+echo "  ╚══════════════════════════════════════════════════╝"
 echo ""
 
 # --- Sprawdź Python ---

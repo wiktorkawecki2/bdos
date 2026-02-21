@@ -1,4 +1,6 @@
-# BDOS — Zarządzaj Google Ads z Claude Code
+# BDOS AI by Krzysztof Bycina & Karol Dziedzic
+
+## Zarządzaj Google Ads z Claude Code
 
 System do zarządzania kampaniami Google Ads przez konwersację z AI. Piszesz po polsku, system analizuje konta, diagnozuje problemy i optymalizuje kampanie.
 

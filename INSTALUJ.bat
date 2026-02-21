@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title BDOS - Instalacja
+title BDOS AI - Instalacja
 
 echo.
-echo  ========================================
-echo   BDOS - Google Ads Management
+echo  ============================================
+echo   BDOS AI by Krzysztof Bycina ^& Karol Dziedzic
 echo   Instalator Windows
-echo  ========================================
+echo  ============================================
 echo.
 
 :: --- Sprawdz Git ---
