@@ -12,6 +12,7 @@ Potem wykonaj kroki:
 
 1. **Sprawdź price_sheet_id**
    ```python
+   import sys; sys.stdout.reconfigure(encoding='utf-8')
    from gads import connect
    ctx = connect("alias-konta")
    ```

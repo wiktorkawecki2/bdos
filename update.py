@@ -94,24 +94,33 @@ def regenerate_claude_md() -> str:
 
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
 
-    # --- Wiedza użytkownika ---
+    # --- Wiedza użytkownika (inline treść, nie nazwy plików) ---
     knowledge_section = ""
     knowledge_dir = MY_DIR / "knowledge"
+    max_inline_chars = 10_000  # Limit łącznej treści inline
     if knowledge_dir.exists():
-        md_files = sorted(knowledge_dir.glob("*.md"))
-        # Pomijaj README.md
+        md_files = sorted(knowledge_dir.glob("*.md"), key=lambda f: f.stat().st_mtime, reverse=True)
         md_files = [f for f in md_files if f.name.lower() != "readme.md"]
         if md_files:
-            lines = []
+            parts = []
+            total_chars = 0
+            overflow = []
             for f in md_files:
-                # Wyciągnij pierwszy nagłówek H1
-                title = f.stem.replace("-", " ").replace("_", " ").title()
-                for line in f.read_text(encoding="utf-8").splitlines():
-                    if line.startswith("# "):
-                        title = line[2:].strip()
-                        break
-                lines.append(f"- [{title}](my/knowledge/{f.name})")
-            knowledge_section = "\n".join(lines)
+                content = f.read_text(encoding="utf-8").strip()
+                if not content:
+                    continue
+                if total_chars + len(content) > max_inline_chars and parts:
+                    overflow.append(f.name)
+                    continue
+                parts.append(f"### Wiedza: {f.name}\n\n{content}")
+                total_chars += len(content)
+            if overflow:
+                parts.append(
+                    "\n_Pozostałe pliki wiedzy (przeczytaj w razie potrzeby): "
+                    + ", ".join(f"`my/knowledge/{n}`" for n in overflow)
+                    + "_"
+                )
+            knowledge_section = "\n\n".join(parts)
 
     # --- CLAUDE.md użytkownika ---
     user_claude = ""

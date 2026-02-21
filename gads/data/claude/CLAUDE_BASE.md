@@ -171,6 +171,39 @@ Przykład: `result = engine.execute(...); for row in result.data:`
 .raw_data: dict        # ← NIE .data!
 ```
 
+## SCHEMA — encje QueryEngine
+
+Używaj `engine.execute(entity=..., metrics=[...], filters=[...], days=N)` zamiast surowego GAQL.
+
+| Encja | Pola | Metryki |
+|-------|------|---------|
+| campaigns | name, status, type, bid_strategy, budget, target_cpa, target_roas | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa, search_impr_share, search_lost_is_budget, search_lost_is_rank |
+| adgroups | name, status, campaign, type | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa |
+| keywords | keyword, match_type, quality_score, status, campaign, adgroup | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa |
+| search_terms | term, campaign, adgroup, status | impressions, clicks, cost, conversions, conv_value |
+| ads | ad_id, ad_type, status, strength, campaign, adgroup | impressions, clicks, cost, conversions, ctr |
+| pmax_search_terms | term, campaign, campaign_type | impressions, clicks, cost, conversions, conv_value |
+| geo_performance | campaign, campaign_type, campaign_status, country_id, location_type | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc |
+| user_locations | campaign, campaign_type, campaign_status, country_id, targeting_location | impressions, clicks, cost, conversions, conv_value |
+| location_targeting | campaign, campaign_type, geo_target, bid_modifier, negative | _(brak — bez dat)_ |
+| proximity | campaign, campaign_type, city, postal_code, radius, radius_units, negative | _(brak — bez dat)_ |
+| geo_settings | name, status, type, positive_geo_type, negative_geo_type | _(brak — bez dat)_ |
+| change_history | campaign, change_time, resource_type, operation, resource_name, changed_resource, changed_fields, new_resource, old_resource, user_email, client_type | _(brak — bez dat)_ |
+
+**Derived metrics** (dodawane automatycznie): roas, conv_rate, cpc
+
+**Przykład użycia:**
+```python
+result = ctx.engine.execute(
+    entity="campaigns",
+    metrics=["cost", "clicks", "conversions", "conv_value"],
+    filters=["cost > 100", "status = ENABLED"],
+    days=30, sort="cost desc", limit=20,
+)
+for row in result.data:  # ← .data, NIE sam result!
+    print(row["name"], row["cost"], row["clicks"])
+```
+
 ## Windows — encoding
 
 **ZAWSZE** w ad-hoc skryptach na Windows dodawaj na początku:

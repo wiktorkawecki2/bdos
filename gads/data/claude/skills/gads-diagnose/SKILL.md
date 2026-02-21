@@ -12,6 +12,7 @@ Potem wykonaj kroki:
 
 1. **Załaduj konto**
    ```python
+   import sys; sys.stdout.reconfigure(encoding='utf-8')
    from gads import connect
    ctx = connect("alias-konta")
    account = ctx.account
@@ -42,9 +43,34 @@ Potem wykonaj kroki:
    ```python
    ctx.learner.record(ctx.account.id, "diagnose",
        detail={"findings": len(report.findings),
-               "high": len([f for f in report.findings if f.severity == "high"]),
+               "high": len(report.high),
                "days": 30})
    ```
+
+## Krytyczne API — NIE zgaduj, używaj DOKŁADNIE tych nazw
+
+**DiagnosticReport** (z `rule_engine.run()`):
+- `report.findings` → list[Finding] — WSZYSTKIE findingsy
+- `report.high` / `report.medium` / `report.low` → filtrowane po severity (properties)
+- `report.period` → str — NIE `.days`!
+- `report.summary` → dict: `total_issues`, `high_count`, `medium_count`, `low_count`
+
+**Finding** (element raportu):
+- `f.rule_name`, `f.severity` ("high"/"medium"/"low"), `f.entity_type`, `f.entity_name`
+- `f.message` → tekst alertu
+- `f.raw_data` → dict z danymi — NIE `.data`!
+
+**QueryResult** (z `engine.execute()`):
+- `result.data` → list[dict] — TO iterujesz, NIE sam result!
+- `result.row_count`, `result.gaql`, `result.from_cache`
+
+**Encje SCHEMA** (do `engine.execute(entity=...)`):
+- `campaigns`: name, status, type, bid_strategy, budget, target_cpa, target_roas
+- `adgroups`: name, status, campaign, type
+- `keywords`: keyword, match_type, quality_score, status, campaign, adgroup
+- `search_terms`: term, campaign, adgroup, status
+- `ads`: ad_id, ad_type, status, strength, campaign, adgroup
+- Metryki: impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa
 
 ## Ważne
 
@@ -54,3 +80,5 @@ Potem wykonaj kroki:
 - **Sortuj od największych wydatków** — najważniejsze elementy na górze
 - **Prezentuj w tabelkach** z wartością konwersji (conv_value) — to kluczowa metryka
 - Nad tabelką informuj że dane używają konwersji wg czasu konwersji (by conversion time)
+- **GAQL nie obsługuje OR ani !=** — osobne zapytania / NOT IN
+- **Pole w WHERE musi być w SELECT** — inaczej GaqlValidator rzuci błąd

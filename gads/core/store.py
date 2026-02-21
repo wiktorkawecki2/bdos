@@ -369,14 +369,16 @@ class Store:
         return None
 
     def error_seed(self):
-        """Wstaw pre-zdefiniowane wzorce błędów (jeśli brak)."""
-        count = self.conn.execute(
-            "SELECT COUNT(*) as cnt FROM error_patterns"
-        ).fetchone()["cnt"]
-        if count > 0:
-            return
+        """Wstaw pre-zdefiniowane wzorce błędów (dodaje brakujące)."""
+        existing = {
+            row["pattern"]
+            for row in self.conn.execute(
+                "SELECT pattern FROM error_patterns"
+            ).fetchall()
+        }
 
         seeds = [
+            # --- Błędy API Google Ads ---
             ("field is not compatible",
              "Pole nie jest kompatybilne z innymi polami w zapytaniu",
              "Sprawdź czy pola w SELECT mogą być pobrane razem (segmenty + metryki). "
@@ -396,13 +398,44 @@ class Store:
             ("_micros BETWEEN",
              "Micros wymaga wartości × 1 000 000",
              "Pole _micros przechowuje kwoty × 1 000 000. Np. 100 PLN = 100000000."),
+            # --- Częste błędy Claude (crash na świeżych maszynach) ---
+            ("'QueryResult' object is not iterable",
+             "QueryResult to nie lista — iteruj po .data",
+             "Użyj: for row in result.data: ... (NIE: for row in result:)"),
+            ("has no attribute 'days'",
+             "DiagnosticReport nie ma atrybutu .days — użyj .period",
+             "report.period (str), NIE report.days. Properties: report.high, report.medium, report.low"),
+            ("has no attribute 'data'",
+             "Finding nie ma atrybutu .data — użyj .raw_data",
+             "finding.raw_data (dict), NIE finding.data"),
+            ("has no attribute 'registry'",
+             "GadsContext nie ma atrybutu .registry — użyj .reg",
+             "ctx.reg (NIE ctx.registry). Pola: ctx.client, ctx.engine, ctx.store, ctx.learner, ctx.account"),
+            ("charmap",
+             "Błąd kodowania polskich znaków na Windows",
+             "Dodaj na początku skryptu: import sys; sys.stdout.reconfigure(encoding='utf-8'). "
+             "Uruchamiaj z PYTHONIOENCODING=utf-8."),
+            ("codec can't encode",
+             "Błąd kodowania polskich znaków na Windows",
+             "Dodaj na początku skryptu: import sys; sys.stdout.reconfigure(encoding='utf-8'). "
+             "Uruchamiaj z PYTHONIOENCODING=utf-8."),
+            ("must appear in SELECT",
+             "Pole z WHERE musi być też w SELECT",
+             "GAQL wymaga, żeby każde pole użyte w WHERE było też w SELECT. Dodaj brakujące pole."),
+            ("OR is not supported",
+             "GAQL nie obsługuje OR w WHERE",
+             "Zrób osobne zapytania dla każdego warunku i połącz wyniki w Pythonie."),
         ]
+        added = 0
         for pattern, message, fix in seeds:
-            self.conn.execute(
-                "INSERT INTO error_patterns (pattern, message, fix) VALUES (?, ?, ?)",
-                (pattern, message, fix)
-            )
-        self.conn.commit()
+            if pattern not in existing:
+                self.conn.execute(
+                    "INSERT INTO error_patterns (pattern, message, fix) VALUES (?, ?, ?)",
+                    (pattern, message, fix)
+                )
+                added += 1
+        if added:
+            self.conn.commit()
 
     # --- SQL ---
 

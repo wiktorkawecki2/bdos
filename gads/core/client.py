@@ -162,6 +162,17 @@ class AdsClient:
                     duration_ms=duration_ms,
                     error=error_msg
                 )
+                if error_msg:
+                    try:
+                        match = self.store.error_match(error_msg)
+                        if not match:
+                            self.store.error_record(
+                                pattern=error_msg[:120],
+                                message=f"Błąd API: {error_msg[:200]}",
+                                fix="Sprawdź zapytanie GAQL i nazwy pól.",
+                            )
+                    except Exception:
+                        pass
 
     def _execute_with_retry(self, gaql: str, max_retries: int) -> list:
         service = self._client.get_service("GoogleAdsService")

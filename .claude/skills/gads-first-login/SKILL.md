@@ -9,6 +9,7 @@ Procedura uruchamiana gdy `account.configured == False`. Przeprowadza pełną ko
 ## Krok 1 — Raport otwarcia
 
 ```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
 from gads.core.onboarding import fetch_opening_report
 from gads.core.registry import Registry
 

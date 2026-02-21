@@ -40,3 +40,7 @@ _backup/
 
 # Lokalna konfiguracja
 gads_config.yaml
+
+# CLAUDE.md jest generowany lokalnie (gads update --regenerate)
+# Nie śledzić w git — każda maszyna ma inny (szablon + user content)
+CLAUDE.md
