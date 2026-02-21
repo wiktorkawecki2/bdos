@@ -33,13 +33,41 @@ install_python() {
                 return 0
             fi
         else
-            echo "  Homebrew nie jest zainstalowany."
-            echo "  Zainstaluj Homebrew:"
+            echo "  Homebrew nie jest zainstalowany. Instaluję..."
+            echo "  To może potrwać kilka minut (pobiera ~1-2 GB)."
+            echo "  Terminal poprosi o hasło do Maca — wpisz je i naciśnij Enter."
             echo ""
-            echo "    /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
-            echo ""
-            echo "  Potem uruchom ten skrypt ponownie."
-            exit 1
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+            # Dodaj brew do PATH w tej sesji
+            if [ -f /opt/homebrew/bin/brew ]; then
+                eval "$(/opt/homebrew/bin/brew shellenv)"
+            elif [ -f /usr/local/bin/brew ]; then
+                eval "$(/usr/local/bin/brew shellenv)"
+            fi
+            # Dodaj brew do .zprofile na stałe (jeśli jeszcze nie ma)
+            if [ -f /opt/homebrew/bin/brew ]; then
+                if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
+                    echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+                fi
+            fi
+            if command -v brew &> /dev/null; then
+                echo ""
+                echo "  [OK] Homebrew zainstalowany"
+                echo "  Instaluję Python przez Homebrew..."
+                brew install python@3.12
+                if [ $? -eq 0 ]; then
+                    echo ""
+                    echo "  [OK] Python zainstalowany"
+                    return 0
+                fi
+            else
+                echo ""
+                echo "  [!] Nie udało się zainstalować Homebrew."
+                echo "  Spróbuj ręcznie:"
+                echo "    /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+                echo "  Potem uruchom ten skrypt ponownie."
+                exit 1
+            fi
         fi
     fi
 
