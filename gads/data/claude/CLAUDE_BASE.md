@@ -103,7 +103,6 @@ google-ads, typer, pydantic, pandas, pyyaml, rich
 
 ## Konfiguracja użytkownika (~/.gads/)
 
-credentials.yaml — OAuth do Google Ads API
 accounts.yaml — wszystkie konta z regułami w jednym pliku
 store.db — auto-tworzone
 
@@ -125,7 +124,7 @@ store.db — auto-tworzone
 
 **learner.py**: uczy się z historii użytkowania konta. record() loguje akcje, build_insights() wyciąga wzorce/progi/luki, get_suggestions() proponuje kolejne kroki, get_account_context() daje Claude sformatowane podsumowanie. Heurystyki, nie ML.
 
-**sheets.py**: odczyt/zapis Google Sheets (te same credentials co Google Ads). `read_sheet_as_dicts()` → list[dict] z nagłówkami. Czytelne błędy przy braku scope.
+**sheets.py**: odczyt/zapis Google Sheets. `read_sheet_as_dicts()` → list[dict] z nagłówkami. Czytelne błędy przy braku scope.
 
 **pricing.py**: analiza wpływu cen na wyniki kampanii. Czyta dane z Price Panda Pro (Google Sheets), koreluje zmiany cen z metrykami Google Ads. `build_report()` → PriceAnalysisReport (top performers, promo, overpriced, price-sensitive). Dataclasses: PriceRow, PriceChange, PriceImpact. Wymaga `price_sheet_id` w accounts.yaml.
 
@@ -225,7 +224,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - `Finding.raw_data` NIE `Finding.data`
 - `DiagnosticReport.period` NIE `DiagnosticReport.days`
 - `GadsContext` pole to `ctx.reg` NIE `ctx.registry`
-- `Registry().credentials` to PROPERTY — pisz `reg.credentials` NIE `reg.credentials()`
+- `Registry()` properties to NIE metody — pisz `reg.xyz` NIE `reg.xyz()`
 - Klasa to `AdsClient` NIE `GoogleAdsClient`
 
 ### GAQL
@@ -248,14 +247,6 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **ZAWSZE prezentuj w tabelkach** z wartością konwersji (conv_value)
 - **ROAS** — format procentowy (551% nie 5.51x)
 - **NIE pokazuj aliasów** użytkownikom — pokazuj nazwę konta
-
-## Bezpieczeństwo credentials
-
-- **NIGDY** nie otwieraj, nie czytaj, nie wyświetlaj pliku `~/.gads/credentials.yaml`
-- **NIGDY** nie proś użytkownika o wklejanie kluczy API (Client ID, Client Secret, Developer Token, Refresh Token) w chat ani w terminalu
-- Credentials wpisuje **TYLKO** użytkownik, ręcznie, w edytorze tekstu poza Claude Code
-- Jeśli coś nie działa z autoryzacją — powiedz użytkownikowi żeby sam sprawdził plik w edytorze
-- Do generowania refresh tokena kieruj na komendę `gads auth` (uruchamianą w terminalu poza Claude Code)
 
 ## CLI
 
@@ -281,8 +272,8 @@ ctx = connect("alias-konta")
 ## Workflow — co robić gdy użytkownik...
 
 ### Pierwsze uruchomienie
-Sprawdź `~/.gads/credentials.yaml`. Jeśli brak → przeprowadź przez setup (`examples/credentials.yaml` jako szablon).
 Sprawdź `~/.gads/accounts.yaml`. Jeśli brak → zaproponuj dodanie konta: "Napisz np. *Dodaj konto* albo użyj komendy `/gads-add-account`".
+Jeśli komendy `gads` nie działają lub jest błąd połączenia z API → powiedz: "Sprawdź konfigurację wg instrukcji w README.md".
 
 ### "Pokaż konta" / "Moje konta"
 `Registry().all()` → tabelka (nazwa, ID, waluta, reguł, configured). Podsumowanie: ile kont, pod jakim MCC.

@@ -77,11 +77,8 @@ def auth(
 
     # Credentials — TYLKO z pliku, nigdy nie pytamy w terminalu
     if not cred_path.exists():
-        console.print(f"[red]Brak pliku {cred_path}[/red]")
-        console.print(f"\nUzupełnij plik credentials ręcznie:")
-        console.print(f"  1. Skopiuj [bold]examples/credentials.yaml[/bold] do [bold]{cred_path}[/bold]")
-        console.print(f"  2. Otwórz w edytorze tekstu i wpisz swoje dane")
-        console.print(f"  3. Zapisz i uruchom [bold]gads auth[/bold] ponownie")
+        console.print(f"[red]Brak konfiguracji.[/red]")
+        console.print(f"Uzupełnij dane wg instrukcji w [bold]README.md[/bold]")
         return
 
     with open(cred_path) as f:
@@ -92,12 +89,9 @@ def auth(
     mcc_id = existing.get("mcc_id", "")
 
     if not client_id or not client_secret or client_id.startswith("YOUR_"):
-        console.print(f"[red]Brak lub niezupełnione dane w {cred_path}[/red]")
-        console.print(f"\nOtwórz plik w edytorze tekstu i uzupełnij: client_id, client_secret, developer_token")
-        console.print(f"Potem uruchom [bold]gads auth[/bold] ponownie")
+        console.print(f"[red]Brak lub niezupełnione dane.[/red]")
+        console.print(f"Uzupełnij dane wg instrukcji w [bold]README.md[/bold]")
         return
-
-    console.print(f"Używam danych z [bold]{cred_path}[/bold]")
 
     # OAuth flow
     client_config = {
@@ -153,11 +147,7 @@ def auth(
         import os, stat
         os.chmod(cred_path, stat.S_IRUSR | stat.S_IWUSR)  # chmod 600
 
-    console.print(f"\n[green]OK: Autoryzacja zakończona![/green]")
-    console.print(f"  Token zapisany: [bold]{cred_path}[/bold]")
-    console.print(f"  Uprawnienia: Google Ads + Google Sheets")
-    console.print(f"\n[yellow]WAŻNE: Plik {cred_path} zawiera klucze dostępu do Twoich kont Google Ads.[/yellow]")
-    console.print(f"[yellow]Nie udostępniaj tego pliku nikomu i nie kopiuj go w niezabezpieczone miejsca.[/yellow]")
+    console.print(f"\n[green]Refresh token zapisany. Gotowe![/green]")
 
     if not add:
         console.print("\nNastępny krok: [bold]gads init <ID_konta>[/bold]")

@@ -119,7 +119,7 @@ def test_error_seed_patterns(store):
     """Pre-seed istnieje po init."""
     result = store.error_match("AUTHORIZATION_ERROR")
     assert result is not None
-    assert "uprawnień" in result["message"]
+    assert "Google Ads API" in result["message"]
 
 
 def test_error_occurrences_increment(store):
