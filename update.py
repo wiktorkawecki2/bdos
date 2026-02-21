@@ -58,7 +58,7 @@ def _default_config() -> dict:
     return {
         "version": _read_version(),
         "updated_at": date.today().isoformat(),
-        "upstream_url": "https://github.com/liveads-pl/BDOS-OS.git",
+        "upstream_url": "https://github.com/liveads-pl/BDOS-AI.git",
         "migrated": False,
         "claude_md": {
             "include_user": True,

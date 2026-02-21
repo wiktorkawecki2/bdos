@@ -32,8 +32,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/liveads-pl/BDOS-OS"
-Repository = "https://github.com/liveads-pl/BDOS-OS"
+Homepage = "https://github.com/liveads-pl/BDOS-AI"
+Repository = "https://github.com/liveads-pl/BDOS-AI"
 
 [project.optional-dependencies]
 notify = ["requests>=2.31.0"]

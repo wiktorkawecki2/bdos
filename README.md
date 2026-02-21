@@ -30,13 +30,13 @@ winget install Git.Git
 W nowym terminalu:
 
 ```
-git clone https://github.com/liveads-pl/BDOS-OS.git
-cd BDOS-OS
+git clone https://github.com/liveads-pl/BDOS-AI.git
+cd BDOS-AI
 ```
 
 ### 3. Uruchom instalator
 
-Kliknij dwukrotnie plik `INSTALUJ.bat` w katalogu BDOS-OS.
+Kliknij dwukrotnie plik `INSTALUJ.bat` w katalogu BDOS-AI.
 
 Instalator automatycznie:
 - Sprawdzi/zainstaluje Python 3.12+
@@ -70,7 +70,7 @@ Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwó
 
 ### 6. Dodaj konto Google Ads
 
-Teraz uruchom Claude Code (w terminalu, w katalogu BDOS-OS):
+Teraz uruchom Claude Code (w terminalu, w katalogu BDOS-AI):
 
 ```
 claude
@@ -111,8 +111,8 @@ Jeśli pojawi się okno instalacji Xcode tools — kliknij **Install** i poczeka
 ### 3. Pobierz BDOS OS
 
 ```
-git clone https://github.com/liveads-pl/BDOS-OS.git
-cd BDOS-OS
+git clone https://github.com/liveads-pl/BDOS-AI.git
+cd BDOS-AI
 ```
 
 ### 4. Uruchom instalator
@@ -151,7 +151,7 @@ Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwó
 
 ### 7. Uruchom Claude Code
 
-W **terminalu**, w katalogu BDOS-OS:
+W **terminalu**, w katalogu BDOS-AI:
 
 ```
 claude
@@ -207,7 +207,7 @@ Claude pomoże z konfiguracją.
 
 ## Aktualizacja
 
-W **terminalu**, w katalogu BDOS-OS:
+W **terminalu**, w katalogu BDOS-AI:
 
 ```
 bdos update
