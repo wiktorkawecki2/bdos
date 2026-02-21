@@ -70,7 +70,7 @@ bdos auth
 
 Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
 
-### 6. Dodaj konto Google Ads
+### 6. Dodaj konta Google Ads
 
 Teraz uruchom Claude Code (w terminalu, w katalogu BDOS-AI):
 
@@ -84,7 +84,11 @@ W Claude Code napisz:
 Dodaj konto
 ```
 
-Podaj ID konta (10 cyfr, bez myślników) lub ID konta MCC — system pobierze resztę danych automatycznie.
+Podaj **ID konta MCC** (jeśli zarządzasz wieloma kontami) lub **ID pojedynczego konta** (10 cyfr, bez myślników).
+
+Jeśli podasz MCC, system pokaże listę kont i zapyta, które chcesz dodać. **Wskazówka:** w Google Ads możesz oznaczyć konta etykietą (np. "BDOS") i powiedzieć systemowi, żeby dodał tylko konta z tą etykietą — albo dodaj wszystkie.
+
+Każde dodane konto zaczyna się uczyć Twojego stylu zarządzania. Im dłużej z nim pracujesz, tym trafniejsze stają się diagnozy i sugestie optymalizacji.
 
 ---
 
@@ -161,7 +165,7 @@ claude
 
 > Jeśli terminal mówi `command not found: claude` — zamknij terminal, otwórz nowy i spróbuj ponownie.
 
-### 8. Dodaj konto Google Ads
+### 8. Dodaj konta Google Ads
 
 W **Claude Code** napisz:
 
@@ -169,7 +173,11 @@ W **Claude Code** napisz:
 Dodaj konto
 ```
 
-Podaj ID konta (10 cyfr, bez myślników) lub ID konta MCC — system pobierze resztę danych automatycznie.
+Podaj **ID konta MCC** (jeśli zarządzasz wieloma kontami) lub **ID pojedynczego konta** (10 cyfr, bez myślników).
+
+Jeśli podasz MCC, system pokaże listę kont i zapyta, które chcesz dodać. **Wskazówka:** w Google Ads możesz oznaczyć konta etykietą (np. "BDOS") i powiedzieć systemowi, żeby dodał tylko konta z tą etykietą — albo dodaj wszystkie.
+
+Każde dodane konto zaczyna się uczyć Twojego stylu zarządzania. Im dłużej z nim pracujesz, tym trafniejsze stają się diagnozy i sugestie optymalizacji.
 
 ---
 
