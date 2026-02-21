@@ -24,14 +24,16 @@ from gads.core.registry import Registry
 
 registry = Registry()
 mcc_info = list_mcc_accounts(mcc_id, registry.credentials)
+# mcc_info to MccInfo dataclass — lista kont jest w mcc_info.accounts
+# mcc_info.accounts = [{"id": "123", "name": "Konto X", "currency": "PLN", "label": "..."}, ...]
 ```
 
-Pokaż listę kont z etykietami. Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
+Pokaż listę kont (`mcc_info.accounts`) z etykietami. Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
 
 Dla wybranych kont — lekkie dodanie:
 
 ```python
-for acc in selected_accounts:
+for acc in mcc_info.accounts:  # lub wybrane konta z mcc_info.accounts
     alias = make_alias(acc["name"])
     account_data = build_account_data_light(
         acc["id"], acc["name"], acc["currency"], mcc_id=mcc_id,
