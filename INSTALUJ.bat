@@ -130,10 +130,18 @@ if not exist "%USERPROFILE%\.gads" mkdir "%USERPROFILE%\.gads"
 :: Kopiuj szablon credentials jesli jeszcze nie istnieje
 if not exist "%USERPROFILE%\.gads\credentials.yaml" (
     copy examples\credentials.yaml "%USERPROFILE%\.gads\credentials.yaml" >nul
-    echo  [OK] Plik credentials.yaml utworzony w %USERPROFILE%\.gads\
-    echo       Otworz go w edytorze i uzupelnij swoimi danymi.
-    echo       Potem uruchom w terminalu: gads auth
+    echo  [OK] Plik credentials.yaml utworzony
+)
+
+:: Otworz plik jesli ma placeholdery (nie uzupelniony)
+findstr /C:"YOUR_" "%USERPROFILE%\.gads\credentials.yaml" >nul 2>&1
+if %errorlevel% equ 0 (
     echo.
+    echo  Otwieram plik credentials — uzupelnij swoimi danymi i zapisz.
+    echo  Potem wroc tutaj i nacisnij dowolny klawisz.
+    echo.
+    start notepad "%USERPROFILE%\.gads\credentials.yaml"
+    pause >nul
 )
 
 :: --- Przestrzen uzytkownika (my/) ---

@@ -172,10 +172,17 @@ mkdir -p ~/.gads
 if [ ! -f ~/.gads/credentials.yaml ]; then
     cp examples/credentials.yaml ~/.gads/credentials.yaml
     chmod 600 ~/.gads/credentials.yaml
-    echo "  [OK] Plik credentials.yaml utworzony w ~/.gads/"
-    echo "       Otwórz go w edytorze i uzupełnij swoimi danymi."
-    echo "       Potem uruchom w terminalu: gads auth"
+    echo "  [OK] Plik credentials.yaml utworzony"
+fi
+
+# Otwórz plik jeśli ma placeholdery (nie uzupełniony)
+if grep -q "YOUR_" ~/.gads/credentials.yaml 2>/dev/null; then
     echo ""
+    echo "  Otwieram plik credentials — uzupełnij swoimi danymi i zapisz."
+    echo "  Potem wróć tutaj i naciśnij Enter."
+    echo ""
+    open ~/.gads/credentials.yaml 2>/dev/null || nano ~/.gads/credentials.yaml
+    read -r
 fi
 
 # --- Przestrzeń użytkownika (my/) ---
