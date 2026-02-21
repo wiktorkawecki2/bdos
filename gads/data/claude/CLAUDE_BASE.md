@@ -249,6 +249,14 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **ROAS** — format procentowy (551% nie 5.51x)
 - **NIE pokazuj aliasów** użytkownikom — pokazuj nazwę konta
 
+## Bezpieczeństwo credentials
+
+- **NIGDY** nie otwieraj, nie czytaj, nie wyświetlaj pliku `~/.gads/credentials.yaml`
+- **NIGDY** nie proś użytkownika o wklejanie kluczy API (Client ID, Client Secret, Developer Token, Refresh Token) w chat ani w terminalu
+- Credentials wpisuje **TYLKO** użytkownik, ręcznie, w edytorze tekstu poza Claude Code
+- Jeśli coś nie działa z autoryzacją — powiedz użytkownikowi żeby sam sprawdził plik w edytorze
+- Do generowania refresh tokena kieruj na komendę `gads auth` (uruchamianą w terminalu poza Claude Code)
+
 ## CLI
 
 gads accounts | query | diagnose | compare | op | init | rules | log | cache | setup | update

@@ -75,32 +75,29 @@ def auth(
         scopes = [SCOPE_ADS, SCOPE_SHEETS]
         console.print("\n[bold]Autoryzacja Google Ads + Google Sheets[/bold]\n")
 
-    # Credentials — z pliku lub od użytkownika
-    if cred_path.exists():
-        with open(cred_path) as f:
-            existing = yaml.safe_load(f) or {}
-        client_id = existing.get("client_id", "")
-        client_secret = existing.get("client_secret", "")
-        developer_token = existing.get("developer_token", "")
-        mcc_id = existing.get("mcc_id", "")
+    # Credentials — TYLKO z pliku, nigdy nie pytamy w terminalu
+    if not cred_path.exists():
+        console.print(f"[red]Brak pliku {cred_path}[/red]")
+        console.print(f"\nUzupełnij plik credentials ręcznie:")
+        console.print(f"  1. Skopiuj [bold]examples/credentials.yaml[/bold] do [bold]{cred_path}[/bold]")
+        console.print(f"  2. Otwórz w edytorze tekstu i wpisz swoje dane")
+        console.print(f"  3. Zapisz i uruchom [bold]gads auth[/bold] ponownie")
+        return
 
-        if not client_id or not client_secret:
-            console.print("[red]Brak client_id lub client_secret w credentials.yaml[/red]")
-            return
+    with open(cred_path) as f:
+        existing = yaml.safe_load(f) or {}
+    client_id = existing.get("client_id", "")
+    client_secret = existing.get("client_secret", "")
+    developer_token = existing.get("developer_token", "")
+    mcc_id = existing.get("mcc_id", "")
 
-        console.print(f"Używam danych z [bold]{cred_path}[/bold]")
-    else:
-        if add:
-            console.print(f"[red]Brak {cred_path} — najpierw uruchom: gads auth[/red]")
-            return
+    if not client_id or not client_secret or client_id.startswith("YOUR_"):
+        console.print(f"[red]Brak lub niezupełnione dane w {cred_path}[/red]")
+        console.print(f"\nOtwórz plik w edytorze tekstu i uzupełnij: client_id, client_secret, developer_token")
+        console.print(f"Potem uruchom [bold]gads auth[/bold] ponownie")
+        return
 
-        console.print("Potrzebujesz Client ID i Client Secret z Google Cloud Console.")
-        console.print("Instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview\n")
-
-        client_id = typer.prompt("Client ID")
-        client_secret = typer.prompt("Client Secret")
-        developer_token = typer.prompt("Developer Token")
-        mcc_id = typer.prompt("MCC ID (opcjonalnie, Enter = pomiń)", default="")
+    console.print(f"Używam danych z [bold]{cred_path}[/bold]")
 
     # OAuth flow
     client_config = {

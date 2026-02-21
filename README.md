@@ -45,22 +45,33 @@ Instalator automatycznie:
 - Sprawdzi/zainstaluje Claude Code
 - Uruchomi Claude Code
 
-### 4. Konfiguracja Google Ads API
+### 4. Wpisz credentials
 
-Po uruchomieniu Claude Code napisz:
+Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
+
+1. **Developer Token** — Google Ads → Narzędzia → Centrum API
+2. **Client ID + Client Secret** — Google Cloud Console → Credentials → OAuth 2.0 (typ: Desktop app)
+
+> Nie wiesz jak to zrobić? Uruchom Claude Code (`claude`) i napisz: *"Pomóż mi skonfigurować dane do Google Ads API"* — przeprowadzi Cię krok po kroku.
+
+Gdy masz dane:
+
+1. Skopiuj `examples/credentials.yaml` do `~/.gads/credentials.yaml`
+2. Otwórz w edytorze tekstu (Notatnik / TextEdit / VS Code)
+3. Uzupełnij: Client ID, Client Secret, Developer Token
+4. Zapisz plik
+
+### 5. Wygeneruj refresh token
+
+W terminalu:
 
 ```
-Pomóż mi skonfigurować dane do Google Ads API
+gads auth
 ```
 
-Claude przeprowadzi Cię krok po kroku przez:
-- Stworzenie projektu w Google Cloud Console
-- Włączenie Google Ads API
-- Wygenerowanie OAuth credentials (Client ID + Client Secret)
-- Podanie Developer Token
-- Autoryzację (otworzy przeglądarkę → zaloguj się → Zezwól)
+Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
 
-### 5. Dodaj konto Google Ads
+### 6. Dodaj konto Google Ads
 
 W Claude Code napisz:
 
@@ -127,15 +138,9 @@ cd BIDZ-OS
 claude
 ```
 
-### 7. Konfiguracja Google Ads API
+### 7. Wpisz credentials i wygeneruj token
 
-Po uruchomieniu Claude Code napisz:
-
-```
-Pomóż mi skonfigurować dane do Google Ads API
-```
-
-Claude przeprowadzi Cię krok po kroku (identycznie jak na Windows — patrz krok 4 wyżej).
+Identycznie jak na Windows — patrz kroki 4-5 wyżej (edytuj plik, potem `gads auth`).
 
 ### 8. Dodaj konto Google Ads
 

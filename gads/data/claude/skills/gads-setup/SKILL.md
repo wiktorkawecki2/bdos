@@ -4,20 +4,17 @@ description: Use when user needs to configure Google Ads API credentials, set up
 
 Konfiguracja danych uwierzytelniających Google Ads API.
 
-**NIE każ użytkownikowi uruchamiać skryptów Python, kopiować kodu ani ręcznie generować refresh tokena.** System ma wbudowaną komendę `gads auth` która robi to automatycznie.
+## BEZPIECZEŃSTWO — KRYTYCZNE
 
-## Przeprowadź użytkownika krok po kroku
+**NIGDY nie proś użytkownika o wklejanie Client ID, Client Secret, Developer Token ani Refresh Token w chat ani w terminalu.**
 
-### Krok 1 — Czy masz dane?
+Te dane to klucze do kont Google Ads klienta. Credentials muszą być wpisane ręcznie w pliku, poza Claude Code.
 
-Zapytaj: **Czy masz już Client ID, Client Secret i Developer Token z Google Cloud Console?**
+**NIGDY nie otwieraj, nie czytaj, nie wyświetlaj pliku `~/.gads/credentials.yaml`.**
 
-- **Tak** → przejdź do kroku 3
-- **Nie** → przejdź do kroku 2
+## Krok 1 — Zbierz dane
 
-### Krok 2 — Jak zdobyć dane (prostym językiem)
-
-Wyjaśnij **krok po kroku**, bez żargonu:
+Wyjaśnij klientowi **prostym językiem** jakie 3 dane potrzebuje i skąd je wziąć:
 
 1. **Developer Token** (klucz dostępu do API):
    - Zaloguj się na swoje konto Google Ads (menedżera/MCC)
@@ -37,51 +34,54 @@ Wyjaśnij **krok po kroku**, bez żargonu:
    - Typ aplikacji: **Aplikacja na komputer**
    - Kliknij Utwórz → **Skopiuj Client ID i Client Secret**
 
-### Krok 3 — Uruchom autoryzację
+## Krok 2 — Wpisz credentials do pliku
 
-Kiedy użytkownik ma dane, powiedz:
+Powiedz DOKŁADNIE tak:
 
-> Teraz uruchom w terminalu tę komendę — zapyta o Twoje dane i otworzy przeglądarkę do autoryzacji:
+> Otwórz plik `~/.gads/credentials.yaml` w dowolnym edytorze tekstu (Notatnik, TextEdit, VS Code — cokolwiek).
+>
+> Szablon znajdziesz w `examples/credentials.yaml` w katalogu projektu. Skopiuj go do `~/.gads/credentials.yaml` i uzupełnij swoimi danymi: Client ID, Client Secret, Developer Token. Pole MCC ID uzupełnij jeśli masz konto menedżera.
+>
+> Zapisz plik i wróć tutaj. Napisz **"gotowe"**.
 
-```
-gads auth
-```
+Jeśli klient nie wie jak otworzyć plik:
+- **Windows**: `notepad %USERPROFILE%\.gads\credentials.yaml`
+- **Mac**: `open -e ~/.gads/credentials.yaml`
 
-Komenda:
-1. Poprosi o **Client ID**, **Client Secret**, **Developer Token** i opcjonalnie **MCC ID**
-2. Otworzy przeglądarkę — użytkownik loguje się na konto Google i klika "Zezwól"
-3. **Refresh token wygeneruje się automatycznie**
-4. Wszystko zapisze do `~/.gads/credentials.yaml`
+**NIE otwieraj pliku credentials.yaml w Claude Code. NIE czytaj go. NIE wyświetlaj jego treści.**
 
-### Krok 4 — Potwierdź
+## Krok 3 — Wygeneruj refresh token
 
-Po zakończeniu `gads auth` sprawdź czy plik istnieje:
+Gdy klient powie "gotowe":
+
+> Teraz w terminalu (poza Claude Code) uruchom:
+>
+> `gads auth`
+>
+> Otworzy się przeglądarka — zaloguj się na konto Google z dostępem do Google Ads i kliknij **Zezwól**. Refresh token zapisze się automatycznie do pliku.
+
+## Krok 4 — Sprawdź połączenie
+
+Po zakończeniu `gads auth` sprawdź czy działa:
 
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')
-from pathlib import Path
-import yaml
-cred_path = Path.home() / ".gads" / "credentials.yaml"
-if cred_path.exists():
-    with open(cred_path) as f:
-        creds = yaml.safe_load(f)
-    has_refresh = bool(creds.get("refresh_token"))
-    print(f"Credentials: OK")
-    print(f"Refresh token: {'OK' if has_refresh else 'BRAK — uruchom gads auth ponownie'}")
-else:
-    print("Brak pliku credentials.yaml — uruchom: gads auth")
+from gads.core.registry import Registry
+reg = Registry()
+print(f"Credentials: OK" if reg.credentials else "BRAK")
 ```
 
-### Krok 5 — Dalej
+Jeśli błąd — **NIE proś o pokazanie credentials**. Powiedz klientowi żeby sam sprawdził plik w edytorze tekstu.
 
-Po udanej konfiguracji powiedz:
+## Krok 5 — Dalej
+
+Po udanej konfiguracji:
 
 > Dane zapisane! Teraz możemy dodać Twoje konto Google Ads. Napisz **"Dodaj konto"** albo podaj mi ID konta (10 cyfr).
 
 ## Ważne
 
-- **NIGDY** nie każ użytkownikowi kopiować skryptów Python do generowania tokena
-- **NIGDY** nie każ ręcznie edytować credentials.yaml (chyba że coś nie działa)
-- **ZAWSZE** kieruj na `gads auth` — robi wszystko automatycznie
-- Jeśli `gads auth` nie działa (np. port zajęty) — powiedz żeby zamknął przeglądarkę i spróbował ponownie
+- **NIGDY** nie każ użytkownikowi wklejać credentials w chat
+- **NIGDY** nie czytaj ~/.gads/credentials.yaml
+- **NIGDY** nie każ kopiować skryptów Python do generowania tokena
 - Język prosty, branżowy — użytkownik to specjalista Google Ads, nie programista

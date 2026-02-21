@@ -17,6 +17,7 @@ Thumbs.db
 
 # Secrets — NIGDY nie commituj
 credentials.yaml
+!examples/credentials.yaml
 *.secret
 
 # SQLite database
