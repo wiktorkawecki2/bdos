@@ -31,11 +31,6 @@ class Store:
     def __init__(self, db_path: str | Path | None = None):
         if db_path is None:
             db_path = Path.home() / ".bdos" / "store.db"
-            # Migracja: ~/.gads/store.db → ~/.bdos/store.db
-            old = Path.home() / ".gads" / "store.db"
-            if old.exists() and not Path(db_path).exists():
-                Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-                old.rename(db_path)
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))

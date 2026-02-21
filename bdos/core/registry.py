@@ -64,16 +64,9 @@ class Credentials(BaseModel):
 class Registry:
     def __init__(self, bdos_dir: str | Path | None = None):
         self.bdos_dir = Path(bdos_dir) if bdos_dir else Path.home() / ".bdos"
-        self._migrate_config_dir()
         self._accounts: dict[str, Account] = {}
         self._credentials: Credentials | None = None
         self._load()
-
-    def _migrate_config_dir(self):
-        """Auto-rename ~/.gads/ → ~/.bdos/ dla istniejących użytkowników."""
-        old = self.bdos_dir.parent / ".gads"
-        if old.exists() and not self.bdos_dir.exists():
-            old.rename(self.bdos_dir)
 
     def _load(self):
         path = self.bdos_dir / "accounts.yaml"
