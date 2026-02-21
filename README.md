@@ -104,8 +104,7 @@ cd BIDZ-OS
 ### 4. Uruchom instalator
 
 ```
-chmod +x instaluj.sh
-./instaluj.sh
+bash instaluj.sh
 ```
 
 Instalator automatycznie:
