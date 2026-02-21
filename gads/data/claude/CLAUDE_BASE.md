@@ -253,7 +253,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 
 ## CLI
 
-gads accounts | query | diagnose | compare | op | init | rules | log | cache | setup | update
+gads accounts | query | diagnose | compare | op | init | rules | log | cache | config | auth | update
 
 ## Kalkulacje
 
