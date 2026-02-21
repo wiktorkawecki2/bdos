@@ -92,7 +92,7 @@ Instalacja może potrwać kilka minut. Terminal poprosi o hasło do Maca — wpi
 git --version
 ```
 
-Jeśli pojawi się okno instalacji Xcode tools — kliknij **Install** i poczekaj. Jeśli masz Git — pomiń.
+Jeśli pojawi się okno instalacji Xcode Command Line Tools — kliknij **Install** i poczekaj. Pobiera ~1-2 GB, może trwać 10-15 minut. Jeśli masz już Git — pomiń.
 
 ### 3. Pobierz BIDZ OS
 
