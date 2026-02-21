@@ -175,13 +175,15 @@ if [ ! -f ~/.gads/credentials.yaml ]; then
     echo "  [OK] Plik credentials.yaml utworzony"
 fi
 
-# Otwórz plik jeśli ma placeholdery (nie uzupełniony)
-if grep -q "WKLEJ_TUTAJ" ~/.gads/credentials.yaml 2>/dev/null; then
+# Otwórz plik jeśli nie ma refresh_token (nie przeszedł gads auth)
+if ! grep -q "refresh_token" ~/.gads/credentials.yaml 2>/dev/null; then
     echo ""
     echo "  Otwieram plik credentials — uzupełnij swoimi danymi i zapisz."
     echo "  Potem wróć tutaj i naciśnij Enter."
     echo ""
-    open -t ~/.gads/credentials.yaml 2>/dev/null || nano ~/.gads/credentials.yaml
+    echo "  (Jeśli plik się nie otworzył, w nowym terminalu wpisz: gads config)"
+    echo ""
+    open -t ~/.gads/credentials.yaml
     read -r
 fi
 

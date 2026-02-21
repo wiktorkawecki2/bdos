@@ -133,9 +133,9 @@ if not exist "%USERPROFILE%\.gads\credentials.yaml" (
     echo  [OK] Plik credentials.yaml utworzony
 )
 
-:: Otworz plik jesli ma placeholdery (nie uzupelniony)
-findstr /C:"WKLEJ_TUTAJ" "%USERPROFILE%\.gads\credentials.yaml" >nul 2>&1
-if %errorlevel% equ 0 (
+:: Otworz plik jesli nie ma refresh_token (nie przeszedl gads auth)
+findstr /C:"refresh_token" "%USERPROFILE%\.gads\credentials.yaml" >nul 2>&1
+if %errorlevel% neq 0 (
     echo.
     echo  Otwieram plik credentials — uzupelnij swoimi danymi i zapisz.
     echo  Potem wroc tutaj i nacisnij dowolny klawisz.
