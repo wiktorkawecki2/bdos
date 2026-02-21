@@ -52,7 +52,7 @@ Potrzebujesz 3 dane z Google Cloud Console i Google Ads:
 1. **Developer Token** — Google Ads → Narzędzia → Centrum API
 2. **Client ID + Client Secret** — Google Cloud Console → Credentials → OAuth 2.0 (typ: Desktop app)
 
-> Nie wiesz jak to zrobić? Uruchom Claude Code (`claude`) i napisz: *"Pomóż mi skonfigurować dane do Google Ads API"* — przeprowadzi Cię krok po kroku.
+> Nie wiesz jak to zrobić? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
 
 Gdy masz dane:
 
@@ -211,8 +211,14 @@ Po dodaniu plików uruchom `gads update --regenerate` żeby Claude je widział.
 
 ## Bezpieczeństwo
 
-- Dane uwierzytelniające (Client ID, Secret, Refresh Token) są zapisane **lokalnie** w `~/.gads/credentials.yaml` — **nigdy nie udostępniaj tego pliku nikomu**
-- Refresh token daje dostęp do Twoich kont Google Ads — traktuj go jak hasło
-- Plik `credentials.yaml` ma ograniczone uprawnienia (tylko Twój użytkownik może go czytać)
-- System nie wysyła żadnych danych na zewnętrzne serwery — działa w 100% lokalnie
-- Jeśli podejrzewasz wyciek — unieważnij token: https://myaccount.google.com/permissions
+Plik `~/.gads/credentials.yaml` zawiera **poufne dane dostępowe** do Twoich kont Google Ads.
+
+System działa **w 100% lokalnie** — nie wysyła żadnych danych na zewnętrzne serwery. Credentials są zapisane tylko na Twoim komputerze i nigdy nie opuszczają Twojej maszyny.
+
+**Twoja odpowiedzialność:**
+- Nie udostępniaj pliku `credentials.yaml` nikomu
+- Nie wklejaj jego zawartości w chat, email ani żaden formularz online
+- Nie kopiuj go na dyski współdzielone ani niezabezpieczone nośniki
+- Dbaj o bezpieczeństwo komputera, na którym pracujesz — to Ty odpowiadasz za dane na swoim urządzeniu
+
+Plik jest automatycznie chroniony uprawnieniami systemowymi (tylko Twój użytkownik może go czytać) i wykluczony z Git (.gitignore).

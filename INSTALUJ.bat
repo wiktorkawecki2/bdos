@@ -189,7 +189,7 @@ echo    2. Otworz nowy terminal (cmd lub PowerShell)
 echo    3. Wpisz:
 echo       cd %CD%
 echo       claude
-echo    4. Napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
+echo    4. Napisz: "Dodaj konto" lub "Pokaz moje konta"
 echo  ========================================
 echo.
 pause
@@ -198,7 +198,7 @@ goto :eof
 :launchclaude
 echo.
 echo  Nacisnij dowolny klawisz aby uruchomic Claude Code.
-echo  Po uruchomieniu napisz: "Pomoz mi skonfigurowac dane do Google Ads API"
+echo  Po uruchomieniu napisz: "Dodaj konto" lub "Pokaz moje konta"
 echo.
 pause >nul
 claude

@@ -218,7 +218,7 @@ echo "    my/commands/   — Twoje komendy"
 echo "    my/CLAUDE.md   — Twoje instrukcje dla Claude"
 echo ""
 echo "  Naciśnij Enter aby uruchomić Claude Code."
-echo "  Po uruchomieniu napisz: \"Pomóż mi skonfigurować dane do Google Ads API\""
+echo "  Po uruchomieniu napisz: \"Dodaj konto\" lub \"Pokaż moje konta\""
 echo ""
 read -r
 claude
