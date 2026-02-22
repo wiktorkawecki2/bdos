@@ -44,3 +44,22 @@
 **Przyczyna**: Istniejące filtry mogą mieć listing_source=0 (UNSPECIFIED), ale przy tworzeniu nowych trzeba jawnie ustawić 2 (SHOPPING).
 
 **Rozwiązanie**: Zawsze `listing_source = 2` przy create.
+
+## Standard Shopping vs PMax — INNE enumy product partitions
+
+**Błąd**: Użycie `type_=3` (UNIT_BIDDABLE) i `type_=4` (UNIT_EXCLUDED) przy tworzeniu product partitions w kampanii Standard Shopping.
+
+**Przyczyna**: PMax `asset_group_listing_group_filter` i Standard Shopping `ad_group_criterion.listing_group` mają RÓŻNE enumy:
+
+| | PMax (AssetGroupListingGroupFilter) | Standard Shopping (ListingGroup) |
+|---|---|---|
+| Subdivision | type_=2 (SUBDIVISION) | type_=2 (SUBDIVISION) |
+| Included | type_=3 (UNIT_INCLUDED) | type_=3 (UNIT) |
+| Excluded | type_=4 (UNIT_EXCLUDED) | type_=3 (UNIT) + `negative=True` |
+| "Everything else" | case_value bez value + UNIT_EXCLUDED | case_value bez value + `negative=True` |
+
+**Rozwiązanie**:
+- Standard Shopping: UNIT (type_=3) dla wszystkiego. Wykluczenie = `criterion.negative = True`
+- PMax: UNIT_INCLUDED (3) vs UNIT_EXCLUDED (4). Wykluczenie = osobny typ
+- Standard Shopping NIE MA `listing_source` — to pole jest tylko w PMax
+- Ad group type: `SHOPPING_PRODUCT_ADS = 4` (NIE 8!)
