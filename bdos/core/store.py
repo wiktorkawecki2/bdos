@@ -80,19 +80,6 @@ class Store:
                 metrics_snapshot TEXT,
                 created_at TEXT DEFAULT (datetime('now'))
             );
-            CREATE TABLE IF NOT EXISTS account_insights (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                account_id TEXT NOT NULL,
-                category TEXT NOT NULL,
-                insight_key TEXT NOT NULL,
-                title TEXT NOT NULL,
-                detail TEXT NOT NULL,
-                evidence TEXT,
-                confidence REAL DEFAULT 0.5,
-                created_at TEXT DEFAULT (datetime('now')),
-                updated_at TEXT DEFAULT (datetime('now')),
-                UNIQUE(account_id, insight_key)
-            );
             CREATE INDEX IF NOT EXISTS idx_cache_account ON query_cache(account_id);
             CREATE INDEX IF NOT EXISTS idx_log_account ON op_log(account_id);
             CREATE INDEX IF NOT EXISTS idx_snapshots_account ON metric_snapshots(account_id, entity_type);

@@ -88,7 +88,7 @@ Podaj **ID konta MCC** (jeśli zarządzasz wieloma kontami) lub **ID pojedynczeg
 
 Jeśli podasz MCC, system pokaże listę kont i zapyta, które chcesz dodać. **Wskazówka:** w Google Ads możesz oznaczyć konta etykietą (np. "BDOS") i powiedzieć systemowi, żeby dodał tylko konta z tą etykietą — albo dodaj wszystkie.
 
-Każde dodane konto zaczyna się uczyć Twojego stylu zarządzania. Im dłużej z nim pracujesz, tym trafniejsze stają się diagnozy i sugestie optymalizacji.
+System pamięta historię analiz i operacji na każdym koncie. Sugeruje co jeszcze sprawdzić i przypomina o analizach, które dawno nie były robione.
 
 ---
 
@@ -177,7 +177,7 @@ Podaj **ID konta MCC** (jeśli zarządzasz wieloma kontami) lub **ID pojedynczeg
 
 Jeśli podasz MCC, system pokaże listę kont i zapyta, które chcesz dodać. **Wskazówka:** w Google Ads możesz oznaczyć konta etykietą (np. "BDOS") i powiedzieć systemowi, żeby dodał tylko konta z tą etykietą — albo dodaj wszystkie.
 
-Każde dodane konto zaczyna się uczyć Twojego stylu zarządzania. Im dłużej z nim pracujesz, tym trafniejsze stają się diagnozy i sugestie optymalizacji.
+System pamięta historię analiz i operacji na każdym koncie. Sugeruje co jeszcze sprawdzić i przypomina o analizach, które dawno nie były robione.
 
 ---
 

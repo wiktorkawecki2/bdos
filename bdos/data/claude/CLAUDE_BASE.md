@@ -67,8 +67,7 @@ bdos/
 │   └── learner.py          # AccountLearner — uczenie się z historii konta
 └── integrations/
     ├── sheets.py           # Google Sheets API (odczyt/zapis)
-    ├── pricing.py          # Analiza cenowa (Price Panda Pro → raporty)
-    └── notify.py           # Slack webhook, email
+    └── pricing.py          # Analiza cenowa (Price Panda Pro → raporty)
 ```
 
 ## Zależności

@@ -129,10 +129,9 @@ Po konfiguracji wyjaśnij **prostym językiem**:
 
 ---
 
-Od tego momentu system **uczy się Twojego konta** — każda analiza, diagnoza i optymalizacja jest zapisywana. Im więcej pracujesz z kontem, tym lepsze sugestie dostajesz:
-- Rozpoznaje wzorce (np. "w poniedziałki CPA rośnie o 20%")
-- Pamięta Twoje progi i preferencje
-- Podpowiada co sprawdzić na podstawie historii zmian
+Od tego momentu system **pamięta co było robione na koncie** — każda analiza i operacja jest zapisywana:
+- Podpowiada co jeszcze sprawdzić (czego nie analizowałeś)
+- Przypomina o analizach, które dawno nie były robione (>14 dni)
 
 Napisz np. *"Zdiagnozuj konto"* albo *"Pokaż wyniki za ostatni tydzień"* — i zaczynamy.
 
