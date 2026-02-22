@@ -142,7 +142,7 @@ Przeczytaj `knowledge-creation.md`. Operator module z dry-run.
 
 ### Etykiety zmian — OBOWIĄZKOWE
 
-**ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEGO elementu, który tworzysz lub modyfikujesz na koncie Google Ads: kampanie, grupy reklam, reklamy, słowa kluczowe, budżety — wszystko. Bez wyjątków.
+**ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz na koncie Google Ads. Etykiety tylko na poziomie kampanii — nie na grupach reklam, reklamach ani słowach kluczowych.
 
 Jeśli konto ma `skip_labels: true` w regułach — nie dodawaj etykiet.
 

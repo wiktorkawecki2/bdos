@@ -239,7 +239,7 @@ Po dodaniu plików uruchom w **terminalu**: `bdos update --regenerate` — żeby
 
 ## Etykiety zmian
 
-Każda zmiana wprowadzona przez BDOS na koncie Google Ads jest automatycznie oznaczana etykietą **`BDOS:DD.MM`** (np. `BDOS:22.02`). Dotyczy to kampanii, grup reklam, reklam, słów kluczowych, budżetów — wszystkiego co zostało utworzone lub zmodyfikowane.
+Każda kampania utworzona lub zmodyfikowana przez BDOS jest automatycznie oznaczana etykietą **`BDOS:DD.MM`** (np. `BDOS:22.02`).
 
 Dzięki temu zawsze możesz:
 - W Google Ads przefiltrować elementy po etykiecie `BDOS:*` i zobaczyć co zostało zmienione
