@@ -98,7 +98,6 @@ class Store:
             CREATE INDEX IF NOT EXISTS idx_snapshots_account ON metric_snapshots(account_id, entity_type);
             CREATE INDEX IF NOT EXISTS idx_actions_account ON account_actions(account_id, action_type);
             CREATE INDEX IF NOT EXISTS idx_actions_date ON account_actions(account_id, created_at);
-            CREATE INDEX IF NOT EXISTS idx_insights_account ON account_insights(account_id);
             CREATE TABLE IF NOT EXISTS error_patterns (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 pattern TEXT NOT NULL UNIQUE,
@@ -289,48 +288,6 @@ class Store:
         self.conn.execute(
             "DELETE FROM account_actions WHERE created_at < datetime('now', ?)",
             (f"-{months} months",)
-        )
-        self.conn.commit()
-
-    # --- Insights (Learner) ---
-
-    def insight_upsert(self, account_id: str, category: str, insight_key: str,
-                       title: str, detail: str, evidence: dict | None = None,
-                       confidence: float = 0.5):
-        self.conn.execute(
-            """INSERT INTO account_insights
-               (account_id, category, insight_key, title, detail, evidence, confidence)
-               VALUES (?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT(account_id, insight_key) DO UPDATE SET
-               title=excluded.title, detail=excluded.detail,
-               evidence=excluded.evidence, confidence=excluded.confidence,
-               updated_at=datetime('now')""",
-            (account_id, category, insight_key, title, detail,
-             json.dumps(evidence, cls=_SafeEncoder) if evidence else None,
-             confidence)
-        )
-        self.conn.commit()
-
-    def insight_list(self, account_id: str, category: str | None = None) -> list[dict]:
-        query = "SELECT * FROM account_insights WHERE account_id = ?"
-        params: list = [account_id]
-        if category:
-            query += " AND category = ?"
-            params.append(category)
-        query += " ORDER BY confidence DESC, updated_at DESC"
-        rows = self.conn.execute(query, params).fetchall()
-        result = []
-        for r in rows:
-            d = dict(r)
-            if d.get("evidence"):
-                d["evidence"] = json.loads(d["evidence"])
-            result.append(d)
-        return result
-
-    def insight_delete(self, account_id: str, insight_key: str):
-        self.conn.execute(
-            "DELETE FROM account_insights WHERE account_id = ? AND insight_key = ?",
-            (account_id, insight_key)
         )
         self.conn.commit()
 

@@ -152,11 +152,16 @@ Przeczytaj `knowledge-strategy.md`.
 ### "Analiza cen / Price Panda"
 Przeczytaj `knowledge-pricing.md`. Użyj `/bdos-price-panda`.
 
-### Account Learner
-- **Przed analizą** — zawsze: `ctx.account_learner.get_account_context(ctx.account.id)`
-- **Po każdej akcji** — zapisz: `ctx.account_learner.record(account_id, action_type, ...)`
-- action_type: `diagnose`, `query`, `analyze_*`, `optimize_*`
-- **Raz na sesję**: `ctx.account_learner.build_insights(account_id)`
+### Account Learner — historia akcji
+System loguje jakie analizy i zapytania były robione per konto.
+- **Przed analizą**: `ctx.account_learner.get_account_context(ctx.account.id)`
+- **Po akcji**: `ctx.account_learner.record(account_id, action_type, ...)`
+
+### Historia zmian na koncie
+Kto co zmienił, kiedy — przez Google Ads Change History:
+```python
+result = ctx.engine.execute(entity="change_history", days=30, limit=100)
+```
 
 ## Dodatkowe instrukcje
 
