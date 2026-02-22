@@ -9,7 +9,7 @@ Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera szcze
 ## Konta w systemie
 !`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, reguły: {\"ustalone\" if a.configured else \"brak\"})') for a in accs] if accs else print('Brak kont w systemie')"`
 
-Zapytaj użytkownika które konto zdiagnozować (pokaż **nazwy** kont, NIE aliasy).
+Zapytaj użytkownika które konto zdiagnozować. Pokaż **tabelkę** z kolumnami: Konto | Reguły (✅ ustalone / ❌ brak). NIE pokazuj aliasów.
 
 Potem wykonaj kroki:
 
