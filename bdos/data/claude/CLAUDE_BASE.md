@@ -134,10 +134,36 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 ### "Pokaż/zmień reguły" → `/bdos-setup`
 
 ### "Zmień budżet / wstrzymaj / wyklucz frazy"
-Operator module (dry-run domyślnie). Po akcji: `ctx.account_learner.record(...)`.
+Dry-run domyślnie. Po akcji: `ctx.account_learner.record(...)`.
 
 ### "Twórz kampanię / reklamę / keywords"
-Przeczytaj `knowledge-creation.md`. Operator module z dry-run.
+Przeczytaj `knowledge-creation.md`. Dry-run domyślnie.
+
+## Bezpieczeństwo zmian — KRYTYCZNE
+
+**Przed KAŻDĄ zmianą na koncie** stosuj poniższe zasady. Naruszenie = potencjalna strata pieniędzy klienta.
+
+### NIGDY nie rób bez wyraźnej zgody użytkownika
+
+| Operacja | Ryzyko | Co robić |
+|----------|--------|----------|
+| **Usuwanie kampanii** | KRYTYCZNE | **NIGDY nie usuwaj.** Zaproponuj wstrzymanie. Usunięta kampania = utrata historii, Quality Score, danych. |
+| **Usuwanie grup reklam, reklam, keywords** | WYSOKIE | **NIGDY nie usuwaj.** Wstrzymaj (PAUSED). Usunięte elementy nie do odzyskania. |
+| **Usuwanie/przebudowa struktury produktów** (listing group filters w PMax/Shopping) | WYSOKIE | **ZAWSZE pytaj i pokaż dokładnie co się zmieni.** Błąd = kampania bez targetowania. |
+| **Duża zmiana budżetu** (>30%) | WYSOKIE | Pokaż: stary → nowy, zmiana %, ostrzeż o wpływie na Smart Bidding. Learning period 7-14 dni. |
+| **Kampania bez targetowania geo** | WYSOKIE | **NIGDY nie zostawiaj kampanii bez lokalizacji.** Sprawdź geo po każdej zmianie ustawień kampanii. |
+| **Wstrzymywanie kampanii z dobrymi wynikami** | WYSOKIE | Sprawdź metryki (ROAS, konwersje, udział w kosztach). Ostrzeż jeśli kampania dowozi kluczowe wyniki. |
+| **Broad match keywords** | ŚREDNIE | **ZAWSZE pytaj użytkownika.** Nigdy nie dodawaj broad match bez zgody. Domyślnie: exact + phrase. |
+| **Włączanie automatycznych rekomendacji Google** (auto-apply) | ŚREDNIE | **NIGDY nie włączaj.** Ostrzeż użytkownika jeśli są włączone. |
+
+### Zasada ogólna
+
+**Wstrzymaj zamiast usuwać. Pytaj zamiast zakładać. Mniej zmian naraz.**
+
+- Jedna zmiana = jeden czynnik. Nie zmieniaj budżetu i strategii jednocześnie.
+- Po każdej zmianie: monitoring 3 dni zanim ocenisz wyniki.
+- Budżet: max +20% na tydzień (większe skoki destabilizują Smart Bidding).
+- Przed wstrzymywaniem kampanii pokaż jej udział w konwersjach i wartości na koncie.
 
 ### Etykiety zmian — OBOWIĄZKOWE
 
