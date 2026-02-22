@@ -7,7 +7,17 @@ Analiza cenowa produktów (Price Panda Pro) na koncie Google Ads.
 Przeczytaj `bdos/data/knowledge-pricing.md` — zawiera metodologię analizy cenowej (w tym opis 3 zakładek Price Panda i ich ograniczeń).
 
 ## Konta w systemie
-!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, price_sheet: {a.price_sheet_id or \"brak\"})') for a in accs] if accs else print('Brak kont')"`
+
+Uruchom skrypt żeby pobrać listę kont:
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.core.registry import Registry
+accs = Registry().all()
+for a in accs:
+    print(f"- {a.name} (alias: {a.alias}, price_sheet: {a.price_sheet_id or 'brak'})")
+if not accs:
+    print("Brak kont")
+```
 
 Zapytaj użytkownika które konto analizować (pokaż **nazwy**, NIE aliasy).
 

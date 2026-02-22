@@ -9,7 +9,25 @@ Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że najpierw trzeba uzupełnić dane wg instrukcji w README.md i uruchomić `bdos auth`.
 
 ## Stan systemu
-!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; r=Registry(); accs=r.all(); mcc={a.mcc_id for a in accs if a.mcc_id}; print(f'Kont w systemie: {len(accs)}'); [print(f'MCC: {m}') for m in mcc] if mcc else print('MCC: brak'); print('---'); [print(f'- {a.name} (ID: {a.id})') for a in accs] if accs else print('Brak kont')"`
+
+Uruchom skrypt żeby sprawdzić stan systemu:
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.core.registry import Registry
+r = Registry()
+accs = r.all()
+mcc = {a.mcc_id for a in accs if a.mcc_id}
+print(f"Kont w systemie: {len(accs)}")
+for m in mcc:
+    print(f"MCC: {m}")
+if not mcc:
+    print("MCC: brak")
+print("---")
+for a in accs:
+    print(f"- {a.name} (ID: {a.id})")
+if not accs:
+    print("Brak kont")
+```
 
 ## Ustal skąd dodać konta
 
