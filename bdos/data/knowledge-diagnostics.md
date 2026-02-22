@@ -214,6 +214,24 @@ ORDER BY metrics.conversions_value DESC
 - Przydatne do analizy luk: jakie zapytania łapie PMax, a nie mają dedykowanej kampanii Search
 - Zasób `campaign_search_term_insight` wymaga filtra po pojedynczym `campaign_search_term_insight.campaign_id` — mniej wygodny
 
+## Rozpoznawanie kampanii brandowych
+
+Kampanię Brand rozpoznajemy wieloetapowo — żaden sygnał sam w sobie nie jest 100% pewny, ale razem dają pewność:
+
+1. **Nazwa kampanii** — zawiera słowo "brand", "B1", "SmartBrand" lub podobne. To najsilniejszy sygnał, ale nie zawsze jednoznaczny.
+2. **Typ kampanii** — Brand to ZAWSZE kampania Search. PMax, Shopping, DG, Display — to nie są kampanie brandowe (nawet jeśli łapią ruch brandowy).
+3. **Współczynnik konwersji** — kampanie Brand mają z reguły najwyższy Conv.Rate i ROAS na koncie (użytkownicy szukają marki → wysoka intencja zakupu). Jeśli kampania Search ma ROAS 3-10x wyższy niż inne — to silny sygnał Brand.
+4. **Słowa kluczowe** — pasują do nazwy domeny, nazwy sklepu lub nazwy marki. Np. dla sklepu `dobrehaki.pl` keywords to: "dobre haki", "dobrehaki", "dobrehaki.pl", "dobre haki pl". Zweryfikuj porównując keywords z:
+   - Domeną w URL reklam (final_url)
+   - Nazwą firmy/marki widoczną na stronie docelowej
+
+**Algorytm klasyfikacji:**
+- Jeśli nazwa kampanii zawiera "brand/Brand/B1" + typ = Search → **Brand** (pewność wysoka)
+- Jeśli typ = Search + ROAS >3x średniej konta + keywords = nazwa domeny → **Brand** (pewność wysoka)
+- Jeśli tylko nazwa zawiera "brand" ale typ ≠ Search → **nie klasyfikuj jako Brand**, zaznacz wątpliwość
+
+**Dlaczego to ważne:** kampanie Brand zawyżają średni ROAS konta. Przy analizie ZAWSZE oddzielaj wyniki Brand od non-Brand, żeby widzieć prawdziwy obraz efektywności kampanii pozyskujących nowy ruch.
+
 ## Analiza kampanii brandowych — podejście
 
 Kampanie brandowe (Brand) **zawsze mają wysoki ROAS** — to oczywiste i nie stanowi odkrycia. Nie należy ich chwalić za sam ROAS. Zamiast tego:
