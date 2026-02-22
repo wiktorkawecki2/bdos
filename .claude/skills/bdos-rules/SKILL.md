@@ -7,9 +7,9 @@ Pokaż i edytuj reguły diagnostyczne konta Google Ads.
 Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera instrukcje analizy (enumy, gdzie szukać lokalizacji per typ kampanii, zasady filtrowania).
 
 ## Konta w systemie
-!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, reguł: {len(a.rules)}, configured: {a.configured})') for a in accs] if accs else print('Brak kont')"`
+!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, reguł: {len(a.rules)})') for a in accs] if accs else print('Brak kont')"`
 
-Zapytaj użytkownika o które konto chodzi (pokaż **nazwy**, NIE aliasy).
+Zapytaj użytkownika o które konto chodzi. Pokaż **tabelkę** z kolumnami: Konto | Reguły (✅ ustalone / ❌ brak). NIE pokazuj aliasów.
 
 Potem:
 1. Wczytaj konto z ~/.bdos/accounts.yaml (klucz = alias)
