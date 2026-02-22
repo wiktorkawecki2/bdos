@@ -4,7 +4,6 @@ Użycie:
     python update.py regenerate   — przelicza CLAUDE.md i komendy
     python update.py backup       — backup core do _backup/
     python update.py rollback     — przywróć z _backup/
-    python update.py migrate      — jednorazowa migracja (bydzic-* → bdos-*, tworzenie my/)
     python update.py full         — pełny update: backup + git pull + pip install + regenerate
 
 Wywoływane też z CLI: bdos update
@@ -515,55 +514,6 @@ def rollback() -> bool:
 
 # --- Migracja (jednorazowa) ---
 
-def migrate() -> dict:
-    """Jednorazowa migracja: bydzic-* → bdos-*, tworzenie my/, regeneracja.
-
-    Returns:
-        dict z kluczami: my_created, commands_migrated, claude_backed_up, already_migrated
-    """
-    cfg = load_config()
-    report: dict = {
-        "my_created": False,
-        "commands_migrated": [],
-        "claude_backed_up": False,
-        "already_migrated": cfg.get("migrated", False),
-    }
-
-    if report["already_migrated"]:
-        return report
-
-    # 1. Utwórz my/ (jeśli brak)
-    report["my_created"] = create_my_skeleton()
-
-    # 2. Usuń stare komendy (bydzic-* i bdos-*) — zastąpione przez skille
-    if COMMANDS_DIR.exists():
-        for f in COMMANDS_DIR.glob("bydzic-*.md"):
-            f.unlink()
-            report["commands_migrated"].append(f"{f.name} → skill {BASE_PREFIX}{f.name.replace('bydzic-', '').replace('.md', '')}")
-        for f in COMMANDS_DIR.glob(f"{BASE_PREFIX}*.md"):
-            f.unlink()
-            report["commands_migrated"].append(f"{f.name} → skill {f.stem}")
-
-    # 3. Backup CLAUDE.md (jeśli istnieje i nie jest generowany)
-    if CLAUDE_MD.exists():
-        content = CLAUDE_MD.read_text(encoding="utf-8")
-        if "TEN PLIK JEST GENEROWANY" not in content:
-            backup_path = MY_DIR / "CLAUDE_backup.md"
-            shutil.copy2(CLAUDE_MD, backup_path)
-            report["claude_backed_up"] = True
-
-    # 4. Regeneruj
-    regenerate_claude_md()
-    sync_commands()
-
-    # 5. Oznacz jako zmigrowane
-    cfg["migrated"] = True
-    cfg["updated_at"] = date.today().isoformat()
-    save_config(cfg)
-
-    return report
-
-
 # --- Sprawdzanie zmian w core ---
 
 def check_local_changes() -> list[str]:
@@ -625,7 +575,6 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         "local_changes": [],
         "git_pull": None,
         "pip_install": None,
-        "migrate": None,
         "regenerate": None,
         "sync_commands": None,
         "config_updated": False,
@@ -665,10 +614,7 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     )
     report["pip_install"] = "OK" if r.returncode == 0 else f"Błąd: {r.stderr.strip()[:200]}"
 
-    # 6. Migracja (jednorazowa)
-    report["migrate"] = migrate()
-
-    # 7. Regeneruj
+    # 6. Regeneruj
     regenerate_claude_md()
     report["regenerate"] = "OK"
 
@@ -712,19 +658,6 @@ def _print_report(action: str, data) -> None:
         if data.get("user_synced"):
             print(f"       Twoje:  {', '.join(data['user_synced'])}")
 
-    elif action == "migrate":
-        if data.get("already_migrated"):
-            print("  [OK] Migracja już wykonana — pomijam")
-        else:
-            if data.get("my_created"):
-                print("  [OK] Utworzono katalog my/ (Twoja przestrzeń)")
-            if data.get("commands_migrated"):
-                print("  [OK] Przeniesiono komendy:")
-                for c in data["commands_migrated"]:
-                    print(f"       {c}")
-            if data.get("claude_backed_up"):
-                print("  [OK] Stary CLAUDE.md → my/CLAUDE_backup.md")
-
     elif action == "backup":
         print(f"  [OK] Backup: {data}")
 
@@ -767,7 +700,6 @@ def main():
         print("  regenerate  — przelicza CLAUDE.md i komendy")
         print("  backup      — backup core do _backup/")
         print("  rollback    — przywróć z _backup/")
-        print("  migrate     — jednorazowa migracja")
         print("  full        — pełny update (backup + git pull + regenerate)")
         return
 
@@ -791,10 +723,6 @@ def main():
     elif action == "rollback":
         ok = rollback()
         _print_report("rollback", ok)
-
-    elif action == "migrate":
-        report = migrate()
-        _print_report("migrate", report)
 
     elif action == "full":
         force = "--force" in sys.argv

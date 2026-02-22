@@ -536,21 +536,6 @@ def update(
     console.print("  " + "=" * 36)
     console.print()
 
-    # Migracja jeśli potrzebna
-    cfg = updater.load_config()
-    if not cfg.get("migrated", False):
-        console.print("  Wykryto pierwszą aktualizację — migracja...")
-        report = updater.migrate()
-        if report.get("my_created"):
-            console.print("  [green]OK: Utworzono katalog my/ (Twoja przestrzeń)[/green]")
-        if report.get("commands_migrated"):
-            console.print("  [green]OK: Przeniesiono komendy:[/green]")
-            for c in report["commands_migrated"]:
-                console.print(f"       {c}")
-        if report.get("claude_backed_up"):
-            console.print("  [green]OK: Stary CLAUDE.md → my/CLAUDE_backup.md[/green]")
-        console.print()
-
     # Sprawdź lokalne zmiany
     local_changes = updater.check_local_changes()
     if local_changes and not force:
