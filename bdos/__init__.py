@@ -24,6 +24,11 @@ class BdosContext:
     reg: Registry
     customer_id: str  # acc.id bez myślników (do mutacji)
 
+    @property
+    def learner(self) -> AccountLearner:
+        """Alias dla account_learner (backward compat)."""
+        return self.account_learner
+
 
 def connect(alias: str) -> BdosContext:
     """Jeden import, zero boilerplate'u.
