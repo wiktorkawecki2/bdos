@@ -1,4 +1,9 @@
-"""Operator — bezpieczne mutacje z dry-run, snapshot, limitami."""
+"""Operator — bezpieczne mutacje z dry-run, snapshot, limitami.
+
+UWAGA: Metody pause/enable/add_negatives/set_bid/set_budget to preview —
+logują operację i zwracają OpResult, ale NIE wywołują Google Ads API.
+Faktyczne mutacje: użyj client.mutate() bezpośrednio.
+"""
 
 import time
 from dataclasses import dataclass
@@ -20,7 +25,7 @@ class Operator:
 
     def set_budget(self, campaign_name: str, amount: float,
                    confirm: bool = False) -> OpResult:
-        """Zmień budżet dzienny kampanii."""
+        """Zmień budżet dzienny kampanii. STUB: loguje, nie wywołuje API."""
         # Znajdź kampanię
         current = self._find_campaign(campaign_name)
         if not current:
@@ -61,6 +66,16 @@ class Operator:
                                        f"budget: {campaign_name} {old_budget} → {amount}",
                                        "operator")
 
+            # Auto-log
+            try:
+                if self.store:
+                    self.store.log_query(
+                        self.account.id, "optimize_budget",
+                        entity=campaign_name,
+                    )
+            except Exception:
+                pass
+
             return OpResult(executed=True, preview=preview,
                             before={"budget": old_budget},
                             after={"budget": amount},
@@ -70,7 +85,7 @@ class Operator:
 
     def pause(self, entity_type: str, name: str,
               confirm: bool = False) -> OpResult:
-        """Pauzuj kampanię/grupę/reklamę."""
+        """Pauzuj kampanię/grupę/reklamę. STUB: loguje, nie wywołuje API."""
         preview = f"Pauza {entity_type} '{name}'"
         if not confirm:
             return OpResult(executed=False, preview=preview)
@@ -80,6 +95,15 @@ class Operator:
             op_id = self.store.log(self.account.id, "mutate",
                                    f"pause: {entity_type} {name}", "operator")
 
+        # Auto-log
+        try:
+            if self.store:
+                self.store.log_query(
+                    self.account.id, "optimize_pause", entity=name,
+                )
+        except Exception:
+            pass
+
         return OpResult(executed=True, preview=preview,
                         before={"status": "enabled"},
                         after={"status": "paused"},
@@ -87,7 +111,7 @@ class Operator:
 
     def enable(self, entity_type: str, name: str,
                confirm: bool = False) -> OpResult:
-        """Włącz kampanię/grupę/reklamę."""
+        """Włącz kampanię/grupę/reklamę. STUB: loguje, nie wywołuje API."""
         preview = f"Włączenie {entity_type} '{name}'"
         if not confirm:
             return OpResult(executed=False, preview=preview)
@@ -97,6 +121,15 @@ class Operator:
             op_id = self.store.log(self.account.id, "mutate",
                                    f"enable: {entity_type} {name}", "operator")
 
+        # Auto-log
+        try:
+            if self.store:
+                self.store.log_query(
+                    self.account.id, "optimize_enable", entity=name,
+                )
+        except Exception:
+            pass
+
         return OpResult(executed=True, preview=preview,
                         before={"status": "paused"},
                         after={"status": "enabled"},
@@ -105,7 +138,7 @@ class Operator:
     def add_negatives(self, keywords: list[str], level: str = "campaign",
                       campaign: str | None = None,
                       confirm: bool = False) -> OpResult:
-        """Dodaj wykluczające słowa kluczowe."""
+        """Dodaj wykluczające słowa kluczowe. STUB: loguje, nie wywołuje API."""
         kw_str = ", ".join(f"'{k}'" for k in keywords)
         target = f"kampania '{campaign}'" if campaign else "konto"
         preview = f"Dodanie {len(keywords)} wykluczeń na poziomie {level} ({target}): {kw_str}"
@@ -118,13 +151,23 @@ class Operator:
             op_id = self.store.log(self.account.id, "mutate",
                                    f"add_negatives: {level} {kw_str}", "operator")
 
+        # Auto-log
+        try:
+            if self.store:
+                self.store.log_query(
+                    self.account.id, "optimize_negatives",
+                    entity=campaign or level,
+                )
+        except Exception:
+            pass
+
         return OpResult(executed=True, preview=preview,
                         after={"negatives_added": keywords},
                         operation_id=op_id)
 
     def set_bid(self, keyword: str, adgroup: str, bid: float,
                 confirm: bool = False) -> OpResult:
-        """Zmień stawkę słowa kluczowego."""
+        """Zmień stawkę słowa kluczowego. STUB: loguje, nie wywołuje API."""
         preview = f"Stawka '{keyword}' w '{adgroup}': → {bid:,.2f} {self.account.currency}"
 
         if not confirm:
@@ -134,6 +177,15 @@ class Operator:
         if self.store:
             op_id = self.store.log(self.account.id, "mutate",
                                    f"set_bid: {keyword} in {adgroup} → {bid}", "operator")
+
+        # Auto-log
+        try:
+            if self.store:
+                self.store.log_query(
+                    self.account.id, "optimize_bid", entity=keyword,
+                )
+        except Exception:
+            pass
 
         return OpResult(executed=True, preview=preview,
                         after={"bid": bid}, operation_id=op_id)

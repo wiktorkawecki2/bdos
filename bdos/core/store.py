@@ -334,6 +334,26 @@ class Store:
         )
         self.conn.commit()
 
+    # --- Auto-logging (wywoływane z QueryEngine / Operator) ---
+
+    def log_query(self, account_id: str, action_type: str,
+                  entity: str | None = None,
+                  metrics: list[str] | None = None,
+                  filters: list[str] | None = None,
+                  days: int = 0) -> int:
+        """Zapisz automatyczny log zapytania/operacji do account_actions."""
+        return self.action_record(
+            account_id=account_id,
+            action_type=action_type,
+            detail={
+                "entity": entity or "",
+                "metrics": metrics or [],
+                "filters": filters or [],
+                "days": days,
+                "auto": True,
+            },
+        )
+
     # --- SQL ---
 
     def sql(self, query: str, params: tuple = ()) -> list[dict]:

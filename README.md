@@ -231,7 +231,6 @@ Pliki, które nigdy nie są nadpisywane przez aktualizacje:
 
 | Katalog | Co tam wrzucać |
 |---------|---------------|
-| `my/knowledge/` | Twoja wiedza (.md) — zasady, preferencje |
 | `my/skills/` | Twoje skille (auto-wywoływane przez Claude) |
 | `my/commands/` | Twoje komendy (ręczne) |
 | `my/CLAUDE.md` | Dodatkowe instrukcje dla Claude |

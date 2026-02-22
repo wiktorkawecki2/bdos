@@ -4,7 +4,7 @@ description: Use when user wants to set up, configure, or edit rules, goals, KPI
 
 Konfiguracja konta Google Ads — ustaw reguły, cele, KPI i kontekst biznesowy.
 
-Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera instrukcje analizy (enumy, gdzie szukać lokalizacji per typ kampanii, zasady filtrowania).
+<!-- INJECT: knowledge-diagnostics.md#Zasady analizy -->
 
 ## Konta w systemie
 

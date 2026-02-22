@@ -11,6 +11,7 @@ Wywoływane też z CLI: bdos update
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,7 @@ TEMPLATE_DIR = BDOS_PKG / "data" / "claude"
 TEMPLATE_FILE = TEMPLATE_DIR / "CLAUDE_BASE.md"
 TEMPLATE_COMMANDS = TEMPLATE_DIR / "commands"
 TEMPLATE_SKILLS = TEMPLATE_DIR / "skills"
+KNOWLEDGE_DIR = BDOS_PKG / "data"
 MY_DIR = PROJECT_ROOT / "my"
 CLAUDE_MD = PROJECT_ROOT / "CLAUDE.md"
 COMMANDS_DIR = PROJECT_ROOT / ".claude" / "commands"
@@ -80,10 +82,77 @@ def _read_version() -> str:
     return "0.1.0"
 
 
+# --- System INJECT ---
+
+def _extract_section(content: str, section_name: str) -> str | None:
+    """Wyciągnij sekcję ## z markdown.
+
+    Dopasowanie case-insensitive. Preferuje sekcje zaczynające się od szukanej frazy
+    (np. "Pułapki" → "## Pułapki — ..." zamiast "## GAQL — pułapki").
+    Fallback: partial match (substring).
+    """
+    lines = content.splitlines()
+    needle = section_name.lower()
+
+    def _find(predicate):
+        start = None
+        for i, line in enumerate(lines):
+            if line.startswith("## ") and predicate(line[3:].strip().lower()):
+                start = i
+                continue
+            if start is not None and line.startswith("## "):
+                return "\n".join(lines[start:i]).strip()
+        if start is not None:
+            return "\n".join(lines[start:]).strip()
+        return None
+
+    # 1. Prefix match (sekcja zaczyna się od szukanej frazy)
+    result = _find(lambda title: title.startswith(needle))
+    if result:
+        return result
+    # 2. Fallback: substring match
+    return _find(lambda title: needle in title)
+
+
+_INJECT_RE = re.compile(r'<!-- INJECT: ([\w\-]+\.md)(?:#(.+?))? -->')
+
+
+def _process_injects(text: str, knowledge_dir: Path) -> str:
+    """Zamień <!-- INJECT: file.md --> i <!-- INJECT: file.md#section --> na treść."""
+
+    def _replace(match: re.Match) -> str:
+        filename = match.group(1)
+        section = match.group(2)
+        filepath = knowledge_dir / filename
+        if not filepath.exists():
+            return f"<!-- BRAK: {filename} nie istnieje -->"
+        content = filepath.read_text(encoding="utf-8")
+        if section is None:
+            return content.strip()
+        extracted = _extract_section(content, section)
+        if extracted is None:
+            return f"<!-- BRAK: sekcja '{section}' nie istnieje w {filename} -->"
+        return extracted
+
+    return _INJECT_RE.sub(_replace, text)
+
+
+def _inject_skill(skill_dir: Path) -> None:
+    """Przetwórz INJECT tagi w SKILL.md."""
+    skill_md = skill_dir / "SKILL.md"
+    if not skill_md.exists():
+        return
+    text = skill_md.read_text(encoding="utf-8")
+    if "<!-- INJECT:" not in text:
+        return
+    processed = _process_injects(text, KNOWLEDGE_DIR)
+    skill_md.write_text(processed, encoding="utf-8")
+
+
 # --- Regeneracja CLAUDE.md ---
 
 def regenerate_claude_md() -> str:
-    """Generuj CLAUDE.md z szablonu + my/knowledge + my/CLAUDE.md.
+    """Generuj CLAUDE.md z szablonu + my/CLAUDE.md.
 
     Returns:
         Ścieżka do wygenerowanego pliku.
@@ -93,33 +162,9 @@ def regenerate_claude_md() -> str:
 
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
 
-    # --- Wiedza użytkownika (inline treść, nie nazwy plików) ---
-    knowledge_section = ""
-    knowledge_dir = MY_DIR / "knowledge"
-    max_inline_chars = 10_000  # Limit łącznej treści inline
-    if knowledge_dir.exists():
-        md_files = sorted(knowledge_dir.glob("*.md"), key=lambda f: f.stat().st_mtime, reverse=True)
-        md_files = [f for f in md_files if f.name.lower() != "readme.md"]
-        if md_files:
-            parts = []
-            total_chars = 0
-            overflow = []
-            for f in md_files:
-                content = f.read_text(encoding="utf-8").strip()
-                if not content:
-                    continue
-                if total_chars + len(content) > max_inline_chars and parts:
-                    overflow.append(f.name)
-                    continue
-                parts.append(f"### Wiedza: {f.name}\n\n{content}")
-                total_chars += len(content)
-            if overflow:
-                parts.append(
-                    "\n_Pozostałe pliki wiedzy (przeczytaj w razie potrzeby): "
-                    + ", ".join(f"`my/knowledge/{n}`" for n in overflow)
-                    + "_"
-                )
-            knowledge_section = "\n\n".join(parts)
+    # --- INJECT tagi w szablonie ---
+    if "<!-- INJECT:" in template:
+        template = _process_injects(template, KNOWLEDGE_DIR)
 
     # --- CLAUDE.md użytkownika ---
     user_claude = ""
@@ -134,21 +179,11 @@ def regenerate_claude_md() -> str:
         "<!-- TEN PLIK JEST GENEROWANY AUTOMATYCZNIE.\n"
         "     Nie edytuj ręcznie — Twoje zmiany zostaną nadpisane.\n"
         "     Edytuj: my/CLAUDE.md (dodatkowe instrukcje)\n"
-        "            my/knowledge/*.md (wiedza)\n"
         "     Potem: bdos update --regenerate\n"
         "-->\n\n"
     )
 
     result = header + template
-
-    # Wstaw wiedzę użytkownika
-    if knowledge_section:
-        result = result.replace("<!-- KNOWLEDGE_USER -->", knowledge_section)
-    else:
-        result = result.replace(
-            "<!-- KNOWLEDGE_USER -->",
-            "_Brak plików wiedzy. Dodaj pliki .md do katalogu my/knowledge/ i uruchom: bdos update --regenerate_",
-        )
 
     # Wstaw CLAUDE.md użytkownika
     if user_claude:
@@ -180,13 +215,6 @@ def check_stale_files() -> bool:
     user_claude = MY_DIR / "CLAUDE.md"
     if user_claude.exists() and user_claude.stat().st_mtime > claude_mtime:
         return True
-
-    # Sprawdź my/knowledge/*.md
-    knowledge_dir = MY_DIR / "knowledge"
-    if knowledge_dir.exists():
-        for f in knowledge_dir.glob("*.md"):
-            if f.name.lower() != "readme.md" and f.stat().st_mtime > claude_mtime:
-                return True
 
     # Sprawdź my/commands/*.md
     commands_dir = MY_DIR / "commands"
@@ -317,6 +345,7 @@ def sync_skills_and_commands() -> dict:
                 if dest.exists():
                     shutil.rmtree(dest)
                 shutil.copytree(d, dest)
+                _inject_skill(dest)
                 report["base_skills"].append(d.name)
 
     # 3. Kopiuj skille użytkownika (pomijaj bdos-*)
@@ -334,6 +363,7 @@ def sync_skills_and_commands() -> dict:
             if dest.exists():
                 shutil.rmtree(dest)
             shutil.copytree(d, dest)
+            _inject_skill(dest)
             report["user_skills"].append(d.name)
 
     # --- Komendy (legacy, nadal obsługiwane) ---
@@ -374,26 +404,11 @@ def create_my_skeleton() -> bool:
     """
     if MY_DIR.exists():
         # Upewnij się że podkatalogi istnieją
-        for sub in ["knowledge", "commands", "skills", "extensions"]:
+        for sub in ["commands", "skills", "extensions"]:
             (MY_DIR / sub).mkdir(exist_ok=True)
         return False
 
     MY_DIR.mkdir()
-
-    # knowledge/
-    knowledge_dir = MY_DIR / "knowledge"
-    knowledge_dir.mkdir()
-    (knowledge_dir / "README.md").write_text(
-        "# Wiedza użytkownika\n\n"
-        "Wrzuć tu pliki `.md` z wiedzą specyficzną dla Twoich kont.\n\n"
-        "Przykłady:\n"
-        "- `moje-zasady-reklam.md` — Twoje zasady tworzenia reklam\n"
-        "- `sezonowosc.md` — sezonowe wzorce w Twoich kampaniach\n"
-        "- `slownik-branzy.md` — terminy specyficzne dla Twojej branży\n\n"
-        "Po dodaniu pliku uruchom: `bdos update --regenerate`\n"
-        "— wiedza zostanie dołączona do CLAUDE.md i Claude będzie z niej korzystać.\n",
-        encoding="utf-8",
-    )
 
     # commands/
     commands_dir = MY_DIR / "commands"

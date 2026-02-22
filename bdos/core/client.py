@@ -154,6 +154,7 @@ class AdsClient:
             raise self._friendly_error(e) from e
         except Exception as e:
             error_msg = str(e)
+            self._auto_record_error(error_msg)
             raise
         finally:
             duration_ms = int((time.time() - t0) * 1000)
@@ -164,17 +165,6 @@ class AdsClient:
                     duration_ms=duration_ms,
                     error=error_msg
                 )
-                if error_msg and self.core_learner:
-                    try:
-                        match = self.core_learner.match(error_msg)
-                        if not match:
-                            self.core_learner.record(
-                                pattern=error_msg[:120],
-                                message=f"Błąd API: {error_msg[:200]}",
-                                fix="Sprawdź zapytanie GAQL i nazwy pól.",
-                            )
-                    except Exception:
-                        pass
 
     def _execute_with_retry(self, gaql: str, max_retries: int) -> list:
         service = self._client.get_service("GoogleAdsService")
@@ -245,9 +235,10 @@ class AdsClient:
         if value is None:
             return None
 
-        # Micros
-        for micro_suffix in ("_micros", "amount_micros", "target_cpa_micros"):
-            if field_name.endswith(micro_suffix) and isinstance(value, (int, float)):
+        # Micros — sprawdź pełną ścieżkę i ostatni segment
+        if isinstance(value, (int, float)):
+            last_part = field_name.rsplit(".", 1)[-1]
+            if field_name in MICROS_FIELDS or last_part in MICROS_FIELDS:
                 return round(value / 1_000_000, 2)
 
         # CTR i inne ułamki → procenty
@@ -318,13 +309,26 @@ class AdsClient:
         else:
             msg = f"Błąd Google Ads API:\n  {raw[:500]}"
 
-        # Zapisz wzorzec w CoreLearner
-        if self.core_learner:
-            # Wyciągnij krótki pattern (pierwszy wiersz błędu)
-            short = raw.split("\n")[0][:100]
-            self.core_learner.record(short, msg[:200], "Sprawdź zapytanie GAQL.")
+        # Zapisz wzorzec jeśli nieznany
+        if not known_fix:
+            self._auto_record_error(raw)
 
         return RuntimeError(msg)
+
+    def _auto_record_error(self, error_text: str):
+        """Zapisz nieznany błąd w CoreLearner (jeśli nie pasuje do istniejącego wzorca)."""
+        if not self.core_learner:
+            return
+        try:
+            if not self.core_learner.match(error_text):
+                short = error_text.split("\n")[0][:120]
+                self.core_learner.record(
+                    pattern=short,
+                    message=f"Błąd API: {error_text[:200]}",
+                    fix="Sprawdź zapytanie GAQL i nazwy pól.",
+                )
+        except Exception:
+            pass
 
     def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
         """Wykonaj mutacje. dry_run=True domyślnie."""
@@ -344,6 +348,7 @@ class AdsClient:
             }
         except Exception as e:
             error_msg = str(e)
+            self._auto_record_error(error_msg)
             raise
         finally:
             duration_ms = int((time.time() - t0) * 1000)

@@ -4,7 +4,9 @@ description: Use when user asks about account health, performance, diagnostics, 
 
 Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj rekomendacje.
 
-Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera szczegóły API (enumy, lokalizacje per typ kampanii, zasady filtrowania).
+<!-- INJECT: knowledge-diagnostics.md#Zasady analizy -->
+
+<!-- INJECT: knowledge-diagnostics.md#Gdzie szukać lokalizacji -->
 
 ## Konta w systemie
 
@@ -61,56 +63,8 @@ Potem wykonaj kroki:
                "days": 30})
    ```
 
-## Krytyczne API — NIE zgaduj, używaj DOKŁADNIE tych nazw
+<!-- INJECT: knowledge-scripts.md#Obiekty zwracane -->
 
-**DiagnosticReport** (z `rule_engine.run()`):
-- `report.findings` → list[Finding] — WSZYSTKIE findingsy
-- `report.high` / `report.medium` / `report.low` → filtrowane po severity (properties)
-- `report.period` → str — NIE `.days`!
-- `report.summary` → dict: `total_issues`, `high_count`, `medium_count`, `low_count`
+<!-- INJECT: knowledge-scripts.md#QueryEngine -->
 
-**Finding** (element raportu):
-- `f.rule_name`, `f.severity` ("high"/"medium"/"low"), `f.entity_type`, `f.entity_name`
-- `f.message` → tekst alertu
-- `f.raw_data` → dict z danymi — NIE `.data`!
-
-**QueryResult** (z `engine.execute()`):
-- `result.data` → list[dict] — TO iterujesz, NIE sam result!
-- `result.row_count`, `result.gaql`, `result.from_cache`
-
-**Encje SCHEMA** (do `engine.execute(entity=...)`):
-- `campaigns`: name, status, type, bid_strategy, budget, target_cpa, target_roas
-- `adgroups`: name, status, campaign, type
-- `keywords`: keyword, match_type, quality_score, status, campaign, adgroup
-- `search_terms`: term, campaign, adgroup, status
-- `ads`: ad_id, ad_type, status, strength, campaign, adgroup
-- Metryki: impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa
-
-## Ad-hoc zapytania (poza diagnostyką)
-
-Gdy potrzebujesz dodatkowych danych (np. search terms, geo, quality score):
-
-```python
-result = ctx.engine.execute(
-    entity="search_terms",
-    metrics=["cost", "clicks", "conversions", "conv_value"],
-    filters=["cost > 0", "status = ENABLED"],
-    days=30, sort="cost desc", limit=50,
-)
-for row in result.data:  # ← .data, NIE sam result!
-    print(row["term"], row["cost"], row["clicks"])
-```
-
-`engine.execute()` automatycznie: konwertuje micros, dodaje `segments.date`, używa konwersji by conversion time.
-
-## Ważne
-
-- **ZAWSZE filtruj po status = ENABLED** — wyłączone/wstrzymane kampanie nie mają sensu
-- **Pobieraj TYLKO dane z wydatkami > 0** w danym okresie
-- **Sortuj od największych wydatków** — najważniejsze elementy na górze
-- **Prezentuj w tabelkach** z wartością konwersji (conv_value) — to kluczowa metryka
-- Nad tabelką informuj że dane używają konwersji wg czasu konwersji (by conversion time)
-- **ROAS** — format procentowy (551% nie 5.51x). Pisz "Conv.Rate" nie "CR"
-- **GAQL nie obsługuje OR ani !=** — osobne zapytania / NOT IN
-- **Pole w WHERE musi być w SELECT** — inaczej GaqlValidator rzuci błąd
-- **NIE pokazuj aliasów kont** — pokazuj nazwę konta
+<!-- INJECT: knowledge-scripts.md#Pułapki -->

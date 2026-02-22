@@ -536,8 +536,9 @@ class QueryEngine:
         if self.store:
             cached = self.store.cache_get(self.client.account.id, gaql, dr[0], dr[1])
             if cached:
+                data = self._add_derived(cached.data)
                 return QueryResult(
-                    data=cached.data, gaql=gaql, row_count=len(cached.data),
+                    data=data, gaql=gaql, row_count=len(data),
                     from_cache=True, execution_ms=0,
                     account_id=self.client.account.id, date_range=dr
                 )
@@ -548,12 +549,22 @@ class QueryEngine:
         data = self.client.query(gaql, field_map=field_map)
         execution_ms = int((time.time() - t0) * 1000)
 
-        # Cache put
+        # Cache put (surowe dane, derived kalkulowane przy odczycie)
         if self.store:
             self.store.cache_put(self.client.account.id, gaql, dr[0], dr[1], data)
 
         # Calculate derived metrics
         data = self._add_derived(data)
+
+        # Auto-log zapytania
+        if self.store:
+            try:
+                self.store.log_query(
+                    self.client.account.id, "query",
+                    entity=entity, metrics=metrics, filters=filters, days=days,
+                )
+            except Exception:
+                pass  # logging nie może crashować zapytania
 
         return QueryResult(
             data=data, gaql=gaql, row_count=len(data),

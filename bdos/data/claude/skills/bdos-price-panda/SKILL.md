@@ -4,7 +4,7 @@ description: Use when user asks about product pricing, price changes, promotions
 
 Analiza cenowa produktów (Price Panda Pro) na koncie Google Ads.
 
-Przeczytaj `bdos/data/knowledge-pricing.md` — zawiera metodologię analizy cenowej (w tym opis 3 zakładek Price Panda i ich ograniczeń).
+<!-- INJECT: knowledge-pricing.md -->
 
 ## Konta w systemie
 
