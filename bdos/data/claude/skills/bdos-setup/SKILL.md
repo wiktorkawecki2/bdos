@@ -58,13 +58,21 @@ account = registry.get(alias)  # alias podany przez użytkownika lub kontekst
 report = fetch_opening_report(account.id, creds, account.mcc_id)
 ```
 
+**OpeningReport — API (NIE zgaduj!):**
+- `report.type_summaries` → list[CampaignTypeSummary] — per typ kampanii:
+  - `.campaign_type`, `.count`, `.active`, `.paused`, `.cost`, `.conversions`, `.conv_value`
+- `report.top_campaigns` → list[dict] — top kampanie po wydatkach
+- `report.medians` → dict: `med_cpa`, `med_roas`, `med_cpc`, `med_cost`
+- `report.obvious_issues` → list[str]
+- `report.total_cost`, `report.total_conversions`, `report.daily_avg_cost`
+
 **Nad każdą tabelką** napisz: *"Dane używają konwersji i wartości konwersji wg czasu konwersji (by conversion time)."*
 
 Pokaż raport w tabelkach:
-- **Struktura konta** — tabela per typ kampanii (aktywne, wstrzymane, wydatki, konwersje, wartość)
-- **Top 5 kampanii** po wydatkach (nazwa, typ, koszt, konwersje, CPA, ROAS%)
-- **Mediany** — mediana CPA, ROAS, CPC, kosztu kampanii
-- **Oczywiste problemy** — lista (jeśli są)
+- **Struktura konta** — tabela z `report.type_summaries` (typ, aktywne, wstrzymane, koszt, konwersje, wartość)
+- **Top 5 kampanii** z `report.top_campaigns` (nazwa, typ, koszt, konwersje, CPA, ROAS%)
+- **Mediany** z `report.medians` (CPA, ROAS, CPC, koszt)
+- **Oczywiste problemy** z `report.obvious_issues` (jeśli są)
 
 ### Krok 2 — Cel biznesowy
 
