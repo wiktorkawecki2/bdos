@@ -157,6 +157,19 @@ if %errorlevel% neq 0 (
     )
 )
 
+:: --- Git hook: auto-regenerate po git pull ---
+echo  Konfiguruję auto-aktualizację po git pull...
+(
+    echo #!/bin/sh
+    echo cd "$(git rev-parse --show-toplevel)" ^&^& python update.py regenerate ^> /dev/null 2^>^&1
+) > .git\hooks\post-merge
+if exist .git\hooks\post-merge (
+    echo  [OK] Auto-aktualizacja skonfigurowana
+) else (
+    echo  [!] Nie udalo sie — po git pull uruchamiaj recznie: bdos update --regenerate
+)
+echo.
+
 :: --- Przestrzen uzytkownika (my/) ---
 echo  Przygotowuje Twoja przestrzen...
 python update.py regenerate >nul 2>&1

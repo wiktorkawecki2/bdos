@@ -199,6 +199,21 @@ if ! grep -q "refresh_token" ~/.bdos/credentials.yaml 2>/dev/null; then
     echo ""
 fi
 
+# --- Git hook: auto-regenerate po git pull ---
+echo "  Konfiguruję auto-aktualizację po git pull..."
+HOOK_FILE=".git/hooks/post-merge"
+cat > "$HOOK_FILE" << 'HOOK'
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" && python update.py regenerate > /dev/null 2>&1
+HOOK
+chmod +x "$HOOK_FILE"
+if [ -f "$HOOK_FILE" ]; then
+    echo "  [OK] Auto-aktualizacja skonfigurowana"
+else
+    echo "  [!] Nie udało się — po git pull uruchamiaj ręcznie: bdos update --regenerate"
+fi
+echo ""
+
 # --- Przestrzeń użytkownika (my/) ---
 echo "  Przygotowuję Twoją przestrzeń..."
 $PYTHON update.py regenerate > /dev/null 2>&1
