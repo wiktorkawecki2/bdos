@@ -279,7 +279,7 @@ Sprawdź `~/.bdos/accounts.yaml`. Jeśli brak → zaproponuj dodanie konta: "Nap
 Jeśli komendy `bdos` nie działają lub jest błąd połączenia z API → powiedz: "Sprawdź konfigurację wg instrukcji w README.md".
 
 ### "Pokaż konta" / "Moje konta"
-`Registry().all()` → tabelka z kolumnami: **Konto | ID | Waluta | Reguły** (✅ ustalone / ❌ brak). Podsumowanie: ile kont, pod jakim MCC. Kolumna Reguły jest OBOWIĄZKOWA — użytkownik musi widzieć które konta mają ustalone reguły.
+`Registry().all()` → tabelka z kolumnami: **Konto | ID | Reguły** (✅ ustalone / ❌ brak). Podsumowanie: ile kont, pod jakim MCC. Kolumna Reguły jest OBOWIĄZKOWA — użytkownik musi widzieć które konta mają ustalone reguły. NIE pokazuj waluty w tabeli.
 
 ### Konto bez reguł / kontekstu biznesowego — ZAWSZE proponuj konfigurację
 
