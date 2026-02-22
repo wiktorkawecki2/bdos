@@ -92,10 +92,20 @@ class Registry:
         return self._credentials
 
     def get(self, alias: str) -> Account:
-        if alias not in self._accounts:
-            available = ", ".join(self._accounts.keys()) or "(brak kont)"
-            raise KeyError(f"Konto '{alias}' nie istnieje. Dostępne: {available}")
-        return self._accounts[alias]
+        if alias in self._accounts:
+            return self._accounts[alias]
+        # Fuzzy: zamień separatory (. ↔ -) i spróbuj ponownie
+        for variant in [alias.replace("-", "."), alias.replace(".", "-")]:
+            if variant in self._accounts:
+                return self._accounts[variant]
+        # Fuzzy: szukaj po fragmencie nazwy (case-insensitive)
+        needle = alias.lower().replace("-", "").replace(".", "").replace(" ", "")
+        for key, acc in self._accounts.items():
+            normalized = key.lower().replace("-", "").replace(".", "").replace(" ", "")
+            if needle == normalized or needle in normalized:
+                return acc
+        available = ", ".join(self._accounts.keys()) or "(brak kont)"
+        raise KeyError(f"Konto '{alias}' nie istnieje. Dostępne: {available}")
 
     def all(self) -> list[Account]:
         return list(self._accounts.values())
