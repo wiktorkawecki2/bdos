@@ -8,32 +8,63 @@ Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 
 Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że najpierw trzeba uzupełnić dane wg instrukcji w README.md i uruchomić `bdos auth`.
 
-## Krok 1 — Typ konta
+## Stan systemu
+!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; r=Registry(); accs=r.all(); mcc={a.mcc_id for a in accs if a.mcc_id}; print(f'Kont w systemie: {len(accs)}'); [print(f'MCC: {m}') for m in mcc] if mcc else print('MCC: brak'); print('---'); [print(f'- {a.name} (ID: {a.id})') for a in accs] if accs else print('Brak kont')"`
 
-Zapytaj na początku: **MCC (menedżer z wieloma kontami) czy pojedyncze konto?**
+## Ustal skąd dodać konta
+
+**Jeśli MCC jest znane** (widoczne powyżej) → od razu przejdź do Flow A z tym MCC ID. NIE pytaj o ID.
+
+**Jeśli brak kont w systemie** → zapytaj: **MCC (menedżer z wieloma kontami) czy pojedyncze konto?**
+- MCC → zapytaj o ID konta MCC (10 cyfr, bez myślników) → Flow A
+- Pojedyncze → Flow B
 
 ---
 
-## Flow A — Konto MCC
-
-Zapytaj tylko o **ID konta MCC** (10 cyfr, bez myślników).
+## Flow A — Konta z MCC
 
 ```python
-from bdos.core.onboarding import list_mcc_accounts, make_alias, build_account_data_light
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.core.onboarding import list_mcc_accounts, enrich_accounts_with_metrics, make_alias, build_account_data_light
 from bdos.core.registry import Registry
 
 registry = Registry()
+existing_ids = {acc.id for acc in registry.all()}
+
 mcc_info = list_mcc_accounts(mcc_id, registry.credentials)
-# mcc_info to MccInfo dataclass — lista kont jest w mcc_info.accounts
-# mcc_info.accounts = [{"id": "123", "name": "Konto X", "currency": "PLN", "label": "..."}, ...]
+
+# Odfiltruj konta już dodane
+new_accounts = [acc for acc in mcc_info.accounts if acc["id"] not in existing_ids]
+
+if not new_accounts:
+    print("Wszystkie konta z tego MCC są już dodane!")
+else:
+    # Wzbogać o metryki 30d i posortuj po koszcie
+    enriched = enrich_accounts_with_metrics(new_accounts, registry.credentials, mcc_id)
+    print(f"Nowych kont do dodania: {len(enriched)}")
+    for acc in enriched:
+        labels = ", ".join(acc.get("labels", [])) or "—"
+        print(f"{acc['name']} | {acc['cost_30d']} {acc['currency']} | {acc['clicks_30d']} kliknięć | {acc['conversions_30d']} konw. | {acc['conv_value_30d']} {acc['currency']} wart. | {labels}")
 ```
 
-Pokaż listę kont (`mcc_info.accounts`) z etykietami. Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
+Pokaż **jedną tabelę** posortowaną od największego kosztu:
+
+| Nazwa | Koszt (30d) | Kliknięcia | Konwersje | Wart. konwersji | Etykiety |
+|-------|-------------|------------|-----------|-----------------|----------|
+
+Zasady wyświetlania:
+- **Bez ID, bez waluty w osobnej kolumnie** — walutę dopisuj do kwot (np. "12 450 PLN")
+- **NIE rozbijaj na grupy** (kraje, branże, PL/zagraniczne) — jedna tabela, sortuj po koszcie
+- Konta bez wydatków na dole z adnotacją "(brak wydatków w 30d)"
+- Jeśli są konta wyłączone/niedostępne — wspomnij krótko na końcu, nie rób osobnej tabeli
+- Jeśli użytkownik ma już konta w systemie, powiedz ile: "Masz już 31 kont. Znalazłem jeszcze X do dodania:"
+
+Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
 
 Dla wybranych kont — lekkie dodanie:
 
 ```python
-for acc in mcc_info.accounts:  # lub wybrane konta z mcc_info.accounts
+for acc in enriched:  # lub wybrane konta
     alias = make_alias(acc["name"])
     account_data = build_account_data_light(
         acc["id"], acc["name"], acc["currency"], mcc_id=mcc_id,
@@ -41,7 +72,7 @@ for acc in mcc_info.accounts:  # lub wybrane konta z mcc_info.accounts
     registry.save_account(alias, account_data)
 ```
 
-Pokaż podsumowanie (tabela: nazwa, ID, waluta).
+Pokaż podsumowanie dodanych kont (nazwa + koszt 30d).
 
 ---
 
@@ -93,5 +124,6 @@ Napisz np. *"Zdiagnozuj konto"* albo *"Pokaż wyniki za ostatni tydzień"* — i
 
 - **NIGDY nie pokazuj aliasu** użytkownikowi — to wewnętrzny identyfikator, nic mu nie mówi. Pokazuj nazwę konta.
 - NIE pytaj o alias, nazwę ani walutę — system pobiera je automatycznie z API
-- Wywoływaj gotowe funkcje z `bdos.core.onboarding` — NIE pisz logiki API inline
+- **Wywoływaj TYLKO gotowe funkcje z `bdos.core.onboarding`** — NIE pisz logiki API inline, NIE pisz własnych zapytań GAQL
 - **Po dodaniu konta OD RAZU uruchom first-login** — nie każ użytkownikowi robić tego osobno
+- **NIE rozbijaj tabeli** na grupy/kraje/typy — zawsze jedna tabela posortowana po koszcie

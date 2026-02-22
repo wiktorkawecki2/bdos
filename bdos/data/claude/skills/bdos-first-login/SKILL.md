@@ -7,7 +7,7 @@ Skonfiguruj konto Google Ads przy pierwszym użyciu (first login).
 Procedura uruchamiana gdy `account.configured == False`. Przeprowadza pełną konfigurację: raport otwarcia, cel, targety, reguły, safety.
 
 ## Nieskonfigurowane konta
-!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=[a for a in Registry().all() if not a.configured]; print(f'Do skonfigurowania: {len(accs)}'); [print(f'- {a.name} (alias: {a.alias})') for a in accs] if accs else print('Wszystkie konta skonfigurowane')"`
+!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=[a for a in Registry().all() if not a.configured]; print(f'Konta bez reguł i kontekstu biznesowego: {len(accs)}'); [print(f'- {a.name} (alias: {a.alias})') for a in accs] if accs else print('Wszystkie konta mają ustalone reguły')"`
 
 Zapytaj użytkownika które konto skonfigurować (pokaż **nazwy**, NIE aliasy).
 

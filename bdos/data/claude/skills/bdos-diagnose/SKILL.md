@@ -7,7 +7,7 @@ Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj 
 Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera szczegóły API (enumy, lokalizacje per typ kampanii, zasady filtrowania).
 
 ## Konta w systemie
-!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, {a.currency}, configured: {a.configured})') for a in accs] if accs else print('Brak kont w systemie')"`
+!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, reguły: {\"ustalone\" if a.configured else \"brak\"})') for a in accs] if accs else print('Brak kont w systemie')"`
 
 Zapytaj użytkownika które konto zdiagnozować (pokaż **nazwy** kont, NIE aliasy).
 
@@ -21,8 +21,8 @@ Potem wykonaj kroki:
    account = ctx.account
    ```
 
-2. **Sprawdź czy skonfigurowane**
-   Jeśli `account.configured == False` → uruchom `/bdos-first-login` (konfiguracja przy pierwszym użyciu).
+2. **Sprawdź czy konto ma reguły**
+   Jeśli `account.configured == False` lub `len(account.rules) == 0` → zaproponuj ustalenie reguł i kontekstu biznesowego (skill `/bdos-first-login`). Jeśli użytkownik odmówi — kontynuuj bez reguł.
 
 3. **Przeczytaj kontekst Learnera**
    ```python

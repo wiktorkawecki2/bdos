@@ -281,9 +281,20 @@ Jeśli komendy `bdos` nie działają lub jest błąd połączenia z API → powi
 ### "Pokaż konta" / "Moje konta"
 `Registry().all()` → tabelka (nazwa, ID, waluta, reguł, configured). Podsumowanie: ile kont, pod jakim MCC.
 
+### Konto bez reguł / kontekstu biznesowego — ZAWSZE proponuj konfigurację
+
+Gdy pracujesz z kontem (`account.configured == False` lub `len(account.rules) == 0`), **zanim zaczniesz analizę/optymalizację**, zaproponuj:
+
+> Dla tego konta nie mam jeszcze reguł ani kontekstu biznesowego (cel, targety, progi). Chcesz to teraz ustawić? Zajmie to 2 minuty — zapytam o cel konta i dopasowuję reguły do danych.
+
+Jeśli użytkownik odmówi → pracuj bez reguł, ale **nie pytaj ponownie w tej sesji**.
+Jeśli użytkownik się zgodzi → uruchom `/bdos-first-login`.
+
+**NIGDY nie pisz** "konto nie jest skonfigurowane" — użytkownik może pomyśleć, że chodzi o konfigurację konta Google Ads. Pisz konkretnie czego brakuje: **reguł, kontekstu biznesowego, celów optymalizacji**.
+
 ### "Sprawdź/zdiagnozuj konto X" / "Wyniki konta X"
 1. `account = Registry().get(alias)`
-2. Jeśli `account.configured == False` → uruchom `/bdos-first-login`
+2. Jeśli brak reguł → zaproponuj konfigurację (patrz wyżej)
 3. **Przeczytaj kontekst Learnera**: `Learner(Store()).get_account_context(account.id)` — uwzględnij insighty i sugestie
 4. Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md`
 5. Uruchom `RuleEngine(engine, store).run(account, days)` LUB ad-hoc query przez QueryEngine
