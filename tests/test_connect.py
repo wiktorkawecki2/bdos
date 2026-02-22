@@ -42,7 +42,8 @@ def test_connect_returns_context(mock_reg_cls, mock_check, mock_bdos_client, moc
     assert ctx.client is not None
     assert ctx.engine is not None
     assert ctx.store is not None
-    assert ctx.learner is not None
+    assert ctx.account_learner is not None
+    assert ctx.core_learner is not None
     assert ctx.reg is not None
     assert ctx.customer_id == "1234567890"
 

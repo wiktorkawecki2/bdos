@@ -1,4 +1,6 @@
-"""Testy store — cache, snapshoty, logi."""
+"""Testy store — cache, snapshoty, logi + CoreLearner."""
+
+from bdos.core.core_learner import CoreLearner
 
 def test_cache_put_get(store):
     data = [{"name": "Brand", "cost": 100}]
@@ -106,37 +108,42 @@ def test_snapshot_get_previous_none(store):
     assert result is None
 
 
-def test_error_record_and_match(store):
-    """Zapis wzorca błędu + matchowanie."""
-    store.error_record("CUSTOM_TIMEOUT_XYZ", "Timeout API", "Spróbuj ponownie.")
+def test_core_learner_record_and_match(store):
+    """CoreLearner: zapis wzorca błędu + matchowanie."""
+    cl = CoreLearner(store)
+    cl.record("CUSTOM_TIMEOUT_XYZ", "Timeout API", "Spróbuj ponownie.")
 
-    result = store.error_match("Received CUSTOM_TIMEOUT_XYZ in response")
+    result = cl.match("Received CUSTOM_TIMEOUT_XYZ in response")
     assert result is not None
     assert result["fix"] == "Spróbuj ponownie."
 
 
-def test_error_seed_patterns(store):
-    """Pre-seed istnieje po init."""
-    result = store.error_match("AUTHORIZATION_ERROR")
+def test_core_learner_seed_patterns(store):
+    """CoreLearner: pre-seed istnieje po seed()."""
+    cl = CoreLearner(store)
+    cl.seed()
+    result = cl.match("AUTHORIZATION_ERROR")
     assert result is not None
     assert "Google Ads API" in result["message"]
 
 
-def test_error_occurrences_increment(store):
-    """Ten sam wzorzec inkrementuje licznik."""
-    store.error_record("custom_error", "Błąd", "Fix")
-    store.error_record("custom_error", "Błąd", "Fix")
+def test_core_learner_occurrences_increment(store):
+    """CoreLearner: ten sam wzorzec inkrementuje licznik."""
+    cl = CoreLearner(store)
+    cl.record("custom_error", "Błąd", "Fix")
+    cl.record("custom_error", "Błąd", "Fix")
 
     rows = store.sql(
         "SELECT occurrences FROM error_patterns WHERE pattern = 'custom_error'"
     )
-    # error_record: first call creates (occ=1), second increments (occ=2)
+    # record: first call creates (occ=1), second increments (occ=2)
     assert rows[0]["occurrences"] == 2
 
 
-def test_error_match_no_match(store):
-    """Brak pasującego wzorca → None."""
-    result = store.error_match("totally unknown error xyz")
+def test_core_learner_match_no_match(store):
+    """CoreLearner: brak pasującego wzorca → None."""
+    cl = CoreLearner(store)
+    result = cl.match("totally unknown error xyz")
     assert result is None
 
 

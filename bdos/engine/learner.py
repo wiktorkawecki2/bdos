@@ -1,4 +1,4 @@
-"""Learner — system uczenia się z historii użytkowania konta."""
+"""AccountLearner — system uczenia się z historii użytkowania konta."""
 
 import json
 from collections import Counter, defaultdict
@@ -37,7 +37,7 @@ SESSION_GAP_MINUTES = 30
 MIN_PATTERN_REPEATS = 3
 
 
-class Learner:
+class AccountLearner:
     """Uczy się z historii użytkowania konta — wzorce, progi, luki, sugestie."""
 
     def __init__(self, store: Store):
@@ -432,6 +432,6 @@ class Learner:
             lines.append("")
 
         if not lines:
-            return "Brak historii — to pierwsze użycie Learnera na tym koncie."
+            return "Brak historii — to pierwsze użycie Account Learnera na tym koncie."
 
         return "\n".join(lines)

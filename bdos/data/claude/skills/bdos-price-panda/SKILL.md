@@ -31,9 +31,9 @@ Potem wykonaj kroki:
    ```
    Jeśli `ctx.account.price_sheet_id` jest pusty → zapytaj o ID arkusza Google Sheets od Price Panda Pro (to ciąg znaków z URL-a arkusza).
 
-2. **Przeczytaj kontekst Learnera**
+2. **Przeczytaj kontekst Account Learnera**
    ```python
-   print(ctx.learner.get_account_context(ctx.account.id))
+   print(ctx.account_learner.get_account_context(ctx.account.id))
    ```
 
 3. **KROK 0 — Walidacja danych (OBOWIĄZKOWY)**
@@ -100,9 +100,9 @@ Potem wykonaj kroki:
    - Które wykluczyć z kampanii (duży koszt, brak konwersji)
    - Które ceny dostosować (wrażliwe na cenę)
 
-8. **Zapisz w Learnerze**
+8. **Zapisz w Account Learnerze**
    ```python
-   ctx.learner.record(ctx.account.id, "analyze_pricing",
+   ctx.account_learner.record(ctx.account.id, "analyze_pricing",
        detail={"total_products": report.total_products,
                "on_promo": report.products_on_promo,
                "with_performance": report.products_with_performance,

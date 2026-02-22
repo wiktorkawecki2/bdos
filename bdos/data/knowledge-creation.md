@@ -96,6 +96,107 @@ Przy **każdej** zmianie na koncie (edycja RSA, dodanie keywords, zmiana budżet
 - **Domyślnie**: zawsze proponuj etykietę
 - Jeśli użytkownik nie chce etykiet na danym koncie — zapisz to w regułach konta (`accounts.yaml`: `skip_labels: true`)
 
+## Kampanie PMax feed-only (bez zasobów)
+
+Feed-only = kampania PMax bez asset group assets (nagłówków, opisów, obrazków). Tylko produkty z feeda.
+
+### Kolejność tworzenia
+
+1. **Budżet** — `CampaignBudgetService.mutate` (ZAWSZE `explicitly_shared=False`)
+2. **Kampania** — `CampaignService.mutate`:
+   - `advertising_channel_type = PERFORMANCE_MAX`
+   - `bidding_strategy_type` np. MAXIMIZE_CONVERSION_VALUE
+   - `shopping_setting.merchant_id` + `shopping_setting.feed_label` (np. "PL")
+   - `status = PAUSED` (włączyć ręcznie po weryfikacji)
+3. **Asset group** — `AssetGroupService.mutate` (bez dodawania assetów = feed-only)
+4. **Listing group filters** — `GoogleAdsService.Mutate` z `MutateOperation` (atomowa operacja)
+
+### Listing group filters — kluczowe zasady
+
+Filtrowanie produktów w asset group PMax. Wymagana struktura drzewiasta:
+
+- **Root** = `SUBDIVISION` (node grupujący, `parent_listing_group_filter` pusty)
+- **Dzieci** = `UNIT_INCLUDED` (z `case_value`, np. `product_item_id.value = "1234"`)
+- **"Everything else"** = `UNIT_EXCLUDED` (z pustym `case_value` — ten sam wymiar co dzieci, ale bez wartości)
+
+### Jak tworzyć listing group filters — GOTOWY PATTERN
+
+```python
+from google.ads.googleads.v23.services.types.google_ads_service import MutateOperation
+from google.ads.googleads.v23.services.types.asset_group_listing_group_filter_service import AssetGroupListingGroupFilterOperation
+from google.ads.googleads.v23.resources.types.asset_group_listing_group_filter import (
+    AssetGroupListingGroupFilter, ListingGroupFilterDimension
+)
+
+customer_id = "CUSTOMER_ID"
+asset_group_id = "ASSET_GROUP_ID"
+asset_group_rn = f"customers/{customer_id}/assetGroups/{asset_group_id}"
+
+gads_client = ctx.client._client  # wewnętrzny GoogleAdsClient
+google_ads_service = gads_client.get_service("GoogleAdsService")
+
+# Temp resource names (ujemne ID po tyldzie)
+root_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~-1"
+
+# 1) Root SUBDIVISION
+root_filter = AssetGroupListingGroupFilter()
+root_filter.resource_name = root_rn
+root_filter.asset_group = asset_group_rn
+root_filter.type_ = 2   # SUBDIVISION
+root_filter.listing_source = 2   # SHOPPING
+
+root_op = AssetGroupListingGroupFilterOperation(create=root_filter)
+ops = [MutateOperation(asset_group_listing_group_filter_operation=root_op)]
+
+# 2) UNIT_INCLUDED per produkt
+product_ids = ["1234", "5678"]
+for i, pid in enumerate(product_ids):
+    p_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~{-(i+2)}"
+    dim = ListingGroupFilterDimension()
+    dim.product_item_id = ListingGroupFilterDimension.ProductItemId(value=pid)
+
+    p_filter = AssetGroupListingGroupFilter()
+    p_filter.resource_name = p_rn
+    p_filter.asset_group = asset_group_rn
+    p_filter.type_ = 3  # UNIT_INCLUDED
+    p_filter.listing_source = 2
+    p_filter.parent_listing_group_filter = root_rn
+    p_filter.case_value = dim
+
+    p_op = AssetGroupListingGroupFilterOperation(create=p_filter)
+    ops.append(MutateOperation(asset_group_listing_group_filter_operation=p_op))
+
+# 3) Everything else — UNIT_EXCLUDED (wymiar bez wartości!)
+ee_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~{-(len(product_ids)+2)}"
+ee_dim = ListingGroupFilterDimension()
+ee_dim.product_item_id = ListingGroupFilterDimension.ProductItemId()  # BEZ value!
+
+ee_filter = AssetGroupListingGroupFilter()
+ee_filter.resource_name = ee_rn
+ee_filter.asset_group = asset_group_rn
+ee_filter.type_ = 4  # UNIT_EXCLUDED
+ee_filter.listing_source = 2
+ee_filter.parent_listing_group_filter = root_rn
+ee_filter.case_value = ee_dim
+
+ee_op = AssetGroupListingGroupFilterOperation(create=ee_filter)
+ops.append(MutateOperation(asset_group_listing_group_filter_operation=ee_op))
+
+# WYŚLIJ — WSZYSTKIE operacje w jednym atomowym mutate
+response = google_ads_service.mutate(customer_id=customer_id, mutate_operations=ops)
+```
+
+### Pułapki listing group filters
+- **MUSZĄ być w jednej atomowej operacji** (`GoogleAdsService.Mutate`, NIE osobne wywołania)
+- **Root SUBDIVISION MUSI mieć "everything else" child** — inaczej API odrzuci
+- **"Everything else"** = ten sam wymiar (np. `product_item_id`) ale BEZ ustawionej wartości
+- **Temp resource names**: format `{asset_group_id}~{ujemne_id}` — ujemne ID po tyldzie
+- **Kolejność w ops**: root SUBDIVISION pierwszy, potem dzieci, na końcu everything-else
+- **Wymiary**: `product_item_id`, `product_brand`, `product_category`, `product_type`, `product_channel`, `product_condition`, `product_custom_attribute`
+- **Enum wartości**: `type_` = 2 (SUBDIVISION), 3 (UNIT_INCLUDED), 4 (UNIT_EXCLUDED); `listing_source` = 2 (SHOPPING)
+- **Importy** — `ListingGroupFilterDimension` jest w module `asset_group_listing_group_filter`, NIE w `common.types`
+- **`use_proto_plus=False`** w client.py — proto-plus typy nadal działają jako wrapper, ale pod spodem jest protobuf natywny
+
 ## GAQL — ograniczenia przy tworzeniu zapytań
 
 - **GAQL nie obsługuje OR** — trzeba osobne zapytania i połączyć wyniki

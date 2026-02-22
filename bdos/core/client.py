@@ -11,6 +11,7 @@ from google.api_core.exceptions import ResourceExhausted
 
 from bdos.core.registry import Account, Credentials
 from bdos.core.store import Store
+from bdos.core.core_learner import CoreLearner
 
 
 class GaqlValidationError(Exception):
@@ -103,6 +104,7 @@ class AdsClient:
     account: Account
     credentials: Credentials
     store: Store | None = None
+    core_learner: CoreLearner | None = None
     _client: Any = field(default=None, repr=False)
 
     def __post_init__(self):
@@ -162,11 +164,11 @@ class AdsClient:
                     duration_ms=duration_ms,
                     error=error_msg
                 )
-                if error_msg:
+                if error_msg and self.core_learner:
                     try:
-                        match = self.store.error_match(error_msg)
+                        match = self.core_learner.match(error_msg)
                         if not match:
-                            self.store.error_record(
+                            self.core_learner.record(
                                 pattern=error_msg[:120],
                                 message=f"Błąd API: {error_msg[:200]}",
                                 fix="Sprawdź zapytanie GAQL i nazwy pól.",
@@ -295,10 +297,10 @@ class AdsClient:
         """Zamień surowy błąd API na czytelny komunikat z sugestią naprawy."""
         raw = str(exc)
 
-        # Sprawdź znane wzorce w store
+        # Sprawdź znane wzorce w CoreLearner
         known_fix = None
-        if self.store:
-            known_fix = self.store.error_match(raw)
+        if self.core_learner:
+            known_fix = self.core_learner.match(raw)
 
         # Sprawdź KNOWN_FIXES z walidatora
         if not known_fix:
@@ -316,11 +318,11 @@ class AdsClient:
         else:
             msg = f"Błąd Google Ads API:\n  {raw[:500]}"
 
-        # Zapisz wzorzec w store
-        if self.store:
+        # Zapisz wzorzec w CoreLearner
+        if self.core_learner:
             # Wyciągnij krótki pattern (pierwszy wiersz błędu)
             short = raw.split("\n")[0][:100]
-            self.store.error_record(short, msg[:200], "Sprawdź zapytanie GAQL.")
+            self.core_learner.record(short, msg[:200], "Sprawdź zapytanie GAQL.")
 
         return RuntimeError(msg)
 

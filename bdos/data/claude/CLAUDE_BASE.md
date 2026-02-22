@@ -16,18 +16,18 @@ System ma bazę wiedzy w `bdos/data/`. **MUSISZ** przeczytać odpowiedni plik ZA
 
 **knowledge-scripts.md** zawiera prawidłowe API obiektów (QueryResult, Finding, DiagnosticReport), encje SCHEMA, pułapki GAQL. Bez tego będziesz zgadywać nazwy atrybutów i skrypt się wysypie.
 
-**knowledge-learner.md** (`bdos/data/knowledge-learner.md`) — jak działa system uczenia się. CZYTAJ i ZAPISUJ kontekst Learnera przy KAŻDEJ pracy z kontem.
+**knowledge-account-learner.md** (`bdos/data/knowledge-account-learner.md`) — jak działa system uczenia się konta. CZYTAJ i ZAPISUJ kontekst Account Learnera przy KAŻDEJ pracy z kontem.
 
 **NIE ZGADUJ API** — przeczytaj knowledge-scripts.md. Każdy błąd = crash i zła jakość doświadczenia użytkownika.
 
-## Uczenie się z błędów — OBOWIĄZKOWE
+## Core Learner — uczenie się z błędów
 
 Gdy napotkasz błąd API lub skryptu:
 
 1. **Napraw go** — od razu, nie pytaj użytkownika czy chce naprawić
-2. **Zapisz pattern w store** — żeby system rozpoznał go następnym razem:
+2. **Zapisz pattern przez Core Learner** — żeby system rozpoznał go następnym razem:
    ```python
-   ctx.store.error_record(
+   ctx.core_learner.record(
        pattern="fragment tekstu błędu",
        message="Czytelny opis co poszło nie tak",
        fix="Co zrobić żeby naprawić",
@@ -41,13 +41,13 @@ Gdy napotkasz błąd API lub skryptu:
 
 **Przed każdym zapytaniem API** sprawdź czy znany pattern:
 ```python
-match = ctx.store.error_match("tekst błędu")
+match = ctx.core_learner.match("tekst błędu")
 if match:
     print(f"Znany problem: {match['message']}\nFix: {match['fix']}")
 ```
 
 System uczy się **na dwóch poziomach**:
-- **store.db (error_patterns)** — automatyczny pattern matching, szybki, per-maszyna
+- **Core Learner (error_patterns w store.db)** — automatyczny pattern matching, szybki, per-maszyna
 - **my/knowledge/api-lessons.md** — opis lekcji, czytelny dla Claude w każdej sesji
 
 Im więcej pracujesz, tym mniej błędów — system pamięta rozwiązania.
@@ -83,6 +83,7 @@ bdos/
 ├── cli.py                  # Typer CLI
 ├── core/
 │   ├── client.py           # Google Ads API wrapper (google-ads lib)
+│   ├── core_learner.py     # Uczenie się z błędów API (wzorce, fixy)
 │   ├── store.py            # SQLite: cache, snapshoty, op_log
 │   ├── registry.py         # Wczytuje konta z ~/.bdos/accounts.yaml
 │   └── formatter.py        # Wyniki → tekst (max 30 linii)
@@ -90,7 +91,7 @@ bdos/
 │   ├── query_engine.py     # Dynamiczny GAQL builder (SCHEMA + build + execute)
 │   ├── rule_engine.py      # Reguły diagnostyczne z YAML konta
 │   ├── operator.py         # Mutacje z dry-run, safety, logami
-│   └── learner.py          # Uczenie się z historii konta (wzorce, sugestie)
+│   └── learner.py          # AccountLearner — uczenie się z historii konta (wzorce, sugestie)
 └── integrations/
     ├── sheets.py           # Google Sheets API (odczyt/zapis)
     ├── pricing.py          # Analiza cenowa (Price Panda Pro → Sheets → raporty)
@@ -112,7 +113,9 @@ store.db — auto-tworzone
 
 **gaql_validator.py**: waliduje GAQL przed wysłaniem do API. Sprawdza: pole w WHERE musi być w SELECT, brak obsługi != i OR, podejrzane wartości micros. Wpięty automatycznie w client.query().
 
-**store.py**: SQLite z 6 tabelami: query_cache (hash klucz, zlib data, TTL), metric_snapshots (dzienne metryki per kampania), op_log (każda operacja), account_actions (log akcji per konto — Learner), account_insights (wyciągnięte wnioski — Learner), error_patterns (znane wzorce błędów z fixami). Metoda sql() do surowych zapytań.
+**core_learner.py**: uczenie się z błędów API. CoreLearner: record() zapisuje wzorzec, match() szuka pasującego, seed() wstawia pre-zdefiniowane wzorce. Tabela error_patterns w store.db.
+
+**store.py**: SQLite z 6 tabelami: query_cache (hash klucz, zlib data, TTL), metric_snapshots (dzienne metryki per kampania), op_log (każda operacja), account_actions (log akcji per konto — AccountLearner), account_insights (wyciągnięte wnioski — AccountLearner), error_patterns (znane wzorce błędów — CoreLearner). Metoda sql() do surowych zapytań.
 
 **registry.py**: wczytuje ~/.bdos/accounts.yaml, zwraca listę kont. Pydantic model: name, id, currency, rules[], safety{}.
 
@@ -122,7 +125,7 @@ store.db — auto-tworzone
 
 **operator.py**: set_budget, pause, enable, add_negatives, set_bid, create_rsa. Domyślnie dry-run (preview). Snapshot przed zmianą. Limity z safety w YAML konta. Loguje do op_log.
 
-**learner.py**: uczy się z historii użytkowania konta. record() loguje akcje, build_insights() wyciąga wzorce/progi/luki, get_suggestions() proponuje kolejne kroki, get_account_context() daje Claude sformatowane podsumowanie. Heurystyki, nie ML.
+**learner.py**: AccountLearner — uczy się z historii użytkowania konta. record() loguje akcje, build_insights() wyciąga wzorce/progi/luki, get_suggestions() proponuje kolejne kroki, get_account_context() daje Claude sformatowane podsumowanie. Heurystyki, nie ML.
 
 **sheets.py**: odczyt/zapis Google Sheets. `read_sheet_as_dicts()` → list[dict] z nagłówkami. Czytelne błędy przy braku scope.
 
@@ -223,7 +226,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **WYJĄTEK**: `average_cpc` nadal w micros — dziel przez 1_000_000
 - `Finding.raw_data` NIE `Finding.data`
 - `DiagnosticReport.period` NIE `DiagnosticReport.days`
-- `BdosContext` pole to `ctx.reg` NIE `ctx.registry`
+- `BdosContext` pole to `ctx.reg` NIE `ctx.registry`. Pola: ctx.client, ctx.engine, ctx.store, ctx.account_learner (AccountLearner), ctx.core_learner (CoreLearner), ctx.reg, ctx.account
 - `Registry()` properties to NIE metody — pisz `reg.xyz` NIE `reg.xyz()`
 - Klasa to `AdsClient` NIE `GoogleAdsClient`
 
@@ -267,7 +270,7 @@ Jeśli brakuje kalkulacji — dodaj ją do kodu, nie licz w odpowiedzi.
 ```python
 from bdos import connect
 ctx = connect("alias-konta")
-# ctx.client, ctx.engine, ctx.store, ctx.learner, ctx.account, ctx.customer_id
+# ctx.client, ctx.engine, ctx.store, ctx.account_learner, ctx.core_learner, ctx.account, ctx.customer_id
 ```
 
 **NIGDY** nie pisz ręcznie importów Registry/AdsClient/Store. `connect()` eliminuje błędy z nazwami klas, kolejnością argumentów i encodingiem stdout.
@@ -295,7 +298,7 @@ Jeśli użytkownik się zgodzi → uruchom `/bdos-setup`.
 ### "Sprawdź/zdiagnozuj konto X" / "Wyniki konta X"
 1. `account = Registry().get(alias)`
 2. Jeśli brak reguł → zaproponuj konfigurację (patrz wyżej)
-3. **Przeczytaj kontekst Learnera**: `Learner(Store()).get_account_context(account.id)` — uwzględnij insighty i sugestie
+3. **Przeczytaj kontekst Account Learnera**: `AccountLearner(Store()).get_account_context(account.id)` — uwzględnij insighty i sugestie
 4. Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md`
 5. Uruchom `RuleEngine(engine, store).run(account, days)` LUB ad-hoc query przez QueryEngine
 6. Wyniki posortowane: high → medium → low
@@ -323,18 +326,18 @@ Przeczytaj `bdos/data/knowledge-pricing.md`. Użyj `/bdos-price-panda` lub ręcz
 4. Prezentacja w tabelkach — podsumowanie, top performers, promo, overpriced, price-sensitive
 5. **Po analizie**: `learner.record(account.id, "analyze_pricing", detail={...})`
 
-### Learner — kiedy czytać/pisać
+### Account Learner — kiedy czytać/pisać
 
 **Przed analizą konta** — zawsze przeczytaj kontekst:
 ```python
 from bdos import connect
 ctx = connect("alias-konta")
-print(ctx.learner.get_account_context(ctx.account.id))
+print(ctx.account_learner.get_account_context(ctx.account.id))
 ```
 
 **Po każdej akcji na koncie** — zapisz co zrobiłeś:
 ```python
-ctx.learner.record(ctx.account.id, action_type, entity_type=..., entity_name=...,
+ctx.account_learner.record(ctx.account.id, action_type, entity_type=..., entity_name=...,
                    detail={...}, context={...}, metrics={...})
 ```
 

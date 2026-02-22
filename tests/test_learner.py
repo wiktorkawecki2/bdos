@@ -1,13 +1,13 @@
-"""Testy Learner — uczenie się z historii konta."""
+"""Testy AccountLearner — uczenie się z historii konta."""
 
 from datetime import datetime, timedelta
 
-from bdos.engine.learner import Learner, AVAILABLE_ANALYSES
+from bdos.engine.learner import AccountLearner, AVAILABLE_ANALYSES
 
 
 def test_record_and_get_history(store):
     """Zapis akcji + odczyt z historii."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     rid = learner.record("111", "diagnose", detail={"findings": 3})
     assert isinstance(rid, int)
 
@@ -19,7 +19,7 @@ def test_record_and_get_history(store):
 
 def test_record_full_fields(store):
     """Zapis ze wszystkimi polami."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     learner.record(
         "111", "optimize_negatives",
         entity_type="search_terms", entity_name="Brand PL",
@@ -37,7 +37,7 @@ def test_record_full_fields(store):
 
 def test_history_filter_by_type(store):
     """Filtrowanie historii po action_type."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     learner.record("111", "diagnose")
     learner.record("111", "query")
     learner.record("111", "diagnose")
@@ -49,7 +49,7 @@ def test_history_filter_by_type(store):
 
 def test_history_separate_accounts(store):
     """Konta nie mieszają się."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     learner.record("111", "diagnose")
     learner.record("222", "query")
 
@@ -59,7 +59,7 @@ def test_history_separate_accounts(store):
 
 def test_action_counts(store):
     """Liczenie akcji per typ."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     learner.record("111", "diagnose")
     learner.record("111", "diagnose")
     learner.record("111", "query")
@@ -73,7 +73,7 @@ def test_action_counts(store):
 
 def test_last_analysis_dates(store):
     """Daty ostatnich analiz per typ."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     learner.record("111", "diagnose")
     learner.record("111", "analyze_search_terms")
     learner.record("111", "query")  # nie jest analizą
@@ -86,7 +86,7 @@ def test_last_analysis_dates(store):
 
 def test_build_insights_gaps(store):
     """Wykrywanie luk — analiza nigdy nie robiona."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     # Zapisz jedną analizę
     learner.record("111", "analyze_search_terms")
 
@@ -104,7 +104,7 @@ def test_build_insights_gaps(store):
 
 def test_build_insights_patterns(store):
     """Wykrywanie powtarzających się sekwencji."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Symuluj 4 sesje z tym samym wzorcem: diagnose → analyze_search_terms
     # Każda sesja rozdzielona przerwą > 30 min
@@ -141,7 +141,7 @@ def test_build_insights_patterns(store):
 
 def test_build_insights_thresholds(store):
     """Uczenie się progów reakcji z metryk."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Kilka optymalizacji z metrykami CPA
     for cpa in [180, 200, 220, 190]:
@@ -167,7 +167,7 @@ def test_build_insights_thresholds(store):
 
 def test_build_insights_no_actions(store):
     """Build insights bez żadnych akcji — nie powinien wyrzucić błędu."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     learner.build_insights("111")  # nie powinien crashować
     insights = learner.get_insights("111")
     assert insights == []
@@ -175,7 +175,7 @@ def test_build_insights_no_actions(store):
 
 def test_suggestions_periodic(store):
     """Sugestia periodic_review gdy analiza stara > 14 dni."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Stara analiza (20 dni temu)
     old_date = (datetime.now() - timedelta(days=20)).isoformat()
@@ -199,7 +199,7 @@ def test_suggestions_periodic(store):
 
 def test_suggestions_new_capability(store):
     """Sugestia nowej analizy — nigdy nie próbowanej."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Zapisz tylko diagnose — reszta nigdy nie robiona
     learner.record("111", "diagnose")
@@ -213,7 +213,7 @@ def test_suggestions_new_capability(store):
 
 def test_suggestions_follow_up(store):
     """Follow-up po optymalizacji z ostatnich dni."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Optymalizacja 5 dni temu
     old_date = (datetime.now() - timedelta(days=5)).isoformat()
@@ -232,7 +232,7 @@ def test_suggestions_follow_up(store):
 
 def test_suggestions_no_follow_up_for_fresh_action(store):
     """Brak follow-up dla akcji < 3 dni temu (za wcześnie)."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Optymalizacja 1 dzień temu
     yesterday = (datetime.now() - timedelta(days=1)).isoformat()
@@ -250,7 +250,7 @@ def test_suggestions_no_follow_up_for_fresh_action(store):
 
 def test_suggestions_sorted_by_priority(store):
     """Sugestie posortowane: high → medium → low."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Optymalizacja 5 dni temu (da follow-up = high)
     old_date = (datetime.now() - timedelta(days=5)).isoformat()
@@ -278,7 +278,7 @@ def test_suggestions_sorted_by_priority(store):
 
 def test_get_account_context(store):
     """Kontekst konta — formatowany tekst."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     learner.record("111", "diagnose", detail={"findings": 3})
     learner.record("111", "analyze_search_terms")
     learner.record("111", "optimize_negatives",
@@ -294,7 +294,7 @@ def test_get_account_context(store):
 
 def test_get_account_context_empty(store):
     """Kontekst dla konta bez historii — sugestie nowych analiz."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
     context = learner.get_account_context("111")
     # Bez historii nie ma sekcji "Historia konta", ale są sugestie nowych analiz
     assert "Historia konta" not in context
@@ -304,7 +304,7 @@ def test_get_account_context_empty(store):
 
 def test_action_cleanup(store):
     """Cleanup starych akcji."""
-    learner = Learner(store)
+    learner = AccountLearner(store)
 
     # Stara akcja (7 miesięcy temu)
     old_date = (datetime.now() - timedelta(days=210)).isoformat()

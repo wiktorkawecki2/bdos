@@ -34,9 +34,9 @@ Potem wykonaj kroki:
 2. **Sprawdź czy konto ma reguły**
    Jeśli `account.configured == False` lub `len(account.rules) == 0` → zaproponuj ustalenie reguł i kontekstu biznesowego (skill `/bdos-setup`). Jeśli użytkownik odmówi — kontynuuj bez reguł.
 
-3. **Przeczytaj kontekst Learnera**
+3. **Przeczytaj kontekst Account Learnera**
    ```python
-   print(ctx.learner.get_account_context(ctx.account.id))
+   print(ctx.account_learner.get_account_context(ctx.account.id))
    ```
    Uwzględnij insighty i sugestie w analizie.
 
@@ -55,7 +55,7 @@ Potem wykonaj kroki:
 
 6. **Zapisz akcję**
    ```python
-   ctx.learner.record(ctx.account.id, "diagnose",
+   ctx.account_learner.record(ctx.account.id, "diagnose",
        detail={"findings": len(report.findings),
                "high": len(report.high),
                "days": 30})
