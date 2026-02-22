@@ -218,7 +218,7 @@ ORDER BY metrics.conversions_value DESC
 
 Kampanię Brand rozpoznajemy wieloetapowo — żaden sygnał sam w sobie nie jest 100% pewny, ale razem dają pewność:
 
-1. **Nazwa kampanii** — zawiera słowo "brand", "B1", "SmartBrand" lub podobne. To najsilniejszy sygnał, ale nie zawsze jednoznaczny.
+1. **Nazwa kampanii** — zawiera słowo "brand" (case-insensitive). To najsilniejszy sygnał, ale nie zawsze jednoznaczny.
 2. **Typ kampanii** — Brand to ZAWSZE kampania Search. PMax, Shopping, DG, Display — to nie są kampanie brandowe (nawet jeśli łapią ruch brandowy).
 3. **Współczynnik konwersji** — kampanie Brand mają z reguły najwyższy Conv.Rate i ROAS na koncie (użytkownicy szukają marki → wysoka intencja zakupu). Jeśli kampania Search ma ROAS 3-10x wyższy niż inne — to silny sygnał Brand.
 4. **Słowa kluczowe** — pasują do nazwy domeny, nazwy sklepu lub nazwy marki. Np. dla sklepu `dobrehaki.pl` keywords to: "dobre haki", "dobrehaki", "dobrehaki.pl", "dobre haki pl". Zweryfikuj porównując keywords z:
@@ -226,7 +226,7 @@ Kampanię Brand rozpoznajemy wieloetapowo — żaden sygnał sam w sobie nie jes
    - Nazwą firmy/marki widoczną na stronie docelowej
 
 **Algorytm klasyfikacji:**
-- Jeśli nazwa kampanii zawiera "brand/Brand/B1" + typ = Search → **Brand** (pewność wysoka)
+- Jeśli nazwa kampanii zawiera "brand" + typ = Search → **Brand** (pewność wysoka)
 - Jeśli typ = Search + ROAS >3x średniej konta + keywords = nazwa domeny → **Brand** (pewność wysoka)
 - Jeśli tylko nazwa zawiera "brand" ale typ ≠ Search → **nie klasyfikuj jako Brand**, zaznacz wątpliwość
 
