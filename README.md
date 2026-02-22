@@ -237,6 +237,17 @@ Pliki, które nigdy nie są nadpisywane przez aktualizacje:
 
 Po dodaniu plików uruchom w **terminalu**: `bdos update --regenerate` — żeby Claude je widział.
 
+## Etykiety zmian
+
+Każda zmiana wprowadzona przez BDOS na koncie Google Ads jest automatycznie oznaczana etykietą **`BDOS:DD.MM`** (np. `BDOS:22.02`). Dotyczy to kampanii, grup reklam, reklam, słów kluczowych, budżetów — wszystkiego co zostało utworzone lub zmodyfikowane.
+
+Dzięki temu zawsze możesz:
+- W Google Ads przefiltrować elementy po etykiecie `BDOS:*` i zobaczyć co zostało zmienione
+- Sprawdzić datę zmiany (dzień i miesiąc w etykiecie)
+- W Claude Code napisać `"Pokaż zmiany BDOS z 22.02"` — system znajdzie wszystkie elementy z tą etykietą
+
+> Jeśli nie chcesz etykiet na danym koncie, powiedz Claude: *"Wyłącz etykiety na tym koncie"*.
+
 ## Odpowiedzialność
 
 BDOS AI to narzędzie wspomagające zarządzanie kampaniami Google Ads.

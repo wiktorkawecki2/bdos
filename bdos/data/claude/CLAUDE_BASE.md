@@ -140,6 +140,12 @@ Operator module (dry-run domyślnie). Po akcji: `ctx.account_learner.record(...)
 ### "Twórz kampanię / reklamę / keywords"
 Przeczytaj `knowledge-creation.md`. Operator module z dry-run.
 
+### Etykiety zmian — OBOWIĄZKOWE
+
+**ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEGO elementu, który tworzysz lub modyfikujesz na koncie Google Ads: kampanie, grupy reklam, reklamy, słowa kluczowe, budżety — wszystko. Bez wyjątków.
+
+Jeśli konto ma `skip_labels: true` w regułach — nie dodawaj etykiet.
+
 ### "Strategia / bid strategy / skalowanie"
 Przeczytaj `knowledge-strategy.md`.
 
