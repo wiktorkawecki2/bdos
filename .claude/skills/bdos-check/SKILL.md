@@ -1,5 +1,5 @@
 ---
-description: Use when user asks about account health, performance problems, campaign issues, diagnostics, or wants to check how an account is doing
+description: Use when user asks about account health, performance, diagnostics, or wants to check how a Google Ads account is doing
 ---
 
 Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj rekomendacje.
@@ -9,7 +9,7 @@ Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera szcze
 ## Konta w systemie
 !`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, reguły: {\"ustalone\" if a.configured else \"brak\"})') for a in accs] if accs else print('Brak kont w systemie')"`
 
-Zapytaj użytkownika które konto zdiagnozować. Pokaż **tabelkę** z kolumnami: Konto | Reguły (✅ ustalone / ❌ brak). NIE pokazuj aliasów.
+Zapytaj użytkownika które konto zdiagnozować. Pokaż **tabelkę** z kolumnami: Konto | Reguły (ustalone / brak). NIE pokazuj aliasów.
 
 Potem wykonaj kroki:
 
@@ -22,7 +22,7 @@ Potem wykonaj kroki:
    ```
 
 2. **Sprawdź czy konto ma reguły**
-   Jeśli `account.configured == False` lub `len(account.rules) == 0` → zaproponuj ustalenie reguł i kontekstu biznesowego (skill `/bdos-first-login`). Jeśli użytkownik odmówi — kontynuuj bez reguł.
+   Jeśli `account.configured == False` lub `len(account.rules) == 0` → zaproponuj ustalenie reguł i kontekstu biznesowego (skill `/bdos-setup`). Jeśli użytkownik odmówi — kontynuuj bez reguł.
 
 3. **Przeczytaj kontekst Learnera**
    ```python

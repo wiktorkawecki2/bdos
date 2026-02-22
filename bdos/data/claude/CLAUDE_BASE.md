@@ -288,7 +288,7 @@ Gdy pracujesz z kontem (`account.configured == False` lub `len(account.rules) ==
 > Dla tego konta nie mam jeszcze reguł ani kontekstu biznesowego (cel, targety, progi). Chcesz to teraz ustawić? Zajmie to 2 minuty — zapytam o cel konta i dopasowuję reguły do danych.
 
 Jeśli użytkownik odmówi → pracuj bez reguł, ale **nie pytaj ponownie w tej sesji**.
-Jeśli użytkownik się zgodzi → uruchom `/bdos-first-login`.
+Jeśli użytkownik się zgodzi → uruchom `/bdos-setup`.
 
 **NIGDY nie pisz** "konto nie jest skonfigurowane" — użytkownik może pomyśleć, że chodzi o konfigurację konta Google Ads. Pisz konkretnie czego brakuje: **reguł, kontekstu biznesowego, celów optymalizacji**.
 
@@ -303,7 +303,7 @@ Jeśli użytkownik się zgodzi → uruchom `/bdos-first-login`.
 
 ### "Dodaj konto" → `/bdos-add-account`
 
-### "Pokaż/zmień reguły" → `/bdos-rules`
+### "Pokaż/zmień reguły" → `/bdos-setup`
 
 ### "Zmień budżet / wstrzymaj / wyklucz frazy"
 Operator module (dry-run domyślnie). Przeczytaj `bdos/data/knowledge-creation.md` przed tworzeniem reklam.
@@ -316,7 +316,7 @@ Przeczytaj `bdos/data/knowledge-creation.md`. Operator module z dry-run.
 Przeczytaj `bdos/data/knowledge-strategy.md`.
 
 ### "Analiza cen / promocje / pricing / Price Panda"
-Przeczytaj `bdos/data/knowledge-pricing.md`. Użyj `/bdos-price-analysis` lub ręcznie:
+Przeczytaj `bdos/data/knowledge-pricing.md`. Użyj `/bdos-price-panda` lub ręcznie:
 1. Sprawdź `account.price_sheet_id` (jeśli brak → zapytaj o ID arkusza)
 2. `from bdos.integrations.pricing import build_report`
 3. `report = build_report(account, reg, target_roas=...)`

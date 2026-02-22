@@ -105,7 +105,7 @@ Po dodaniu konta (lub kont) od razu powiedz:
 
 > Konto dodane! Zanim zaczniemy — muszę poznać Twoje cele, żeby dopasować system do Twojego konta.
 
-I **natychmiast uruchom procedurę first-login** (skill bdos-first-login) dla dodanego konta. Jeśli dodano wiele kont — zapytaj od którego zacząć.
+I **natychmiast uruchom procedurę konfiguracji** (skill bdos-setup) dla dodanego konta. Jeśli dodano wiele kont — zapytaj od którego zacząć.
 
 Po konfiguracji wyjaśnij **prostym językiem**:
 
@@ -125,5 +125,5 @@ Napisz np. *"Zdiagnozuj konto"* albo *"Pokaż wyniki za ostatni tydzień"* — i
 - **NIGDY nie pokazuj aliasu** użytkownikowi — to wewnętrzny identyfikator, nic mu nie mówi. Pokazuj nazwę konta.
 - NIE pytaj o alias, nazwę ani walutę — system pobiera je automatycznie z API
 - **Wywoływaj TYLKO gotowe funkcje z `bdos.core.onboarding`** — NIE pisz logiki API inline, NIE pisz własnych zapytań GAQL
-- **Po dodaniu konta OD RAZU uruchom first-login** — nie każ użytkownikowi robić tego osobno
+- **Po dodaniu konta OD RAZU uruchom konfigurację (bdos-setup)** — nie każ użytkownikowi robić tego osobno
 - **NIE rozbijaj tabeli** na grupy/kraje/typy — zawsze jedna tabela posortowana po koszcie

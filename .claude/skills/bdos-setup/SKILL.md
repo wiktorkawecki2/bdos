@@ -1,17 +1,40 @@
 ---
-description: Use when a Google Ads account needs first-time configuration, onboarding, goal setting, or KPI targets
+description: Use when user wants to set up, configure, or edit rules, goals, KPIs, or business context for a Google Ads account
 ---
 
-Skonfiguruj konto Google Ads przy pierwszym użyciu (first login).
+Konfiguracja konta Google Ads — ustaw reguły, cele, KPI i kontekst biznesowy.
 
-Procedura uruchamiana gdy `account.configured == False`. Przeprowadza pełną konfigurację: raport otwarcia, cel, targety, reguły, safety.
+Przed analizą przeczytaj `bdos/data/knowledge-diagnostics.md` — zawiera instrukcje analizy (enumy, gdzie szukać lokalizacji per typ kampanii, zasady filtrowania).
 
-## Nieskonfigurowane konta
-!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=[a for a in Registry().all() if not a.configured]; print(f'Do skonfigurowania: {len(accs)}'); [print(f'- {a.name} (alias: {a.alias})') for a in accs] if accs else print('Wszystkie konta skonfigurowane')"`
+## Konta w systemie
+!`python -c "import sys; sys.stdout.reconfigure(encoding='utf-8'); from bdos.core.registry import Registry; accs=Registry().all(); [print(f'- {a.name} (alias: {a.alias}, reguły: {\"ustalone\" if a.configured else \"brak\"})') for a in accs] if accs else print('Brak kont w systemie')"`
 
-Zapytaj użytkownika które konto skonfigurować (pokaż **nazwy**, NIE aliasy).
+Zapytaj użytkownika o które konto chodzi. Pokaż **tabelkę** z kolumnami: Konto | Reguły (ustalone / brak). NIE pokazuj aliasów.
 
-## Krok 1 — Raport otwarcia
+---
+
+## Rozgałęzienie — co dalej?
+
+Po wybraniu konta sprawdź czy ma reguły:
+
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.core.registry import Registry
+registry = Registry()
+account = registry.get(alias)
+has_rules = account.configured and len(account.rules) > 0
+```
+
+- **Jeśli konto NIE MA reguł** (`has_rules == False`) → przejdź do **Sekcja A: Pełna konfiguracja**
+- **Jeśli konto MA reguły** (`has_rules == True`) → przejdź do **Sekcja B: Pokaż i edytuj reguły**
+
+---
+
+## Sekcja A: Pełna konfiguracja (konto bez reguł)
+
+Przeprowadza pełną konfigurację: raport otwarcia, cel, targety, reguły, safety.
+
+### Krok 1 — Raport otwarcia
 
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')
@@ -33,25 +56,25 @@ Pokaż raport w tabelkach:
 - **Mediany** — mediana CPA, ROAS, CPC, kosztu kampanii
 - **Oczywiste problemy** — lista (jeśli są)
 
-## Krok 2 — Cel biznesowy
+### Krok 2 — Cel biznesowy
 
 Zapytaj: **Jaki jest główny cel tego konta?**
 - **E-commerce** — sprzedaż online, ROAS jest kluczowy
 - **Lead generation** — pozyskiwanie leadów/zapytań, CPA jest kluczowy
 - **Brand** — budowanie rozpoznawalności, Impression Share jest kluczowy
 
-## Krok 3 — Targetowe KPI
+### Krok 3 — Targetowe KPI
 
 Zależnie od celu zapytaj o target:
 - **E-commerce**: "Jaki ROAS% jest Twoim celem? (np. 500%)" — zaproponuj medianę z raportu jeśli użytkownik nie wie. Opcjonalnie: targetowy CPA.
 - **Lead gen**: "Jaki CPA jest Twoim celem? (np. 80 PLN)" — zaproponuj medianę z raportu.
 - **Brand**: "Jaki maksymalny CPA akceptujesz jako safety net?" — zaproponuj 2x medianę.
 
-## Krok 4 — Dodatkowy kontekst
+### Krok 4 — Dodatkowy kontekst
 
 Zapytaj: "Czy jest coś ważnego, co powinienem wiedzieć o tym koncie? Np. sezonowość, marża, planowane zmiany, wrażliwość cenowa. Możesz pominąć."
 
-## Krok 5 — Generuj reguły i safety
+### Krok 5 — Generuj reguły i safety
 
 ```python
 from bdos.core.onboarding import (
@@ -75,7 +98,7 @@ Pokaż podsumowanie:
 - Tabela reguł (nazwa, severity, encja, warunek)
 - Limity bezpieczeństwa (max zmiana%, confirm powyżej, mutacje/h)
 
-## Krok 6 — Zapisz do accounts.yaml
+### Krok 6 — Zapisz do accounts.yaml
 
 ```python
 from datetime import date
@@ -95,7 +118,7 @@ account_data = build_account_data(
 registry.save_account(account.alias, account_data)
 ```
 
-## Krok 7 — Baseline snapshot
+### Krok 7 — Baseline snapshot
 
 ```python
 from bdos.core.store import Store
@@ -109,7 +132,7 @@ for camp in report.top_campaigns:
     store.snapshot_save(account.id, "campaigns", camp["name"], period_key, camp)
 ```
 
-## Krok 8 — Podsumowanie i kontynuacja
+### Krok 8 — Podsumowanie i kontynuacja
 
 Pokaż podsumowanie konfiguracji, potem wyjaśnij **prostym językiem**:
 
@@ -128,9 +151,42 @@ Napisz np. *"Zdiagnozuj konto"* — zobaczysz które kampanie wymagają uwagi.
 
 Jeśli ta procedura została uruchomiona z diagnozy — kontynuuj diagnostykę. Jeśli z query — kontynuuj zapytanie.
 
+---
+
+## Sekcja B: Pokaż i edytuj reguły (konto z regułami)
+
+1. Wczytaj konto z ~/.bdos/accounts.yaml (klucz = alias)
+2. Pokaż aktualne reguły w czytelnej formie:
+
+   HIGH: CPA za wysokie — campaigns — cpa > 150
+   HIGH: Marnowanie na frazy — search_terms — cost > 80 AND conversions = 0
+   MEDIUM: Ograniczenie budżetowe — campaigns — search_lost_is_budget > 15
+   LOW: Słaby CTR — campaigns — ctr < 0.02 AND impressions > 1000
+
+3. Zapytaj co chcę zrobić:
+   - Dodać nową regułę
+   - Usunąć regułę
+   - Zmienić próg w istniejącej regule
+   - Skopiować reguły z innego konta
+   - Zresetować do proponowanych (przelicz z danych konta)
+
+4. Po zmianach — zapisz zaktualizowany plik YAML
+
+Reguły mają format:
+```yaml
+- name: "Czytelna nazwa"
+  entity: campaigns | keywords | search_terms | ads | adgroups
+  condition: "wyrażenie logiczne"
+  severity: high | medium | low
+  message: "Template z {placeholderami}"
+  compare: previous_period  # opcjonalnie
+```
+
+---
+
 ## Ważne
 
-- NIE pomijaj żadnego kroku — użytkownik musi widzieć raport i zatwierdzić cel/targety
+- NIE pomijaj żadnego kroku w Sekcji A — użytkownik musi widzieć raport i zatwierdzić cel/targety
 - Zaproponuj konkretne wartości KPI na podstawie median (użytkownik może zmienić)
 - Kontekst (krok 4) jest opcjonalny — nie naciskaj jeśli użytkownik chce pominąć
 - Wszystkie komunikaty w języku branży reklamowej, nie technicznym
