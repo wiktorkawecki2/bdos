@@ -4,7 +4,8 @@ description: Use when user asks about bid strategies, scaling campaigns, budget 
 
 Strategia, bid strategy, skalowanie i budżety kampanii Google Ads.
 
-**Przed analizą przeczytaj knowledge-domain.md** — tam matryca bid strategy, progi skalowania, budżety, sezonowość.
+**Przed analizą przeczytaj knowledge-domain.md** — matryca bid strategy, progi skalowania, budżety, sezonowość.
+**Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, bidding, wykluczenia.
 
 ## Konta w systemie
 

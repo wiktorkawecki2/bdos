@@ -34,6 +34,7 @@ Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komuni
 ## Baza wiedzy
 
 - **knowledge-domain.md** — Jak analizować kampanie: zasady, brand, bid strategy, skalowanie, prezentacja danych
+- **knowledge-pmax-shopping.md** — Kompendium PLA & PMax: kolejność startowa, feed-only, struktura, bidding, feed, wykluczenia, checklist
 - **knowledge-scripts.md** — Jak rozmawiać z API: enumy, GAQL, SCHEMA, mutacje, pułapki
 
 Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z plików powyżej.
@@ -100,7 +101,7 @@ Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
 - **Geo**: PRESENCE = dobrze dla lokalnych | PRESENCE_OR_INTEREST = źle (ludzie szukający O mieście)
 - **Brand**: Brand = tylko Search + nazwa "brand" | NIE chwal ROAS | śledź IS, kliknięcia, trend
 - **Bid strategy**: Brak celu ≠ problem | Diagnozuj: ROAS + IS + trend + ryzyko | Learning period 7-14 dni
-- **Skalowanie**: Max +20% budżetu/tydzień | Jeden czynnik naraz | Monitoring 3 dni po zmianie
+- **Skalowanie**: 10-20% m/m (przy promocjach mocniej) | Jeden czynnik naraz | Monitoring 3 dni po zmianie
 - **Prezentacja**: Tabelki | conv_value ZAWSZE | "by conversion time" | ROAS % (551%) | Conv.Rate nie CR | NIE aliasy
 - **Kalkulacje**: Kod liczy, Claude interpretuje. NIGDY nie licz ręcznie. Derived metrics pre-kalkulowane przez QueryEngine._add_derived()
 

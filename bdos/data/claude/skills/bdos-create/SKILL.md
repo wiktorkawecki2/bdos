@@ -4,6 +4,8 @@ description: Use when user wants to create campaigns, ads, keywords, ad groups, 
 
 Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Google Ads.
 
+**Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, feed, bidding.
+
 ## Konta w systemie
 
 Uruchom skrypt żeby pobrać listę kont:

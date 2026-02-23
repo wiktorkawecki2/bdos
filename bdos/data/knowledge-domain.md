@@ -45,19 +45,33 @@ Kampanię Brand rozpoznajemy wieloetapowo:
 
 | Strategia | Cel | Wymagania | Kiedy stosować |
 |---|---|---|---|
-| **Manual CPC** | Pełna kontrola stawek | Czas na optymalizację | Nowe kampanie z małym budżetem, testowanie |
-| **Enhanced CPC** | CPC z lekkim Smart Bidding | Min. 15 konwersji/msc | Przejście z Manual CPC, niski budżet |
-| **Maximize Clicks** | Maksymalizacja ruchu | Budżet dzienny ustawiony | Brand kampanie, budowanie ruchu |
-| **Target CPA** | Kontrola kosztu konwersji | Min. 30 konwersji/msc (15 to minimum) | Lead gen, stabilne konwersje |
+| **Manual CPC** | Pełna kontrola stawek | Czas na optymalizację | Nowe kampanie, testowanie, start |
+| **Maximize Conv. Value** | Maksymalizacja wartości w budżecie | Min. 15 konwersji + tracking wartości | E-commerce po zebraniu danych z Manual CPC |
+| **Maximize Conversions** | Maksymalizacja konwersji w budżecie | Min. 15 konwersji | Lead gen po zebraniu danych z Manual CPC |
 | **Target ROAS** | Kontrola zwrotu z reklam | Min. 50 konwersji/msc + tracking wartości | E-commerce z historią konwersji |
-| **Maximize Conversions** | Maksymalizacja konwersji w budżecie | Budżet dzienny ustawiony ściśle | Gdy brakuje danych na Target CPA |
-| **Maximize Conv. Value** | Maksymalizacja wartości w budżecie | Tracking wartości konwersji | Gdy brakuje danych na Target ROAS |
+| **Target CPA** | Kontrola kosztu konwersji | Min. 30-50 konwersji/msc | Lead gen, stabilne konwersje |
+| **Target Impression Share** | Kontrola widoczności | — | Kampanie brandowe (ZAWSZE) |
+
+**Usunięte strategie:**
+- Enhanced CPC (eCPC) — **nie istnieje**, Google usunął tę opcję
+- Maximize Clicks — **unikaj** (generuje najwięcej kliknięć o najniższej jakości)
 
 ### Ścieżka migracji strategii
-1. **Nowe konto / kampania**: Manual CPC → Enhanced CPC (po 15+ konwersji)
-2. **Lead gen stabilny**: Enhanced CPC → Target CPA (po 30+ konwersji/msc)
-3. **E-commerce stabilny**: Enhanced CPC → Target ROAS (po 50+ konwersji/msc)
-4. **Za mało konwersji na target**: Maximize Conversions / Maximize Conv. Value z ścisłym budżetem
+
+**E-commerce:**
+1. Manual CPC → Maximize Conv. Value (po 15+ konwersjach) → Target ROAS (po 50+ konwersjach)
+
+**Lead gen:**
+1. Manual CPC → Maximize Conversions (po 15+ konwersjach) → Target CPA (po 30-50 konwersjach)
+
+**Brand:**
+- Zawsze Target Impression Share. Brand max 10% całościowej inwestycji.
+
+**Zasady:**
+- Sugeruj TYLKO przeskok na wyższy optymalizator — nigdy nie rekomenduj obniżania
+- Zmiana ROAS: 10-20% co 60-90 konwersji
+- Po przerwie w kampanii obniż optymalizator — kampania ma "czkawkę" przy ponownym rozruchu
+- Jeśli kampania nie chce ruszyć → Manual CPC i lekko podbij stawki
 
 ### Pułapki bid strategy
 - Target CPA/ROAS z za agresywnym targetem → kampania przestaje wydawać
@@ -108,9 +122,11 @@ Nie mów "ustaw cel" — przeprowadź diagnostykę:
 ## 5. Skalowanie kampanii
 
 ### Zasady bezpiecznego skalowania
-- **Max +20% budżetu na tydzień** — większe skoki destabilizują Smart Bidding
+- **Bezpieczne tempo: 10-20% miesięcznie (m/m)** — większe skoki destabilizują Smart Bidding
+- Przy akcjach promocyjnych można skalować mocniej
 - Po każdej zmianie: monitoring 3 dni zanim ocenisz wyniki
 - Nie zmieniaj budżetu i strategii jednocześnie — jeden czynnik naraz
+- Formuła: Target budget = Current spend / (1 - IS_lost_budget) — używaj TYLKO utraty z powodu budżetu
 
 ### Progi skalowania
 | Sygnał | Akcja |
