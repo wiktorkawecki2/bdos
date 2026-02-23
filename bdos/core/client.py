@@ -474,7 +474,7 @@ class AdsClient:
             f'WHERE label.name = "{label_name}"'
         )
         if existing:
-            return f"customers/{customer_id}/labels/{existing[0]['id']}"
+            return f"customers/{customer_id}/labels/{existing[0]['label_id']}"
 
         # Utwórz nową
         label = Label()
@@ -489,7 +489,7 @@ class AdsClient:
         return resp.mutate_operation_responses[0].label_result.resource_name
 
     def _tag_campaigns(self, campaign_ids: set[str], label_rn: str):
-        """Dodaj etykietę do kampanii (ignoruj jeśli już ma)."""
+        """Dodaj etykietę BDOS:DD.MM do kampanii, usuwając stare BDOS:*."""
         from google.ads.googleads.v23.resources.types.campaign_label import (
             CampaignLabel,
         )
@@ -502,8 +502,31 @@ class AdsClient:
 
         customer_id = self.account.id.replace("-", "")
         service = self._client.get_service("GoogleAdsService")
+        today_label = f"BDOS:{date.today().strftime('%d.%m')}"
 
-        ops = []
+        ops: list = []
+
+        # Usuń stare etykiety BDOS:* z tych kampanii (inne niż dzisiejsza)
+        for cid in campaign_ids:
+            try:
+                old_labels = self.query(
+                    f'SELECT label.name, '
+                    f'campaign_label.resource_name, campaign.id '
+                    f'FROM campaign_label '
+                    f'WHERE campaign.id = {cid} '
+                    f'AND label.name LIKE "BDOS:%"'
+                )
+                for row in old_labels:
+                    if row.get("label_name") != today_label:
+                        ops.append(MutateOperation(
+                            campaign_label_operation=CampaignLabelOperation(
+                                remove=row["resource_name"]
+                            )
+                        ))
+            except Exception:
+                pass
+
+        # Dodaj dzisiejszą etykietę
         for cid in campaign_ids:
             cl = CampaignLabel()
             cl.campaign = f"customers/{customer_id}/campaigns/{cid}"
