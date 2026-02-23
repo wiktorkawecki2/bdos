@@ -1,4 +1,5 @@
 @echo off
+setlocal enabledelayedexpansion
 chcp 65001 >nul
 title BDOS AI - Instalacja
 
@@ -65,11 +66,23 @@ if %errorlevel% neq 0 goto :nowinget
 echo  Instaluje Python automatycznie (winget)...
 echo  To moze zajac kilka minut.
 echo.
-winget install Python.Python.3.12 --accept-package-agreements --accept-source-agreements --silent
-if %errorlevel% neq 0 goto :nowinget
 
-:: Odswiez PATH po instalacji
-set "PATH=%LOCALAPPDATA%\Programs\Python\Python312\;%LOCALAPPDATA%\Programs\Python\Python312\Scripts\;%PATH%"
+:: Probuj od najnowszej wersji
+set "PY_INSTALLED=0"
+for %%V in (3.14 3.13 3.12) do (
+    if "!PY_INSTALLED!"=="0" (
+        winget install Python.Python.%%V --accept-package-agreements --accept-source-agreements --silent >nul 2>&1
+        if !errorlevel! equ 0 set "PY_INSTALLED=1"
+    )
+)
+if "%PY_INSTALLED%"=="0" goto :nowinget
+
+:: Odswiez PATH — szukaj zainstalowanego Pythona
+for /f "delims=" %%p in ('dir /b /o-n "%LOCALAPPDATA%\Programs\Python\Python3*" 2^>nul') do (
+    set "PATH=%LOCALAPPDATA%\Programs\Python\%%p\;%LOCALAPPDATA%\Programs\Python\%%p\Scripts\;%PATH%"
+    goto :checkpyinstalled
+)
+:checkpyinstalled
 
 python --version >nul 2>&1
 if %errorlevel% equ 0 (
@@ -89,7 +102,7 @@ echo  Nie udalo sie zainstalowac automatycznie.
 echo.
 echo  Zainstaluj recznie:
 echo    1. Wejdz na https://python.org/downloads
-echo    2. Pobierz Python 3.12+
+echo    2. Pobierz najnowszego Pythona (min. 3.12)
 echo    3. WAZNE: Zaznacz "Add Python to PATH"
 echo    4. Uruchom ten plik ponownie
 echo.
