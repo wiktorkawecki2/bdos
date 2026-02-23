@@ -341,10 +341,11 @@ class AdsClient:
 
         for op in operations:
             try:
-                if (op.HasField("campaign_label_operation")
-                        or op.HasField("label_operation")):
+                pb = op._pb if hasattr(op, '_pb') else op
+                if (pb.HasField("campaign_label_operation")
+                        or pb.HasField("label_operation")):
                     continue
-            except ValueError:
+            except (ValueError, AttributeError):
                 pass
 
             op_str = str(op)
