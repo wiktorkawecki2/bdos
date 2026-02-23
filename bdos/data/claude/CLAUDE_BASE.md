@@ -93,7 +93,9 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 
 **Top pułapki**:
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
-- GAQL: brak OR i != | pole w WHERE musi być w SELECT | ZAWSZE konwersje by conversion time
+- GAQL: brak OR i != | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time
+- `_by_conversion_date` NIE DZIAŁA z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, `segments.ad_using_product_data`
+- Preferuj `engine.execute()` zamiast surowego GAQL — engine obsługuje to automatycznie
 
 ## Ściągawka domenowa
 

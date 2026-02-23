@@ -90,7 +90,7 @@ rows = ctx.client.query(gaql)
 | `OR` w WHERE | Nie obsługiwane — zrób osobne zapytania |
 | `!=` w WHERE | Nie obsługiwane — użyj `NOT IN` lub osobnych filtrów |
 | Pole w WHERE ale nie w SELECT | **MUSI** być w obu — GaqlValidator rzuci błąd |
-| Konwersje | `metrics.conversions_by_conversion_date` (wymaga `segments.date`) — **ale NIE działa** z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`. Dla tych zasobów: `metrics.conversions` |
+| Konwersje | `metrics.conversions_by_conversion_date` (wymaga `segments.date`) — **ale NIE działa** z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, oraz z segmentem `segments.ad_using_product_data`. Dla tych zasobów/segmentów: `metrics.conversions` |
 | Wartość konwersji | `metrics.conversions_value_by_conversion_date` — te same ograniczenia jak wyżej |
 | Enumy w filtrach | UPPERCASE w apostrofach: `campaign.status = 'ENABLED'` |
 
@@ -205,17 +205,21 @@ PMax nie ma osobnych kampanii per kanał — trzeba rozdzielić po `segments.ad_
 SELECT
   campaign.id,
   campaign.name,
+  campaign.advertising_channel_type,
+  campaign.status,
   segments.ad_network_type,
   segments.ad_using_product_data,
   metrics.cost_micros,
   metrics.clicks,
-  metrics.conversions_by_conversion_date,
-  metrics.conversions_value_by_conversion_date
+  metrics.conversions,
+  metrics.conversions_value
 FROM campaign
 WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
+  AND campaign.status = 'ENABLED'
   AND metrics.cost_micros > 0
   AND segments.date BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'
 ```
+**UWAGA**: `_by_conversion_date` jest NIEKOMPATYBILNY z `segments.ad_using_product_data` — używaj `metrics.conversions`.
 
 #### Logika mapowania kanałów
 
@@ -232,6 +236,8 @@ WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
 | DISCOVER | — | **Discover** |
 
 **Kluczowe:** pole `segments.ad_using_product_data` rozróżnia Shopping vs Search i Dynamic Remarketing vs Display.
+
+**UWAGA:** `segments.ad_using_product_data` jest **NIEKOMPATYBILNY** z `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date`. Używaj standardowych `metrics.conversions` i `metrics.conversions_value`.
 
 ### PMax — landing pages
 
@@ -481,6 +487,38 @@ response = google_ads_service.mutate(customer_id=customer_id, mutate_operations=
 - **Temp resource names**: format `{asset_group_id}~{ujemne_id}`
 - **Importy** — `ListingGroupFilterDimension` jest w `asset_group_listing_group_filter`, NIE w `common.types`
 
+### Listing group filters — zapytania GAQL
+
+**Prawidłowe pola** `asset_group_listing_group_filter` (API v23):
+
+```
+resource_name, id, type, listing_source, asset_group, parent_listing_group_filter,
+case_value.product_brand.value,
+case_value.product_category.category_id, case_value.product_category.level,
+case_value.product_channel.channel,
+case_value.product_condition.condition,
+case_value.product_custom_attribute.value, case_value.product_custom_attribute.index,
+case_value.product_item_id.value,
+case_value.product_type.value, case_value.product_type.level,
+path.dimensions
+```
+
+**NIE ISTNIEJĄ** pola: `.vertical`, `.dimension_type`, `.dimension_value` — użycie = crash.
+
+Przykład zapytania:
+```sql
+SELECT
+  asset_group_listing_group_filter.resource_name,
+  asset_group_listing_group_filter.id,
+  asset_group_listing_group_filter.type,
+  asset_group_listing_group_filter.parent_listing_group_filter,
+  asset_group_listing_group_filter.case_value.product_type.value,
+  asset_group_listing_group_filter.case_value.product_type.level,
+  asset_group.id, asset_group.name
+FROM asset_group_listing_group_filter
+WHERE asset_group.campaign = 'customers/{cid}/campaigns/{campaign_id}'
+```
+
 ### PMax vs Shopping — różnice enumów
 
 - PMax: UNIT_INCLUDED (3) vs UNIT_EXCLUDED (4)
@@ -569,6 +607,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **GAQL nie obsługuje !=** — użyj NOT IN lub osobnych filtrów
 - **Pole w WHERE musi być też w SELECT** — inaczej GaqlValidator rzuci błąd
 - **Konwersje by conversion time**: `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date` (wymaga `segments.date`). Obsługiwane przez: `campaign`, `ad_group`, `keyword_view`, `ad_group_ad`. **NIE obsługiwane** przez: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view` — te zasoby używają standardowych `metrics.conversions`. Engine obsługuje to automatycznie per encja SCHEMA
+- **`segments.ad_using_product_data`** — NIEKOMPATYBILNY z `_by_conversion_date`. Używaj `metrics.conversions` i `metrics.conversions_value`
 
 ### Ad-hoc skrypty
 - **ZAWSZE** `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy Registry/AdsClient/Store
@@ -577,6 +616,11 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - Python: `!=` nie `\!=`
 - **NIE wymyślaj testowych ID** — pytaj użytkownika o prawdziwe
 - **Aliasy kont — NIE zgaduj separatora!** Mogą być myślniki (`firma-pl`) LUB kropki (`firma.sk`). Gdy użytkownik poda "firma sk" — sprawdź `Registry().aliases()` zanim użyjesz aliasu
+
+### Listing group filters (GAQL)
+- **NIE ISTNIEJĄ** pola: `.vertical`, `.dimension_type`, `.dimension_value` — crash
+- Prawidłowe pola wymiarów: `case_value.product_type.value`, `case_value.product_category.category_id`, `case_value.product_item_id.value`, `case_value.product_brand.value` itd.
+- Pełna lista → sekcja 7 "Listing group filters — zapytania GAQL"
 
 ### Inne
 - **Historia zmian** — `engine.changes_by_label(label)` pobiera zmiany z Google Ads po etykiecie
