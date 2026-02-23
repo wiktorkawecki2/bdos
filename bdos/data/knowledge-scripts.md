@@ -588,6 +588,16 @@ response = google_ads_service.mutate(customer_id=customer_id, mutate_operations=
 - **"Everything else"** = ten sam wymiar ale BEZ wartości
 - **Temp resource names**: format `{asset_group_id}~{ujemne_id}`
 - **Importy** — `ListingGroupFilterDimension` jest w `asset_group_listing_group_filter`, NIE w `common.types`
+- **ProductType.level enum**: 0=UNSPECIFIED, 1=UNKNOWN, **2=LEVEL1**, 3=LEVEL2, 4=LEVEL3, 5=LEVEL4, 6=LEVEL5
+
+#### Tworzenie asset group — kolejność
+1. **Asset group** — `AssetGroupService.mutate_asset_groups()` (osobne wywołanie!)
+2. **Listing group filters** — `GoogleAdsService.mutate()` z `MutateOperation` (atomowo, po utworzeniu asset group)
+
+NIE twórz asset group i listing filters w jednym `mutate()` — asset group musi istnieć zanim dodasz filtry.
+
+#### Wymiary w GAQL — kolizja kluczy
+`case_value.product_type.value` i `case_value.product_brand.value` oba mapują na krótki klucz `value`. Gdy potrzebujesz rozróżnić wymiary — odpytuj je osobno lub sprawdzaj `level` (product_type ma level > 0, brand nie).
 
 ### Listing group filters — zapytania GAQL
 
@@ -621,12 +631,87 @@ FROM asset_group_listing_group_filter
 WHERE asset_group.campaign = 'customers/{cid}/campaigns/{campaign_id}'
 ```
 
-### PMax vs Shopping — różnice enumów
+### PMax vs Shopping — różnice
 
-- PMax: UNIT_INCLUDED (3) vs UNIT_EXCLUDED (4)
-- Shopping: UNIT (3) zawsze, wykluczenie = `criterion.negative = True`
-- Shopping NIE MA `listing_source`
-- Ad group type: `SHOPPING_PRODUCT_ADS = 4` (nie 8!)
+| Cecha | PMax | Standard Shopping |
+|-------|------|-------------------|
+| Grupy | Asset Groups | Ad Groups |
+| Filtrowanie | `AssetGroupListingGroupFilter` | `AdGroupCriterion` (type=LISTING_GROUP) |
+| Serwis | `AssetGroupListingGroupFilterService` | `AdGroupCriterionService` |
+| Typy node | UNIT_INCLUDED (3) / UNIT_EXCLUDED (4) | UNIT (3) zawsze |
+| Wykluczenie | `type_ = 4` (UNIT_EXCLUDED) | `criterion.negative = True` |
+| `listing_source` | wymagane (2=SHOPPING) | **NIE ISTNIEJE** |
+| `cpc_bid_micros` | nie dotyczy (Smart Bidding) | **WYMAGANE** dla UNIT |
+| ProductType LEVEL1 | **2** | **7** |
+
+**KRYTYCZNE — ProductTypeLevel ma INNE wartości:**
+- PMax (`ListingGroupFilterProductTypeLevel`): LEVEL1=2, LEVEL2=3, LEVEL3=4, LEVEL4=5, LEVEL5=6
+- Shopping (`ProductTypeLevel`): LEVEL1=**7**, LEVEL2=**8**, LEVEL3=**9**, LEVEL4=**10**, LEVEL5=**11**
+
+### Standard Shopping — product partition tree (gotowy pattern)
+
+```python
+from google.ads.googleads.v23.services.types.google_ads_service import MutateOperation
+from google.ads.googleads.v23.services.types.ad_group_criterion_service import AdGroupCriterionOperation
+from google.ads.googleads.v23.resources.types.ad_group_criterion import AdGroupCriterion
+
+customer_id = ctx.customer_id
+ad_group_id = "AD_GROUP_ID"
+ad_group_rn = f"customers/{customer_id}/adGroups/{ad_group_id}"
+google_ads_service = ctx.client._client.get_service("GoogleAdsService")
+
+ops = []
+
+# 1) Root SUBDIVISION
+root_rn = f"customers/{customer_id}/adGroupCriteria/{ad_group_id}~-1"
+root = AdGroupCriterion()
+root.resource_name = root_rn
+root.ad_group = ad_group_rn
+root.status = 2  # ENABLED
+root.listing_group.type_ = 2  # SUBDIVISION
+ops.append(MutateOperation(ad_group_criterion_operation=AdGroupCriterionOperation(create=root)))
+
+# 2) Child UNIT per category
+child = AdGroupCriterion()
+child.ad_group = ad_group_rn
+child.status = 2
+child.cpc_bid_micros = 1_000_000  # 1.00 — WYMAGANE dla UNIT!
+child.listing_group.type_ = 3  # UNIT
+child.listing_group.parent_ad_group_criterion = root_rn
+child.listing_group.case_value.product_type.value = "Bielizna"
+child.listing_group.case_value.product_type.level = 7  # LEVEL1 = 7 (NIE 2!)
+ops.append(MutateOperation(ad_group_criterion_operation=AdGroupCriterionOperation(create=child)))
+
+# 3) "Everything else" — wymiar bez wartości
+ee = AdGroupCriterion()
+ee.ad_group = ad_group_rn
+ee.status = 2
+ee.cpc_bid_micros = 500_000
+ee.listing_group.type_ = 3  # UNIT
+ee.listing_group.parent_ad_group_criterion = root_rn
+ee.listing_group.case_value.product_type.level = 7  # LEVEL1, brak value = "others"
+ops.append(MutateOperation(ad_group_criterion_operation=AdGroupCriterionOperation(create=ee)))
+
+# Atomowo
+response = google_ads_service.mutate(customer_id=customer_id, mutate_operations=ops)
+```
+
+#### "Everything else" dla brand
+`ProductBrandInfo` to proto-plus wrapper — `SetInParent()` nie działa bezpośrednio. Użyj `_pb`:
+```python
+ee.listing_group.case_value.product_brand._pb.SetInParent()  # "others" dla brand
+```
+Dla `product_type` wystarczy ustawić `level` bez `value`.
+
+#### Zamiana drzewa (replace)
+Aby zmienić partition tree: usuń stare criteria (children przed rootem) i utwórz nowe — **wszystko w jednym atomowym `mutate()`**.
+
+#### Pułapki Shopping partition tree
+- **`cpc_bid_micros` WYMAGANE** dla UNIT — bez niego: `The required field was not present`
+- **ProductTypeLevel: 7=LEVEL1** (NIE 2 jak w PMax!) — wartość 2 = `UNKNOWN_ENUM_VALUE`
+- **Brand "others"**: `product_brand._pb.SetInParent()` (proto-plus nie ma `SetInParent`)
+- **Bez listing group = brak produktów** — Google NIE tworzy domyślnego roota dla Shopping
+- **Single UNIT (all products)**: root bez SUBDIVISION, `listing_group.type_=3`, brak parent/case_value
 
 ## 8. Obiekty zwracane — API
 
