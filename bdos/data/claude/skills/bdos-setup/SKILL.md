@@ -4,14 +4,6 @@ description: Use when user wants to set up, configure, or edit rules, goals, KPI
 
 Konfiguracja konta Google Ads — ustaw reguły, cele, KPI i kontekst biznesowy.
 
-## Zasady analizy kampanii
-
-1. **ZAWSZE filtruj po `campaign.status = 'ENABLED'`** — wyłączone kampanie nie mają sensu
-2. Alternatywnie: kampanie z kliknięciami w ostatnim czasie
-3. **Zakres dat: zawsze do WCZORAJ** — dane z dzisiaj są niekompletne, pomijamy. "Ostatnie N dni" = N dni wstecz od wczoraj. BETWEEN jest inclusive, więc: `end = today - 1 dzień`, `start = end - N dni` (np. "ostatnie 31 dni" gdy dziś 18.02 → 2026-01-17 — 2026-02-17)
-4. `PRESENCE` = prawidłowe ustawienie geo dla biznesów lokalnych
-4. `PRESENCE_OR_INTEREST` = złe dla lokalnych (wyświetla się ludziom szukającym O mieście, nie w nim)
-
 ## Konta w systemie
 
 Uruchom skrypt żeby pobrać listę kont:
@@ -63,14 +55,6 @@ account = registry.get(alias)  # alias podany przez użytkownika lub kontekst
 
 report = fetch_opening_report(account.id, creds, account.mcc_id)
 ```
-
-**OpeningReport — API (NIE zgaduj!):**
-- `report.type_summaries` → list[CampaignTypeSummary] — per typ kampanii:
-  - `.campaign_type`, `.count`, `.active`, `.paused`, `.cost`, `.conversions`, `.conv_value`
-- `report.top_campaigns` → list[dict] — top kampanie po wydatkach
-- `report.medians` → dict: `med_cpa`, `med_roas`, `med_cpc`, `med_cost`
-- `report.obvious_issues` → list[str]
-- `report.total_cost`, `report.total_conversions`, `report.daily_avg_cost`
 
 **Nad każdą tabelką** napisz: *"Dane używają konwersji i wartości konwersji wg czasu konwersji (by conversion time)."*
 

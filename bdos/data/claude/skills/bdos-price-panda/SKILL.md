@@ -102,16 +102,7 @@ Potem wykonaj kroki:
    ```
 
 4b. **Analiza przed/po zmianach cen — ZAWSZE z Google Ads API**
-   Dla produktów ze znaczącymi zmianami cen (>= 5%) pobierz dzienne metryki z Google Ads API:
-   ```python
-   gaql = '''SELECT segments.date, segments.product_item_id, segments.product_title,
-     metrics.clicks, metrics.impressions, metrics.cost_micros,
-     metrics.conversions_by_conversion_date, metrics.conversions_value_by_conversion_date
-   FROM shopping_performance_view
-   WHERE segments.date BETWEEN '{start}' AND '{end}'
-     AND metrics.impressions > 0'''
-   rows = ctx.client.query(gaql)
-   ```
+   Dla produktów ze znaczącymi zmianami cen (>= 5%) pobierz dzienne metryki z `shopping_performance_view` (query → knowledge-scripts.md → shopping_performance_view).
    - Agreguj po produkt+data (mogą być duplikaty z różnych kampanii)
    - Porównaj sumę metryk PRZED zmianą ceny vs PO (min. 7 dni po zmianie)
    - NIE używaj "Historii dziennej" z Price Panda — to kumulaty 45-dniowe

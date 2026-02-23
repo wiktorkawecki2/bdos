@@ -1,6 +1,6 @@
 # Wiedza ekspercka — Pisanie skryptów i zapytań
 
-## Wzorzec connect() — OBOWIĄZKOWY
+## 1. Wzorzec connect() — OBOWIĄZKOWY
 
 **ZAWSZE** zaczynaj skrypt od:
 
@@ -22,7 +22,7 @@ ctx = connect("alias-konta")
 
 **NIGDY** nie pisz ręcznie importów `Registry`, `AdsClient`, `Store`. `connect()` eliminuje błędy z nazwami klas, kolejnością argumentów i encodingiem.
 
-## QueryEngine — używaj zamiast surowego GAQL
+## 2. QueryEngine — używaj zamiast surowego GAQL
 
 **PREFEROWANE** — buduj zapytania przez engine:
 
@@ -67,7 +67,7 @@ Używaj `engine.execute(entity=..., metrics=[...], filters=[...], days=N)` zamia
 
 **Derived metrics** (dodawane automatycznie): roas, conv_rate, cpc
 
-## Surowy GAQL — kiedy musisz
+## 3. Surowy GAQL — kiedy musisz
 
 Jeśli engine nie obsługuje danego zasobu, użyj `client.query()`:
 
@@ -83,7 +83,7 @@ rows = ctx.client.query(gaql)
 
 **WYJĄTEK**: `average_cpc` nadal w micros — dziel przez 1_000_000.
 
-## GAQL — pułapki
+## 4. GAQL — pułapki
 
 | Problem | Rozwiązanie |
 |---------|------------|
@@ -94,7 +94,343 @@ rows = ctx.client.query(gaql)
 | Wartość konwersji | ZAWSZE `metrics.conversions_value_by_conversion_date` |
 | Enumy w filtrach | UPPERCASE w apostrofach: `campaign.status = 'ENABLED'` |
 
-## Obiekty zwracane — API
+## 5. Enumy
+
+### AdvertisingChannelType
+
+| Wartość | Typ |
+|---|---|
+| 2 | SEARCH |
+| 3 | DISPLAY |
+| 4 | SHOPPING |
+| 6 | VIDEO |
+| 10 | PERFORMANCE_MAX |
+| 14 | DEMAND_GEN |
+
+### BiddingStrategyType
+
+| Wartość | Nazwa |
+|---|---|
+| 2 | ENHANCED_CPC |
+| 3 | MANUAL_CPC |
+| 4 | MANUAL_CPM |
+| 6 | TARGET_CPA |
+| 8 | TARGET_ROAS |
+| 9 | MAXIMIZE_CLICKS |
+| 10 | MAXIMIZE_CONVERSIONS |
+| 11 | MAXIMIZE_CONVERSION_VALUE |
+| 13 | MANUAL_CPV |
+| 15 | TARGET_IMPRESSION_SHARE |
+
+### CriterionType (najczęstsze)
+
+| Wartość | Typ |
+|---|---|
+| 2 | KEYWORD |
+| 3 | LOCATION |
+| 4 | PROXIMITY |
+| 6 | GENDER |
+| 10 | USER_INTEREST |
+| 12 | INCOME_RANGE |
+| 13 | PARENTAL_STATUS |
+| 24 | CUSTOM_AUDIENCE |
+| 34 | LOCATION_GROUP |
+| 35 | AUDIENCE |
+
+### PositiveGeoTargetType
+
+| Wartość | Nazwa | Znaczenie |
+|---|---|---|
+| 5 | PRESENCE_OR_INTEREST | Ludzie w lokalizacji LUB zainteresowani nią — **źle dla lokalnych** |
+| 6 | SEARCH_INTEREST | Tylko ludzie szukający o lokalizacji — **najgorsze dla lokalnych** |
+| 7 | PRESENCE | Tylko ludzie fizycznie w lokalizacji — **dobrze dla lokalnych** |
+
+### NegativeGeoTargetType
+
+| Wartość | Nazwa |
+|---|---|
+| 4 | PRESENCE_OR_INTEREST |
+| 5 | PRESENCE |
+
+### ConversionAttributionEventType
+
+| Wartość | Nazwa | Znaczenie |
+|---|---|---|
+| 0 | UNSPECIFIED | — |
+| 1 | UNKNOWN | Standardowe konwersje po kliknięciu (API zwraca "unknown" zamiast "interaction") |
+| 2 | IMPRESSION | View-through: zobaczył reklamę, nie kliknął, skonwertował |
+| 3 | INTERACTION | Kliknięcie (w praktyce API zwraca 1/unknown) |
+| 4 | ENGAGED_VIEW | Obejrzał 10s+ wideo, nie kliknął, skonwertował |
+
+### client_type (change history)
+
+| Wartość | Źródło |
+|---------|--------|
+| google_ads_web_client | Google Ads UI (ręcznie) |
+| google_ads_api | API (BDOS lub inne narzędzia) |
+| google_ads_editor | Google Ads Editor |
+| google_ads_scripts | Google Ads Scripts |
+| google_ads_recommendations | Automatyczne rekomendacje Google |
+| google_ads_automated_rule | Reguły automatyczne |
+| google_ads_bulk_upload | Bulk upload |
+| google_ads_mobile_app | Aplikacja mobilna |
+
+### EU Political Advertising
+
+`campaign.start_date` wymaga `contains_eu_political_advertising`:
+- `contains_eu_political_advertising = 3` (enum DOES_NOT_CONTAIN) — to **ENUM**, nie boolean!
+
+## 6. Zasoby i zapytania specjalne
+
+### Geo targeting — lokalizacje per typ kampanii
+
+| Typ kampanii | Lokalizacje w | Zasób API |
+|---|---|---|
+| Search | campaign level | `campaign_criterion` type=LOCATION / PROXIMITY |
+| Display | campaign level | `campaign_criterion` type=LOCATION / PROXIMITY |
+| Video | campaign level | `campaign_criterion` type=LOCATION / PROXIMITY |
+| PMax | campaign level | `campaign_criterion` type=LOCATION |
+| **Demand Gen** | **ad group level** | **`ad_group_criterion` type=LOCATION** |
+
+Demand Gen NIE trzyma lokalizacji w `campaign_criterion` — zawsze sprawdzaj `ad_group_criterion`.
+Jeśli Demand Gen używa promienia (radius/proximity) — to jest na poziomie kampanii.
+
+### PMax — mapowanie kanałów
+
+PMax nie ma osobnych kampanii per kanał — trzeba rozdzielić po `segments.ad_network_type` + `segments.ad_using_product_data`.
+
+#### Query: kanały kampanii PMax
+
+```sql
+SELECT
+  campaign.id,
+  campaign.name,
+  segments.ad_network_type,
+  segments.ad_using_product_data,
+  metrics.cost_micros,
+  metrics.clicks,
+  metrics.conversions,
+  metrics.conversions_value
+FROM campaign
+WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
+  AND metrics.cost_micros > 0
+  AND segments.date BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'
+```
+
+#### Logika mapowania kanałów
+
+| ad_network_type | ad_using_product_data | Kanał |
+|---|---|---|
+| SEARCH | true | **Shopping** |
+| SEARCH | false | **Search** |
+| SEARCH_PARTNERS | true | **Shopping** |
+| SEARCH_PARTNERS | false | **Search Partners** |
+| CONTENT | true | **Dynamic Remarketing** |
+| CONTENT | false | **Display** |
+| YOUTUBE | — | **YouTube** |
+| GMAIL | — | **Gmail** |
+| DISCOVER | — | **Discover** |
+
+**Kluczowe:** pole `segments.ad_using_product_data` rozróżnia Shopping vs Search i Dynamic Remarketing vs Display.
+
+### PMax — landing pages
+
+```sql
+SELECT
+  campaign.id,
+  campaign.name,
+  campaign.advertising_channel_type,
+  segments.ad_network_type,
+  landing_page_view.unexpanded_final_url,
+  metrics.cost_micros,
+  metrics.clicks,
+  metrics.conversions,
+  metrics.conversions_value
+FROM landing_page_view
+WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
+  AND metrics.clicks > 0
+  AND segments.date BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'
+```
+
+### PMax — Engaged-View Conversions
+
+Segment `segments.conversion_attribution_event_type` pokazuje jak konwersja została przypisana (enumy → sekcja 5).
+
+```sql
+SELECT
+  campaign.id,
+  campaign.name,
+  segments.conversion_attribution_event_type,
+  metrics.all_conversions,
+  metrics.all_conversions_value
+FROM campaign
+WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
+  AND campaign.status = 'ENABLED'
+  AND metrics.all_conversions > 0
+  AND segments.date BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'
+```
+
+**Ograniczenia:**
+- `metrics.cost_micros` jest **niekompatybilny** z tym segmentem — nie można go dodać do SELECT/WHERE
+- Używaj `metrics.all_conversions` / `metrics.all_conversions_value` (nie `metrics.conversions`)
+
+**Interpretacja:**
+- Wysoki % engaged_view = kampania generuje dużo konwersji z YouTube (obejrzenie 10s+)
+- Wysoki % impression = konwersje view-through (display/video)
+- Warto monitorować gdy kampania PMax ma dużo YouTube — engaged-view mogą zawyżać liczbę konwersji
+
+### PMax — search terms (campaign_search_term_view)
+
+```sql
+SELECT
+  campaign_search_term_view.search_term,
+  campaign.name,
+  metrics.impressions, metrics.clicks,
+  metrics.cost_micros, metrics.conversions,
+  metrics.conversions_value
+FROM campaign_search_term_view
+WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
+  AND segments.date DURING LAST_30_DAYS
+  AND metrics.impressions > 0
+ORDER BY metrics.conversions_value DESC
+```
+
+### shopping_performance_view
+
+Kategorie produktowe (Shopping + PMax z feedem):
+
+```sql
+SELECT
+  campaign.name,
+  segments.product_type_l1,
+  segments.product_type_l2,
+  metrics.impressions, metrics.clicks,
+  metrics.cost_micros, metrics.conversions,
+  metrics.conversions_value
+FROM shopping_performance_view
+WHERE segments.date DURING LAST_30_DAYS
+  AND metrics.cost_micros > 0
+ORDER BY metrics.conversions_value DESC
+```
+
+Dzienne metryki per produkt (do analizy cenowej):
+
+```sql
+SELECT segments.date, segments.product_item_id, segments.product_title,
+  metrics.clicks, metrics.impressions, metrics.cost_micros,
+  metrics.conversions_by_conversion_date, metrics.conversions_value_by_conversion_date
+FROM shopping_performance_view
+WHERE segments.date BETWEEN '{start}' AND '{end}'
+  AND metrics.impressions > 0
+```
+
+### Bid strategy — inspekcja (GAQL)
+
+```sql
+SELECT
+  campaign.id, campaign.name, campaign.status,
+  campaign.bidding_strategy_type,
+  campaign.maximize_conversion_value.target_roas,
+  campaign.maximize_conversions.target_cpa_micros,
+  campaign.target_roas.target_roas,
+  campaign.target_cpa.target_cpa_micros
+FROM campaign
+WHERE campaign.status = 'ENABLED'
+```
+
+## 7. Mutacje
+
+### Budżety — explicitly_shared = False
+
+API domyślnie tworzy budżet **współdzielony** (`explicitly_shared = True`). ZAWSZE ustaw:
+
+```python
+budget.explicitly_shared = False
+```
+
+Po utworzeniu nie da się zmienić `explicitly_shared` — trzeba nowy budżet.
+
+### Listing group filters — PMax feed-only
+
+Struktura drzewiasta:
+- **Root** = `SUBDIVISION` (node grupujący, `parent_listing_group_filter` pusty)
+- **Dzieci** = `UNIT_INCLUDED` (z `case_value`, np. `product_item_id.value = "1234"`)
+- **"Everything else"** = `UNIT_EXCLUDED` (ten sam wymiar ale BEZ wartości)
+
+#### Gotowy pattern
+
+```python
+from google.ads.googleads.v23.services.types.google_ads_service import MutateOperation
+from google.ads.googleads.v23.services.types.asset_group_listing_group_filter_service import AssetGroupListingGroupFilterOperation
+from google.ads.googleads.v23.resources.types.asset_group_listing_group_filter import (
+    AssetGroupListingGroupFilter, ListingGroupFilterDimension
+)
+
+customer_id = "CUSTOMER_ID"
+asset_group_id = "ASSET_GROUP_ID"
+asset_group_rn = f"customers/{customer_id}/assetGroups/{asset_group_id}"
+gads_client = ctx.client._client
+google_ads_service = gads_client.get_service("GoogleAdsService")
+
+# Temp resource names (ujemne ID po tyldzie)
+root_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~-1"
+
+# 1) Root SUBDIVISION
+root_filter = AssetGroupListingGroupFilter()
+root_filter.resource_name = root_rn
+root_filter.asset_group = asset_group_rn
+root_filter.type_ = 2   # SUBDIVISION
+root_filter.listing_source = 2   # SHOPPING
+root_op = AssetGroupListingGroupFilterOperation(create=root_filter)
+ops = [MutateOperation(asset_group_listing_group_filter_operation=root_op)]
+
+# 2) UNIT_INCLUDED per produkt
+product_ids = ["1234", "5678"]
+for i, pid in enumerate(product_ids):
+    p_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~{-(i+2)}"
+    dim = ListingGroupFilterDimension()
+    dim.product_item_id = ListingGroupFilterDimension.ProductItemId(value=pid)
+    p_filter = AssetGroupListingGroupFilter()
+    p_filter.resource_name = p_rn
+    p_filter.asset_group = asset_group_rn
+    p_filter.type_ = 3  # UNIT_INCLUDED
+    p_filter.listing_source = 2
+    p_filter.parent_listing_group_filter = root_rn
+    p_filter.case_value = dim
+    ops.append(MutateOperation(asset_group_listing_group_filter_operation=AssetGroupListingGroupFilterOperation(create=p_filter)))
+
+# 3) Everything else — UNIT_EXCLUDED (wymiar bez wartości!)
+ee_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~{-(len(product_ids)+2)}"
+ee_dim = ListingGroupFilterDimension()
+ee_dim.product_item_id = ListingGroupFilterDimension.ProductItemId()  # BEZ value!
+ee_filter = AssetGroupListingGroupFilter()
+ee_filter.resource_name = ee_rn
+ee_filter.asset_group = asset_group_rn
+ee_filter.type_ = 4  # UNIT_EXCLUDED
+ee_filter.listing_source = 2
+ee_filter.parent_listing_group_filter = root_rn
+ee_filter.case_value = ee_dim
+ops.append(MutateOperation(asset_group_listing_group_filter_operation=AssetGroupListingGroupFilterOperation(create=ee_filter)))
+
+# WYŚLIJ — WSZYSTKIE operacje w jednym atomowym mutate
+response = google_ads_service.mutate(customer_id=customer_id, mutate_operations=ops)
+```
+
+#### Pułapki listing group filters
+- **MUSZĄ być w jednej atomowej operacji** — NIE osobne wywołania
+- **Root SUBDIVISION MUSI mieć "everything else" child**
+- **"Everything else"** = ten sam wymiar ale BEZ wartości
+- **Temp resource names**: format `{asset_group_id}~{ujemne_id}`
+- **Importy** — `ListingGroupFilterDimension` jest w `asset_group_listing_group_filter`, NIE w `common.types`
+
+### PMax vs Shopping — różnice enumów
+
+- PMax: UNIT_INCLUDED (3) vs UNIT_EXCLUDED (4)
+- Shopping: UNIT (3) zawsze, wykluczenie = `criterion.negative = True`
+- Shopping NIE MA `listing_source`
+- Ad group type: `SHOPPING_PRODUCT_ADS = 4` (nie 8!)
+
+## 8. Obiekty zwracane — API
 
 **WAŻNE**: Używaj DOKŁADNIE tych nazw atrybutów. NIE zgaduj — każdy błąd = crash.
 
@@ -134,19 +470,29 @@ Przykład: `result = engine.execute(...); for row in result.data:`
 .raw_data: dict        # ← NIE .data!
 ```
 
-## Windows — encoding
-
-**KAŻDY** skrypt musi zaczynać się od:
-```python
-import sys
-sys.stdout.reconfigure(encoding='utf-8')
+### OpeningReport (z fetch_opening_report())
+```
+.type_summaries: list[CampaignTypeSummary]  # per typ kampanii
+.top_campaigns: list[dict]                   # top kampanie po wydatkach
+.medians: dict                               # med_cpa, med_roas, med_cpc, med_cost
+.obvious_issues: list[str]
+.total_cost: float
+.total_conversions: float
+.daily_avg_cost: float
 ```
 
-Uruchamiaj z: `PYTHONIOENCODING=utf-8 python -c "..."`
+### CampaignTypeSummary
+```
+.campaign_type: str
+.count: int
+.active: int
+.paused: int
+.cost: float
+.conversions: float
+.conv_value: float
+```
 
-Bez tego polskie znaki (ą, ę, ź) crashują skrypt na Windows.
-
-## Pułapki — PRZECZYTAJ ZANIM NAPISZESZ SKRYPT
+## 9. Pułapki — kompletna lista
 
 Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 
@@ -174,12 +520,18 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **NIE wymyślaj testowych ID** — pytaj użytkownika o prawdziwe
 - **Aliasy kont — NIE zgaduj separatora!** Mogą być myślniki (`firma-pl`) LUB kropki (`firma.sk`). Gdy użytkownik poda "firma sk" — sprawdź `Registry().aliases()` zanim użyjesz aliasu
 
-### Dane i metryki
-- **ZAWSZE filtruj po status = ENABLED** — wyłączone/wstrzymane nie mają sensu
-- **Pobieraj TYLKO dane z wydatkami > 0** w danym okresie
-- **Sortuj od największych wydatków** — najważniejsze na górze
-- **ZAWSZE prezentuj w tabelkach** z wartością konwersji (conv_value)
-- **Nad każdą tabelką z danymi** napisz: *"Dane używają konwersji i wartości konwersji wg czasu konwersji (by conversion time)."*
-- **ROAS** — format procentowy (551% nie 5.51x). Pisz "Conv.Rate" nie "CR"
-- **NIE pokazuj aliasów** użytkownikom — pokazuj nazwę konta
+### Inne
 - **Historia zmian** — `engine.changes_by_label(label)` pobiera zmiany z Google Ads po etykiecie
+- Zasady filtrowania, sortowania i prezentacji danych → knowledge-domain.md § 1 i § 7
+
+## 10. Windows — encoding
+
+**KAŻDY** skrypt musi zaczynać się od:
+```python
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+```
+
+Uruchamiaj z: `PYTHONIOENCODING=utf-8 python -c "..."`
+
+Bez tego polskie znaki (ą, ę, ź) crashują skrypt na Windows.

@@ -4,12 +4,15 @@ CLI do zarządzania kontami Google Ads. Python 3.12+.
 
 ## Baza wiedzy
 
-Wiedza ekspercka jest wbudowana bezpośrednio w skille. Każdy skill (diagnostyka, tworzenie, strategia, pricing) zawiera pełną wiedzę potrzebną do pracy.
+Wiedza rozdzielona na dwa pliki + skille:
 
-Dodatkowo:
-- **knowledge-scripts.md** — API obiektów, SCHEMA, pułapki GAQL (przy pisaniu skryptów bez skilla)
+- **knowledge-domain.md** — Jak analizować kampanie: zasady, brand, bid strategy, skalowanie, prezentacja danych
+- **knowledge-scripts.md** — Jak rozmawiać z API: enumy, GAQL, SCHEMA, mutacje, pułapki
+
+Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z plików powyżej.
 
 **NIE ZGADUJ API** — przeczytaj knowledge-scripts.md. Każdy błąd = crash.
+**Przed analizą kampanii** — przeczytaj knowledge-domain.md. Tam zasady, progi, matryca strategii.
 
 ## Błędy API
 
@@ -80,10 +83,20 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - `Finding`: `.rule_name`, `.severity`, `.entity_type`, `.entity_name`, `.message`, `.raw_data` (NIE .data!)
 - `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`
 
-**Top pułapki**:
+**Top pułapki API**:
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR i != | pole w WHERE musi być w SELECT | ZAWSZE konwersje by conversion time
-- ROAS procentowy (551% nie 5.51x) | Conv.Rate nie CR | NIE pokazuj aliasów | sortuj po wydatkach
+
+## Ściągawka domenowa — skrócona
+
+Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
+
+**Zasady analizy**: ZAWSZE filtruj ENABLED | wydatki > 0 | sortuj po wydatkach | daty do WCZORAJ (BETWEEN inclusive)
+**Geo**: PRESENCE = dobrze dla lokalnych | PRESENCE_OR_INTEREST = źle (ludzie szukający O mieście)
+**Brand**: Brand = tylko Search + nazwa "brand" | NIE chwal ROAS | śledź IS, kliknięcia, trend
+**Bid strategy**: Brak celu ≠ problem | Diagnozuj: ROAS + IS + trend + ryzyko | Learning period 7-14 dni
+**Skalowanie**: Max +20% budżetu/tydzień | Jeden czynnik naraz | Monitoring 3 dni po zmianie
+**Prezentacja**: Tabelki | conv_value ZAWSZE | "by conversion time" | ROAS % (551%) | Conv.Rate nie CR | NIE aliasy
 
 ## Kalkulacje
 

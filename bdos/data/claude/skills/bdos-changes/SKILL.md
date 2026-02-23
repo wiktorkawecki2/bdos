@@ -84,19 +84,6 @@ after = ctx.engine.execute(
 )
 ```
 
-## client_type — kto zmienił
-
-| Wartość | Źródło |
-|---------|--------|
-| google_ads_web_client | Google Ads UI (ręcznie) |
-| google_ads_api | API (BDOS lub inne narzędzia) |
-| google_ads_editor | Google Ads Editor |
-| google_ads_scripts | Google Ads Scripts |
-| google_ads_recommendations | Automatyczne rekomendacje Google |
-| google_ads_automated_rule | Reguły automatyczne |
-| google_ads_bulk_upload | Bulk upload |
-| google_ads_mobile_app | Aplikacja mobilna |
-
 ## Ważne
 
 - change_history nie ma metryk — to log zmian, nie raport wydajności
