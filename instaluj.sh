@@ -23,134 +23,92 @@ echo "  ║   Instalator Mac                                 ║"
 echo "  ╚══════════════════════════════════════════════════╝"
 echo ""
 
-# --- Sprawdź Python ---
-install_python() {
-    echo "  [!] Python nie jest zainstalowany."
-    echo ""
+MIN_MINOR=12  # wymagany Python 3.12+
 
-    # Mac — Homebrew
-    if [ "$(uname)" = "Darwin" ]; then
-        if command -v brew &> /dev/null; then
-            echo "  Instaluję Python przez Homebrew..."
-            echo "  To może zająć kilka minut."
-            echo ""
-            brew install python@3.12
-            if [ $? -eq 0 ]; then
-                echo ""
-                echo "  [OK] Python zainstalowany"
-                return 0
-            fi
-        else
-            echo "  Homebrew nie jest zainstalowany. Instaluję..."
-            echo "  To może potrwać kilka minut (pobiera ~1-2 GB)."
-            echo "  Terminal poprosi o hasło do Maca — wpisz je i naciśnij Enter."
-            echo ""
-            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-            # Dodaj brew do PATH w tej sesji
-            if [ -f /opt/homebrew/bin/brew ]; then
-                eval "$(/opt/homebrew/bin/brew shellenv)"
-            elif [ -f /usr/local/bin/brew ]; then
-                eval "$(/usr/local/bin/brew shellenv)"
-            fi
-            # Dodaj brew do .zprofile na stałe (jeśli jeszcze nie ma)
-            if [ -f /opt/homebrew/bin/brew ]; then
-                if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
-                    echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
-                fi
-            fi
-            if command -v brew &> /dev/null; then
-                echo ""
-                echo "  [OK] Homebrew zainstalowany"
-                echo "  Instaluję Python przez Homebrew..."
-                brew install python@3.12
-                if [ $? -eq 0 ]; then
-                    echo ""
-                    echo "  [OK] Python zainstalowany"
-                    return 0
-                fi
-            else
-                echo ""
-                echo "  [!] Nie udało się zainstalować Homebrew."
-                echo "  Spróbuj ręcznie:"
-                echo "    /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
-                echo "  Potem uruchom ten skrypt ponownie."
-                exit 1
-            fi
+# --- Znajdź najlepszy Python (Homebrew > systemowy) ---
+find_python() {
+    # Homebrew python3 ma priorytet (jest w PATH dzięki brew shellenv)
+    local BREW_PREFIX=""
+    if command -v brew &> /dev/null; then
+        BREW_PREFIX="$(brew --prefix)"
+    fi
+
+    # Sprawdź Homebrew python3 (najnowszy zainstalowany)
+    if [ -n "$BREW_PREFIX" ] && [ -x "$BREW_PREFIX/bin/python3" ]; then
+        local VER=$("$BREW_PREFIX/bin/python3" -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
+        if [ -n "$VER" ] && [ "$VER" -ge "$MIN_MINOR" ]; then
+            echo "$BREW_PREFIX/bin/python3"
+            return
         fi
     fi
 
-    echo "  Nie udało się zainstalować automatycznie."
-    echo ""
-    echo "  Zainstaluj ręcznie:"
-    echo "    Mac:   brew install python"
-    echo ""
-    exit 1
+    # Sprawdź python3 w PATH
+    if command -v python3 &> /dev/null; then
+        local VER=$(python3 -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
+        if [ -n "$VER" ] && [ "$VER" -ge "$MIN_MINOR" ]; then
+            echo "python3"
+            return
+        fi
+    fi
 }
 
-# Szukaj python — preferuj python3.12 (Homebrew) nad systemowym python3
-PYTHON=""
-if command -v python3.12 &> /dev/null; then
-    PYTHON="python3.12"
-elif command -v python3 &> /dev/null; then
-    PYTHON="python3"
-elif command -v python &> /dev/null; then
-    PYTHON="python"
-fi
-
-if [ -z "$PYTHON" ]; then
-    install_python
-    # Po instalacji sprawdź ponownie — preferuj 3.12
-    if command -v python3.12 &> /dev/null; then
-        PYTHON="python3.12"
-    elif command -v python3 &> /dev/null; then
-        PYTHON="python3"
-    elif command -v python &> /dev/null; then
-        PYTHON="python"
-    else
-        echo "  [!] Python nadal niedostępny. Uruchom skrypt ponownie."
+# --- Instaluj Python przez Homebrew ---
+install_python() {
+    if [ "$(uname)" != "Darwin" ]; then
+        echo "  [!] Ten instalator jest tylko dla Maca."
         exit 1
     fi
-fi
 
-# Sprawdź wersję (min 3.12)
-PY_VERSION=$($PYTHON -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null)
-PY_MAJOR=$($PYTHON -c "import sys; print(sys.version_info.major)" 2>/dev/null)
-PY_MINOR=$($PYTHON -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
-
-if [ "$PY_MAJOR" -lt 3 ] || ([ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 12 ]); then
-    echo "  [!] Python $PY_VERSION — wymagany 3.12+"
-    echo ""
-    if command -v brew &> /dev/null; then
-        echo "  Instaluję Python 3.12 przez Homebrew..."
-        echo "  To może zająć kilka minut."
+    if ! command -v brew &> /dev/null; then
+        echo "  Homebrew nie jest zainstalowany. Instaluję..."
+        echo "  To może potrwać kilka minut (pobiera ~1-2 GB)."
+        echo "  Terminal poprosi o hasło do Maca — wpisz je i naciśnij Enter."
         echo ""
-        brew install python@3.12
-        # Homebrew python3.12 może nie być w PATH — dodaj symlinki
-        brew link python@3.12 --overwrite 2>/dev/null
-        if command -v python3.12 &> /dev/null; then
-            PYTHON="python3.12"
-        elif [ -x /opt/homebrew/bin/python3.12 ]; then
-            PYTHON="/opt/homebrew/bin/python3.12"
-        elif command -v python3 &> /dev/null; then
-            PYTHON="python3"
+        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        if [ -f /opt/homebrew/bin/brew ]; then
+            eval "$(/opt/homebrew/bin/brew shellenv)"
+            if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
+                echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+            fi
+        elif [ -f /usr/local/bin/brew ]; then
+            eval "$(/usr/local/bin/brew shellenv)"
         fi
-        PY_MAJOR=$($PYTHON -c "import sys; print(sys.version_info.major)" 2>/dev/null)
-        PY_MINOR=$($PYTHON -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
-        PY_VERSION="$PY_MAJOR.$PY_MINOR"
-        if [ "$PY_MAJOR" -lt 3 ] || ([ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 12 ]); then
-            echo "  [!] Nie udało się zainstalować Python 3.12+"
-            echo "  Spróbuj ręcznie: brew install python@3.12"
+        if ! command -v brew &> /dev/null; then
+            echo "  [!] Nie udało się zainstalować Homebrew."
+            echo "  Spróbuj ręcznie:"
+            echo '    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+            echo "  Potem uruchom ten skrypt ponownie."
             exit 1
         fi
-        echo "  [OK] Python $PY_VERSION zainstalowany"
+        echo "  [OK] Homebrew zainstalowany"
+    fi
+
+    echo "  Instaluję Python przez Homebrew (najnowsza wersja)..."
+    echo "  To może zająć kilka minut."
+    echo ""
+    brew install python
+    brew link python --overwrite 2>/dev/null
+}
+
+# --- Szukaj Pythona ---
+PYTHON=$(find_python)
+
+if [ -z "$PYTHON" ]; then
+    echo "  [!] Python 3.${MIN_MINOR}+ nie znaleziony."
+    echo ""
+    install_python
+
+    PYTHON=$(find_python)
+    if [ -z "$PYTHON" ]; then
         echo ""
-    else
-        echo "  Zainstaluj ręcznie: brew install python@3.12"
+        echo "  [!] Nie udało się zainstalować Python 3.${MIN_MINOR}+"
+        echo "  Spróbuj ręcznie: brew install python"
         exit 1
     fi
 fi
 
-echo "  [OK] Python $PY_VERSION"
+PY_VERSION=$($PYTHON -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null)
+echo "  [OK] Python $PY_VERSION ($PYTHON)"
 echo ""
 
 # --- Instalacja BDOS ---
