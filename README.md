@@ -4,6 +4,8 @@
 
 System do zarządzania kampaniami Google Ads przez konwersację z AI. Piszesz po polsku, system analizuje konta, diagnozuje problemy i optymalizuje kampanie.
 
+> **Nie pobieraj jako ZIP.** Użyj `git clone` — tylko wtedy działa aktualizacja (`bdos update`). Szczegóły w sekcji Instalacja.
+
 ---
 
 ## Wymagania
@@ -124,7 +126,7 @@ cd BDOS-AI
 ### 4. Uruchom instalator
 
 ```
-bash instaluj.sh
+./instaluj.sh
 ```
 
 Instalator automatycznie:
