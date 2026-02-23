@@ -412,6 +412,41 @@ service.mutate(customer_id=customer_id, mutate_operations=[op])
 - **Create/query**: `customers/{cid}/sharedSets/{set_id}`
 - **Remove criterion**: `customers/{cid}/sharedCriteria/{set_id}~{criterion_id}` (tylda, NIE slash!)
 
+### Mutacje — prawidłowy pattern (use_proto_plus=False)
+
+Projekt używa `use_proto_plus=False` — obiekty to **czyste protobuf**, NIE proto-plus wrappery.
+
+**Prawidłowo** — ustaw pola bezpośrednio na `op.update`:
+```python
+op = AdOperation()
+op.update.resource_name = f"customers/{customer_id}/ads/{ad_id}"
+op.update.final_urls.append("https://example.com")
+op.update_mask.CopyFrom(field_mask_pb2.FieldMask(paths=["final_urls"]))
+```
+
+**BŁĘDNE wzorce** (crash):
+- `ad._pb.CopyFrom(...)` — `_pb` nie istnieje z `use_proto_plus=False`
+- `op.update.CopyFrom(ad)` — `CopyFrom` nie działa na proto-plus wrappery
+- Tworzenie osobnego obiektu `Ad()` i kopiowanie do `op.update` — niepotrzebne
+
+### Edycja reklam RSA (zmiana URL, nagłówków, opisów)
+
+```python
+from google.ads.googleads.v23.services.types.ad_service import AdOperation
+from google.protobuf import field_mask_pb2
+
+ad_service = ctx.client._client.get_service("AdService")
+
+op = AdOperation()
+op.update.resource_name = f"customers/{customer_id}/ads/{ad_id}"
+op.update.final_urls.append("https://nowy-url.pl/kategoria")
+op.update_mask.CopyFrom(field_mask_pb2.FieldMask(paths=["final_urls"]))
+
+resp = ad_service.mutate_ads(customer_id=customer_id, operations=[op])
+```
+
+**NIE usuwaj i nie twórz RSA od nowa** — to kasuje historię i Quality Score. Edytuj przez `AdOperation`.
+
 ### Budżety — explicitly_shared = False
 
 API domyślnie tworzy budżet **współdzielony** (`explicitly_shared = True`). ZAWSZE ustaw:
@@ -629,6 +664,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 ### Mutacje
 - **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3` — wymagane pole, bez niego = crash
 - **Enumy**: 0=UNSPECIFIED, 1=UNKNOWN — obu NIE MOŻNA użyć. Prawdziwe wartości od 2+
+- **use_proto_plus=False**: ustaw pola na `op.update.field = value`. NIE używaj `CopyFrom(ad)`, `._pb`, ani tworzenia osobnego obiektu do kopiowania
 
 ### Listing group filters (GAQL)
 - **NIE ISTNIEJĄ** pola: `.vertical`, `.dimension_type`, `.dimension_value` — crash
