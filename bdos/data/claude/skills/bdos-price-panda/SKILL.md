@@ -4,7 +4,44 @@ description: Use when user asks about product pricing, price changes, promotions
 
 Analiza cenowa produktów (Price Panda Pro) na koncie Google Ads.
 
-<!-- INJECT: knowledge-pricing.md -->
+## Źródło danych — jak działa Price Panda Pro
+
+Price Panda Pro to Google Ads Script. Uruchamia się codziennie i zapisuje do Google Sheets.
+
+### 3 zakładki arkusza
+
+1. **"Aktualne ceny"** — NADPISYWANA przy każdym uruchomieniu. Ceny (regularna, promocyjna, efektywna) + metryki KUMULATYWNE za ostatnie 45 dni. ROAS w arkuszu = ratio (8.15 = 815%), NIE procent.
+2. **"Historia dzienna"** — append, max 1 snapshot/dzień. Od 21.02.2026: dzienne metryki (`DURING YESTERDAY`). ROAS/CR nie w arkuszu — liczymy w `pricing.py`.
+3. **"Historia zmian cen"** — append, log zmian cen. Porównuje cenę efektywną z poprzedniego uruchomienia vs bieżącą. Typ: WZROST/SPADEK.
+
+### Jak Price Panda wykrywa zmiany
+- Czyta poprzedni arkusz "Aktualne ceny" → porównuje z bieżącymi cenami z Merchant Center
+- Nie rozróżnia "dostawca zmienił cennik" vs "włączono promocję"
+
+### Walidacja — co sprawdza `validate_price_changes()`:
+- **Filtr mikrozmian** (`min_change_pct=5.0`) — zmiany < 5% = szum walutowy/cennikowy, odrzucane
+- **Produkty z wieloma zmianami** — >3 zmiany w 30 dni = podejrzane
+- **Flip-flop** — promo→podwyżka→promo (2+ zmiany kierunku)
+- **Krótkie promocje** — promo < 7 dni, potem powrót
+
+### Korelacja cena → wynik (Price Impact)
+- **NIE sumuj snapshotów dziennych** — to kumulaty, nie dzienne metryki
+- Do analizy wpływu ceny: pobierz **dzienne dane z Google Ads API** (`shopping_performance_view`)
+- Agreguj po produkt+data, porównaj PRZED vs PO zmianie (min. 7 dni)
+- Min. koszt 10 PLN per produkt, min. 5 kliknięć, zmiana ceny < 5% = ignoruj
+
+### Produkty na promocji
+- `is_on_promo` = cena promocyjna > 0 i niższa od regularnej
+- Rabat > 15% = "promo_start", wzrost > 15% = "promo_end"
+
+### Czego NIE robić
+1. Nie sumuj snapshotów dziennych — to kumulaty!
+2. Nie porównuj różnych produktów — tylko ten sam przed/po
+3. Nie oceniaj po 1-2 dniach — min. tydzień
+4. Nie licz ręcznie — `pricing.py` liczy automatycznie
+5. Nie zakładaj przyczynowości — korelacja ≠ przyczyna
+6. Nie ignoruj sezonowości
+7. Nie analizuj bez walidacji — KROK 0 obowiązkowy
 
 ## Konta w systemie
 
@@ -31,12 +68,7 @@ Potem wykonaj kroki:
    ```
    Jeśli `ctx.account.price_sheet_id` jest pusty → zapytaj o ID arkusza Google Sheets od Price Panda Pro (to ciąg znaków z URL-a arkusza).
 
-2. **Przeczytaj kontekst Account Learnera**
-   ```python
-   print(ctx.account_learner.get_account_context(ctx.account.id))
-   ```
-
-3. **KROK 0 — Walidacja danych (OBOWIĄZKOWY)**
+2. **KROK 0 — Walidacja danych (OBOWIĄZKOWY)**
    ZANIM cokolwiek analizujesz, sprawdź logiczność historii zmian cen:
    ```python
    from bdos.integrations.pricing import read_price_changes, read_current_prices, validate_price_changes
@@ -87,7 +119,7 @@ Potem wykonaj kroki:
 5. **Sprawdź ostrzeżenie o niskich wydatkach**
    Jeśli `report.low_spend_warning` jest niepusty — wyświetl ostrzeżenie PRZED tabelkami.
 
-6. **Prezentacja w tabelkach** (patrz knowledge-pricing.md):
+6. **Prezentacja w tabelkach**:
    - Podsumowanie: ile produktów, ile na promo, ile z wydatkami
    - Top performers — najlepszy ROAS (sortuj po koszcie, tylko produkty z sensownym wydatkiem)
    - Produkty na promocji — rabat%, ROAS, konwersje
@@ -100,12 +132,3 @@ Potem wykonaj kroki:
    - Które wykluczyć z kampanii (duży koszt, brak konwersji)
    - Które ceny dostosować (wrażliwe na cenę)
 
-8. **Zapisz w Account Learnerze**
-   ```python
-   ctx.account_learner.record(ctx.account.id, "analyze_pricing",
-       detail={"total_products": report.total_products,
-               "on_promo": report.products_on_promo,
-               "with_performance": report.products_with_performance,
-               "overpriced_count": len(report.overpriced),
-               "price_sensitive_count": len(report.price_sensitive)})
-   ```

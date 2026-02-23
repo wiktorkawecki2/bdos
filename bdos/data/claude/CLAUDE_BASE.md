@@ -4,27 +4,16 @@ CLI do zarządzania kontami Google Ads. Python 3.12+.
 
 ## Baza wiedzy
 
-Szczegółowa wiedza ekspercka jest w `bdos/data/knowledge-*.md`. Skille mają ją wstrzykniętą automatycznie (INJECT). Gdy piszesz skrypt **bez skilla** — przeczytaj odpowiedni plik:
+Wiedza ekspercka jest wbudowana bezpośrednio w skille. Każdy skill (diagnostyka, tworzenie, strategia, pricing) zawiera pełną wiedzę potrzebną do pracy.
 
-- **knowledge-scripts.md** — API obiektów, SCHEMA, pułapki GAQL (OBOWIĄZKOWY przy pisaniu skryptów)
-- **knowledge-diagnostics.md** — zasady analizy, enumy, lokalizacje per typ kampanii
-- **knowledge-creation.md** — tworzenie kampanii, reklam, keywords
-- **knowledge-strategy.md** — strategia, bid strategy, skalowanie
-- **knowledge-pricing.md** — analiza cenowa, Price Panda
-- **knowledge-account-learner.md** — system uczenia się konta
-- **knowledge-api-lessons.md** — lekcje z błędów API (tworzenie kampanii, listing group filters)
+Dodatkowo:
+- **knowledge-scripts.md** — API obiektów, SCHEMA, pułapki GAQL (przy pisaniu skryptów bez skilla)
 
 **NIE ZGADUJ API** — przeczytaj knowledge-scripts.md. Każdy błąd = crash.
 
-## Core Learner — uczenie się z błędów
+## Błędy API
 
-Gdy napotkasz błąd API lub skryptu:
-
-1. **Napraw go** — od razu, nie pytaj użytkownika czy chce naprawić
-2. **Zapisz pattern**: `ctx.core_learner.record(pattern="...", message="...", fix="...")`
-3. **Dopisz lekcję do `bdos/data/knowledge-api-lessons.md`** — trwała wiedza, przeżywa restart sesji. Uruchom `bdos update --regenerate` po zapisie
-
-**Przed zapytaniem API** sprawdź: `ctx.core_learner.match("tekst błędu")`
+Gdy napotkasz błąd API lub skryptu — **napraw go od razu**, nie pytaj użytkownika czy chce naprawić.
 
 ## Gdzie zapisywać pliki — WAŻNE
 
@@ -56,15 +45,12 @@ bdos/
 ├── cli.py                  # Typer CLI
 ├── core/
 │   ├── client.py           # Google Ads API wrapper (query → list[dict], micros→waluta, enum→string)
-│   ├── core_learner.py     # Uczenie się z błędów API (wzorce, fixy)
-│   ├── store.py            # SQLite: cache, snapshoty, op_log, account_actions/insights, error_patterns
+│   ├── store.py            # SQLite: cache zapytań
 │   ├── registry.py         # Wczytuje konta z ~/.bdos/accounts.yaml (Pydantic)
 │   └── formatter.py        # Wyniki → tekst (max 30 linii)
 ├── engine/
 │   ├── query_engine.py     # GAQL builder (SCHEMA + build + execute + cache)
-│   ├── rule_engine.py      # Reguły diagnostyczne z YAML konta → DiagnosticReport
-│   ├── operator.py         # Mutacje z dry-run, safety, logami
-│   └── learner.py          # AccountLearner — uczenie się z historii konta
+│   └── rule_engine.py      # Reguły diagnostyczne z YAML konta → DiagnosticReport
 └── integrations/
     ├── sheets.py           # Google Sheets API (odczyt/zapis)
     └── pricing.py          # Analiza cenowa (Price Panda Pro → raporty)
@@ -80,7 +66,7 @@ accounts.yaml — konta z regułami. store.db — auto-tworzone.
 
 ## Ściągawka API — skrócona
 
-Pełna dokumentacja w `knowledge-scripts.md`. Tu minimum do pracy bez skilla:
+Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 
 **Ad-hoc skrypty**: `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy.
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
@@ -92,7 +78,7 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.execution_ms`, `.account_id`, `.date_range`
 - `DiagnosticReport`: `.findings`, `.high/.medium/.low`, `.period` (NIE .days!), `.summary`
 - `Finding`: `.rule_name`, `.severity`, `.entity_type`, `.entity_name`, `.message`, `.raw_data` (NIE .data!)
-- `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.account_learner`, `ctx.core_learner`, `ctx.reg` (NIE .registry!), `ctx.account`
+- `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`
 
 **Top pułapki**:
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
@@ -105,7 +91,7 @@ Kod liczy. Claude interpretuje. NIGDY nie licz ręcznie metryk z surowych danych
 
 ## CLI
 
-bdos accounts | query | diagnose | compare | op | init | rules | log | cache | config | auth | update
+bdos accounts | query | diagnose | compare | init | rules | cache | config | auth | update
 
 ## Workflow — co robić gdy użytkownik...
 
@@ -125,19 +111,17 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 
 ### "Sprawdź/zdiagnozuj konto X"
 1. `Registry().get(alias)` → sprawdź reguły
-2. Przeczytaj kontekst: `ctx.account_learner.get_account_context(ctx.account.id)`
-3. `RuleEngine(engine, store).run(account, days)` lub QueryEngine
-4. Wyniki: HIGH → MEDIUM → LOW
-5. Zapisz: `ctx.account_learner.record(account.id, "diagnose", detail={...})`
+2. `RuleEngine(engine).run(account, days)` lub QueryEngine
+3. Wyniki: HIGH → MEDIUM → LOW
 
 ### "Dodaj konto" → `/bdos-add-account`
 ### "Pokaż/zmień reguły" → `/bdos-setup`
 
 ### "Zmień budżet / wstrzymaj / wyklucz frazy"
-Dry-run domyślnie. Po akcji: `ctx.account_learner.record(...)`.
+Dry-run domyślnie. Użyj `client.mutate()`.
 
 ### "Twórz kampanię / reklamę / keywords"
-Przeczytaj `knowledge-creation.md`. Dry-run domyślnie.
+Użyj `/bdos-create`. Dry-run domyślnie.
 
 ## Bezpieczeństwo zmian — KRYTYCZNE
 
@@ -172,15 +156,10 @@ Przeczytaj `knowledge-creation.md`. Dry-run domyślnie.
 Jeśli konto ma `skip_labels: true` w regułach — nie dodawaj etykiet.
 
 ### "Strategia / bid strategy / skalowanie"
-Przeczytaj `knowledge-strategy.md`.
+Użyj `/bdos-strategy`.
 
 ### "Analiza cen / Price Panda"
-Przeczytaj `knowledge-pricing.md`. Użyj `/bdos-price-panda`.
-
-### Account Learner — historia akcji
-System loguje jakie analizy i zapytania były robione per konto.
-- **Przed analizą**: `ctx.account_learner.get_account_context(ctx.account.id)`
-- **Po akcji**: `ctx.account_learner.record(account_id, action_type, ...)`
+Użyj `/bdos-price-panda`.
 
 ### Historia zmian na koncie
 Kto co zmienił, kiedy — przez Google Ads Change History:

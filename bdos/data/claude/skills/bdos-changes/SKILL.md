@@ -5,7 +5,17 @@ description: Use when user asks about change history, what changed on account, w
 Historia zmian na koncie Google Ads — kto co zmienił, kiedy, jakie wartości.
 
 ## Konta w systemie
-<!-- INJECT:ACCOUNTS -->
+
+Uruchom skrypt żeby pobrać listę kont:
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.core.registry import Registry
+accs = Registry().all()
+for a in accs:
+    print(f"- {a.name} (alias: {a.alias})")
+if not accs:
+    print("Brak kont w systemie")
+```
 
 Zapytaj użytkownika które konto sprawdzić (pokaż **nazwy** kont, NIE aliasy).
 

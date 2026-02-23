@@ -1,4 +1,31 @@
-# Wiedza ekspercka — Tworzenie reklam i zasobów
+---
+description: Use when user wants to create campaigns, ads, keywords, ad groups, RSA, PMax, Shopping campaigns, or any new elements on a Google Ads account
+---
+
+Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Google Ads.
+
+## Konta w systemie
+
+Uruchom skrypt żeby pobrać listę kont:
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.core.registry import Registry
+accs = Registry().all()
+for a in accs:
+    print(f"- {a.name} (alias: {a.alias})")
+if not accs:
+    print("Brak kont w systemie")
+```
+
+Zapytaj użytkownika które konto i co chce stworzyć (pokaż **nazwy** kont, NIE aliasy).
+
+## Użycie
+
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos import connect
+ctx = connect("alias-konta")
+```
 
 ## RSA (Responsive Search Ads)
 
@@ -16,8 +43,8 @@
 - Title Case jak w nagłówkach
 
 ### Czego NIE pisać
-- NIE pisz o dostawie, kosztach wysyłki, cenach — zbyt zmienne, szybko się dezaktualizują
-- NIE pisz o konkretnych promocjach z datą — wymaga ciągłej aktualizacji
+- NIE pisz o dostawie, kosztach wysyłki, cenach — zbyt zmienne
+- NIE pisz o konkretnych promocjach z datą
 - NIE przypinaj (pin) nagłówków/opisów — ogranicza optymalizację Google'a
 
 ### Przed napisaniem treści
@@ -38,24 +65,21 @@ RSA da się edytować — użyj `AdService.MutateAds` z `FieldMask`. NIE usuwaj 
 ### Typy dopasowania
 - **ZAWSZE twórz w exact match `[słowo]` + phrase match `"słowo"`** — para dla każdej frazy
 - **Broad match** — ZAWSZE pytaj użytkownika przed dodaniem. Broad wymaga Smart Bidding i dużego budżetu
-- Broad match ma sens gdy: Smart Bidding aktywny, budżet > 2x vs. exact, wystarczający wolumen konwersji
 
 ### Wykluczające (negative keywords)
 - Dodawaj na poziomie kampanii lub grupy reklam, nie konta (chyba że uniwersalne)
 - Frazy z wydatkami > 0 i 0 konwersji to kandydaci na negatywy
-- Sprawdź search terms report przed dodaniem — upewnij się że fraza nie konwertuje w innej kampanii
+- Sprawdź search terms report przed dodaniem
 
 ## Tworzenie kampanii
 
 ### Budżet startowy
-- Oblicz 30% średnich dziennych wydatków per kampania na koncie
-- `daily_budget = round(daily_avg_cost / campaigns_count * 0.3, 2)`
-- ZAWSZE `explicitly_shared = False` — domyślnie API tworzy budżet współdzielony, co jest niebezpieczne
-- Po utworzeniu nie da się zmienić `explicitly_shared` — trzeba nowy budżet i przepięcie
+- 30% średnich dziennych wydatków per kampania na koncie
+- ZAWSZE `explicitly_shared = False` — domyślnie API tworzy budżet współdzielony!
+- Po utworzeniu nie da się zmienić `explicitly_shared` — trzeba nowy budżet
 
 ### EU Political Advertising
-- `contains_eu_political_advertising = 3` (wartość enum DOES_NOT_CONTAIN) — to ENUM, nie boolean!
-- Bez tego pola kampania może nie przejść walidacji
+- `contains_eu_political_advertising = 3` (enum DOES_NOT_CONTAIN) — to ENUM, nie boolean!
 
 ### Struktura
 - 1 kampania = 1 cel / segment / produkt
@@ -64,62 +88,29 @@ RSA da się edytować — użyj `AdService.MutateAds` z `FieldMask`. NIE usuwaj 
 
 ## Rozszerzenia / Assety
 
-### Kiedy dodawać
-- Sitelinks: zawsze (min 4)
-- Callouts: zawsze (min 4, max 10)
-- Structured snippets: gdy pasują do branży
-- Image assets: dla Search kampanii z wystarczającym CTR
-
-### Zasady
-- Sitelinks: unikalne strony docelowe, nie powtarzaj landing page z reklamy
-- Callouts: krótkie (max 25 znaków), konkretne korzyści
-- Nie dodawaj rozszerzeń z informacjami o cenach/dostawie (jak w RSA)
-
-## Etykiety zmian — ZAWSZE proponuj
-
-### Zasada
-Przy **każdej** zmianie na koncie (edycja RSA, dodanie keywords, zmiana budżetów, nowe kampanie) — **ZAWSZE zaproponuj etykietę z datą**, np. `BDOS:20.02` (format: BDOS:DD.MM).
-
-### Dlaczego
-- Etykieta pozwala potem odfiltrować zmienione elementy i sprawdzić skuteczność
-- `engine.changes_by_label("BDOS:20.02")` pobiera historię zmian z Google Ads dla oznaczonych elementów
-- Po 7–14 dniach można porównać metryki przed/po i ocenić efekt zmian
-- Bez etykiety nie da się łatwo odróżnić co było zmieniane w ramach jednej sesji
-
-### Workflow
-1. Wykonaj zmiany (np. edycja reklam, dodanie słów kluczowych)
-2. Utwórz etykietę `BDOS:DD.MM` (data wdrożenia)
-3. Przypisz etykietę do wszystkich zmienionych elementów
-4. Po 7–14 dniach: `engine.changes_by_label("BDOS:DD.MM")` + porównanie metryk
-
-### Preferencja użytkownika
-- **Domyślnie**: zawsze proponuj etykietę
-- Jeśli użytkownik nie chce etykiet na danym koncie — zapisz to w regułach konta (`accounts.yaml`: `skip_labels: true`)
+- Sitelinks: zawsze min 4, unikalne strony docelowe
+- Callouts: zawsze min 4, max 25 znaków, konkretne korzyści
+- Nie dodawaj rozszerzeń z informacjami o cenach/dostawie
 
 ## Kampanie PMax feed-only (bez zasobów)
 
-Feed-only = kampania PMax bez asset group assets (nagłówków, opisów, obrazków). Tylko produkty z feeda.
+Feed-only = kampania PMax bez asset group assets. Tylko produkty z feeda.
 
 ### Kolejność tworzenia
 
 1. **Budżet** — `CampaignBudgetService.mutate` (ZAWSZE `explicitly_shared=False`)
-2. **Kampania** — `CampaignService.mutate`:
-   - `advertising_channel_type = PERFORMANCE_MAX`
-   - `bidding_strategy_type` np. MAXIMIZE_CONVERSION_VALUE
-   - `shopping_setting.merchant_id` + `shopping_setting.feed_label` (np. "PL")
-   - `status = PAUSED` (włączyć ręcznie po weryfikacji)
-3. **Asset group** — `AssetGroupService.mutate` (bez dodawania assetów = feed-only)
+2. **Kampania** — `CampaignService.mutate`: `advertising_channel_type = PERFORMANCE_MAX`, `shopping_setting.merchant_id` + `feed_label`, `status = PAUSED`
+3. **Asset group** — `AssetGroupService.mutate` (bez assetów = feed-only)
 4. **Listing group filters** — `GoogleAdsService.Mutate` z `MutateOperation` (atomowa operacja)
 
 ### Listing group filters — kluczowe zasady
 
-Filtrowanie produktów w asset group PMax. Wymagana struktura drzewiasta:
-
+Struktura drzewiasta:
 - **Root** = `SUBDIVISION` (node grupujący, `parent_listing_group_filter` pusty)
 - **Dzieci** = `UNIT_INCLUDED` (z `case_value`, np. `product_item_id.value = "1234"`)
-- **"Everything else"** = `UNIT_EXCLUDED` (z pustym `case_value` — ten sam wymiar co dzieci, ale bez wartości)
+- **"Everything else"** = `UNIT_EXCLUDED` (ten sam wymiar ale BEZ wartości)
 
-### Jak tworzyć listing group filters — GOTOWY PATTERN
+### Gotowy pattern — listing group filters
 
 ```python
 from google.ads.googleads.v23.services.types.google_ads_service import MutateOperation
@@ -131,8 +122,7 @@ from google.ads.googleads.v23.resources.types.asset_group_listing_group_filter i
 customer_id = "CUSTOMER_ID"
 asset_group_id = "ASSET_GROUP_ID"
 asset_group_rn = f"customers/{customer_id}/assetGroups/{asset_group_id}"
-
-gads_client = ctx.client._client  # wewnętrzny GoogleAdsClient
+gads_client = ctx.client._client
 google_ads_service = gads_client.get_service("GoogleAdsService")
 
 # Temp resource names (ujemne ID po tyldzie)
@@ -144,7 +134,6 @@ root_filter.resource_name = root_rn
 root_filter.asset_group = asset_group_rn
 root_filter.type_ = 2   # SUBDIVISION
 root_filter.listing_source = 2   # SHOPPING
-
 root_op = AssetGroupListingGroupFilterOperation(create=root_filter)
 ops = [MutateOperation(asset_group_listing_group_filter_operation=root_op)]
 
@@ -154,7 +143,6 @@ for i, pid in enumerate(product_ids):
     p_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~{-(i+2)}"
     dim = ListingGroupFilterDimension()
     dim.product_item_id = ListingGroupFilterDimension.ProductItemId(value=pid)
-
     p_filter = AssetGroupListingGroupFilter()
     p_filter.resource_name = p_rn
     p_filter.asset_group = asset_group_rn
@@ -162,15 +150,12 @@ for i, pid in enumerate(product_ids):
     p_filter.listing_source = 2
     p_filter.parent_listing_group_filter = root_rn
     p_filter.case_value = dim
-
-    p_op = AssetGroupListingGroupFilterOperation(create=p_filter)
-    ops.append(MutateOperation(asset_group_listing_group_filter_operation=p_op))
+    ops.append(MutateOperation(asset_group_listing_group_filter_operation=AssetGroupListingGroupFilterOperation(create=p_filter)))
 
 # 3) Everything else — UNIT_EXCLUDED (wymiar bez wartości!)
 ee_rn = f"customers/{customer_id}/assetGroupListingGroupFilters/{asset_group_id}~{-(len(product_ids)+2)}"
 ee_dim = ListingGroupFilterDimension()
 ee_dim.product_item_id = ListingGroupFilterDimension.ProductItemId()  # BEZ value!
-
 ee_filter = AssetGroupListingGroupFilter()
 ee_filter.resource_name = ee_rn
 ee_filter.asset_group = asset_group_rn
@@ -178,27 +163,27 @@ ee_filter.type_ = 4  # UNIT_EXCLUDED
 ee_filter.listing_source = 2
 ee_filter.parent_listing_group_filter = root_rn
 ee_filter.case_value = ee_dim
-
-ee_op = AssetGroupListingGroupFilterOperation(create=ee_filter)
-ops.append(MutateOperation(asset_group_listing_group_filter_operation=ee_op))
+ops.append(MutateOperation(asset_group_listing_group_filter_operation=AssetGroupListingGroupFilterOperation(create=ee_filter)))
 
 # WYŚLIJ — WSZYSTKIE operacje w jednym atomowym mutate
 response = google_ads_service.mutate(customer_id=customer_id, mutate_operations=ops)
 ```
 
 ### Pułapki listing group filters
-- **MUSZĄ być w jednej atomowej operacji** (`GoogleAdsService.Mutate`, NIE osobne wywołania)
-- **Root SUBDIVISION MUSI mieć "everything else" child** — inaczej API odrzuci
-- **"Everything else"** = ten sam wymiar (np. `product_item_id`) ale BEZ ustawionej wartości
-- **Temp resource names**: format `{asset_group_id}~{ujemne_id}` — ujemne ID po tyldzie
-- **Kolejność w ops**: root SUBDIVISION pierwszy, potem dzieci, na końcu everything-else
-- **Wymiary**: `product_item_id`, `product_brand`, `product_category`, `product_type`, `product_channel`, `product_condition`, `product_custom_attribute`
-- **Enum wartości**: `type_` = 2 (SUBDIVISION), 3 (UNIT_INCLUDED), 4 (UNIT_EXCLUDED); `listing_source` = 2 (SHOPPING)
-- **Importy** — `ListingGroupFilterDimension` jest w module `asset_group_listing_group_filter`, NIE w `common.types`
-- **`use_proto_plus=False`** w client.py — proto-plus typy nadal działają jako wrapper, ale pod spodem jest protobuf natywny
+- **MUSZĄ być w jednej atomowej operacji** — NIE osobne wywołania
+- **Root SUBDIVISION MUSI mieć "everything else" child**
+- **"Everything else"** = ten sam wymiar ale BEZ wartości
+- **Temp resource names**: format `{asset_group_id}~{ujemne_id}`
+- **Importy** — `ListingGroupFilterDimension` jest w `asset_group_listing_group_filter`, NIE w `common.types`
 
-## GAQL — ograniczenia przy tworzeniu zapytań
+### Standard Shopping vs PMax — RÓŻNE enumy!
+- PMax: UNIT_INCLUDED (3) vs UNIT_EXCLUDED (4)
+- Shopping: UNIT (3) zawsze, wykluczenie = `criterion.negative = True`
+- Shopping NIE MA `listing_source`
+- Ad group type: `SHOPPING_PRODUCT_ADS = 4` (nie 8!)
 
-- **GAQL nie obsługuje OR** — trzeba osobne zapytania i połączyć wyniki
-- **GAQL nie obsługuje !=** — użyj `NOT IN` lub osobnych filtrów
-- Pole użyte w WHERE musi być też w SELECT
+## Ważne
+
+- **NIGDY nie usuwaj istniejących elementów** — wstrzymaj (PAUSED) zamiast usuwać
+- **Zawsze dry-run** — pokaż co zostanie stworzone PRZED wykonaniem
+- **Etykieta BDOS:DD.MM** — dodaj do każdej stworzonej/zmodyfikowanej kampanii

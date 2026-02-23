@@ -1,4 +1,31 @@
-# Wiedza ekspercka — Strategia i optymalizacja
+---
+description: Use when user asks about bid strategies, scaling campaigns, budget optimization, seasonality, or strategic decisions for Google Ads campaigns
+---
+
+Strategia, bid strategy, skalowanie i budżety kampanii Google Ads.
+
+## Konta w systemie
+
+Uruchom skrypt żeby pobrać listę kont:
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.core.registry import Registry
+accs = Registry().all()
+for a in accs:
+    print(f"- {a.name} (alias: {a.alias})")
+if not accs:
+    print("Brak kont w systemie")
+```
+
+Zapytaj użytkownika które konto i jaki aspekt strategii (pokaż **nazwy** kont, NIE aliasy).
+
+## Użycie
+
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos import connect
+ctx = connect("alias-konta")
+```
 
 ## PMax/Shopping → Search: poszukiwanie luk w pokryciu
 
@@ -141,3 +168,9 @@ ORDER BY metrics.conversions_value DESC
 - Użyj "Seasonality adjustments" w Google Ads dla krótkich (1–7 dni) eventów
 - Dla dłuższych trendów — pozwól Smart Bidding dostosować się naturalnie
 - NIE ustawiaj seasonality adjustment na > 14 dni — to zaburza uczenie się algorytmu
+
+## Ważne
+
+- **Przed KAŻDĄ zmianą strategii** — sprawdź aktualne metryki i historię konta
+- **Dry-run domyślnie** — pokaż co zostanie zmienione PRZED wykonaniem
+- **Etykieta BDOS:DD.MM** — dodaj do każdej zmodyfikowanej kampanii

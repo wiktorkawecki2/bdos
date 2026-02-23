@@ -11,7 +11,6 @@ from google.api_core.exceptions import ResourceExhausted
 
 from bdos.core.registry import Account, Credentials
 from bdos.core.store import Store
-from bdos.core.core_learner import CoreLearner
 
 
 class GaqlValidationError(Exception):
@@ -104,7 +103,6 @@ class AdsClient:
     account: Account
     credentials: Credentials
     store: Store | None = None
-    core_learner: CoreLearner | None = None
     _client: Any = field(default=None, repr=False)
 
     def __post_init__(self):
@@ -140,31 +138,14 @@ class AdsClient:
             )
             raise GaqlValidationError(msg, issues=errors)
 
-        t0 = time.time()
-        error_msg = None
         select_fields = self._parse_select_fields(gaql)
         try:
             rows = self._execute_with_retry(gaql, max_retries)
-            result = [self._convert_row(row, select_fields, field_map) for row in rows]
-            return result
+            return [self._convert_row(row, select_fields, field_map) for row in rows]
         except GaqlValidationError:
             raise
         except GoogleAdsException as e:
-            error_msg = str(e)
             raise self._friendly_error(e) from e
-        except Exception as e:
-            error_msg = str(e)
-            self._auto_record_error(error_msg)
-            raise
-        finally:
-            duration_ms = int((time.time() - t0) * 1000)
-            if self.store:
-                self.store.log(
-                    self.account.id, "query",
-                    gaql[:200], "client",
-                    duration_ms=duration_ms,
-                    error=error_msg
-                )
 
     def _execute_with_retry(self, gaql: str, max_retries: int) -> list:
         service = self._client.get_service("GoogleAdsService")
@@ -288,74 +269,27 @@ class AdsClient:
         """Zamień surowy błąd API na czytelny komunikat z sugestią naprawy."""
         raw = str(exc)
 
-        # Sprawdź znane wzorce w CoreLearner
-        known_fix = None
-        if self.core_learner:
-            known_fix = self.core_learner.match(raw)
-
         # Sprawdź KNOWN_FIXES z walidatora
-        if not known_fix:
-            from bdos.engine.gaql_validator import KNOWN_FIXES
-            for pattern, fix_info in KNOWN_FIXES.items():
-                if pattern in raw:
-                    known_fix = {"message": fix_info["message"],
-                                 "fix": fix_info["fix"]}
-                    break
+        from bdos.engine.gaql_validator import KNOWN_FIXES
+        for pattern, fix_info in KNOWN_FIXES.items():
+            if pattern in raw:
+                msg = (f"{fix_info['message']}\n"
+                       f"  → {fix_info['fix']}\n\n"
+                       f"Szczegóły: {raw[:300]}")
+                return RuntimeError(msg)
 
-        if known_fix:
-            msg = (f"{known_fix['message']}\n"
-                   f"  → {known_fix['fix']}\n\n"
-                   f"Szczegóły: {raw[:300]}")
-        else:
-            msg = f"Błąd Google Ads API:\n  {raw[:500]}"
-
-        # Zapisz wzorzec jeśli nieznany
-        if not known_fix:
-            self._auto_record_error(raw)
-
-        return RuntimeError(msg)
-
-    def _auto_record_error(self, error_text: str):
-        """Zapisz nieznany błąd w CoreLearner (jeśli nie pasuje do istniejącego wzorca)."""
-        if not self.core_learner:
-            return
-        try:
-            if not self.core_learner.match(error_text):
-                short = error_text.split("\n")[0][:120]
-                self.core_learner.record(
-                    pattern=short,
-                    message=f"Błąd API: {error_text[:200]}",
-                    fix="Sprawdź zapytanie GAQL i nazwy pól.",
-                )
-        except Exception:
-            pass
+        return RuntimeError(f"Błąd Google Ads API:\n  {raw[:500]}")
 
     def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
         """Wykonaj mutacje. dry_run=True domyślnie."""
-        t0 = time.time()
-        error_msg = None
-        try:
-            if dry_run:
-                return {"executed": False, "operations": len(operations),
-                        "preview": [str(op) for op in operations]}
+        if dry_run:
+            return {"executed": False, "operations": len(operations),
+                    "preview": [str(op) for op in operations]}
 
-            service = self._client.get_service("GoogleAdsService")
-            customer_id = self.account.id.replace("-", "")
-            response = service.mutate(customer_id=customer_id, mutate_operations=operations)
-            return {
-                "executed": True,
-                "results": [str(r) for r in response.mutate_operation_responses]
-            }
-        except Exception as e:
-            error_msg = str(e)
-            self._auto_record_error(error_msg)
-            raise
-        finally:
-            duration_ms = int((time.time() - t0) * 1000)
-            if self.store:
-                self.store.log(
-                    self.account.id,
-                    "mutate" if not dry_run else "mutate_preview",
-                    f"{len(operations)} operations",
-                    "client", duration_ms=duration_ms, error=error_msg
-                )
+        service = self._client.get_service("GoogleAdsService")
+        customer_id = self.account.id.replace("-", "")
+        response = service.mutate(customer_id=customer_id, mutate_operations=operations)
+        return {
+            "executed": True,
+            "results": [str(r) for r in response.mutate_operation_responses]
+        }

@@ -15,9 +15,7 @@ ctx = connect("alias-konta")
 `connect()` daje obiekt `BdosContext` z polami:
 - `ctx.client` — AdsClient (wrapper na Google Ads API)
 - `ctx.engine` — QueryEngine (GAQL builder + cache)
-- `ctx.store` — Store (SQLite: cache, snapshoty, logi)
-- `ctx.account_learner` — AccountLearner (historia akcji per konto, sugestie)
-- `ctx.core_learner` — CoreLearner (uczenie się z błędów API, wzorce, fixy)
+- `ctx.store` — Store (SQLite: cache zapytań)
 - `ctx.account` — obiekt konta (name, id, currency, rules, safety)
 - `ctx.customer_id` — ID konta (string)
 - `ctx.reg` — Registry (NIE `ctx.registry`!)
@@ -158,7 +156,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **WYJĄTEK**: `average_cpc` nadal w micros — dziel przez 1_000_000
 - `Finding.raw_data` NIE `Finding.data`
 - `DiagnosticReport.period` NIE `DiagnosticReport.days`
-- `BdosContext` pole to `ctx.reg` NIE `ctx.registry`. Pola: ctx.client, ctx.engine, ctx.store, ctx.account_learner (AccountLearner), ctx.core_learner (CoreLearner), ctx.reg, ctx.account
+- `BdosContext` pole to `ctx.reg` NIE `ctx.registry`. Pola: ctx.client, ctx.engine, ctx.store, ctx.reg, ctx.account
 - `Registry()` properties to NIE metody — pisz `reg.xyz` NIE `reg.xyz()`
 - Klasa to `AdsClient` NIE `GoogleAdsClient`
 

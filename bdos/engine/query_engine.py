@@ -556,16 +556,6 @@ class QueryEngine:
         # Calculate derived metrics
         data = self._add_derived(data)
 
-        # Auto-log zapytania
-        if self.store:
-            try:
-                self.store.log_query(
-                    self.client.account.id, "query",
-                    entity=entity, metrics=metrics, filters=filters, days=days,
-                )
-            except Exception:
-                pass  # logging nie może crashować zapytania
-
         return QueryResult(
             data=data, gaql=gaql, row_count=len(data),
             from_cache=False, execution_ms=execution_ms,

@@ -57,16 +57,6 @@ class DiagnosticReport:
         }
 
 
-@dataclass
-class OpResult:
-    executed: bool
-    preview: str
-    before: dict | None = None
-    after: dict | None = None
-    operation_id: int | None = None
-    error: str | None = None
-
-
 class Formatter:
     """Formatuje wyniki do tekstu."""
 
@@ -179,18 +169,6 @@ class Formatter:
     def diagnostic_for_cli(self, report: DiagnosticReport) -> str:
         """Diagnostyka dla terminala."""
         return self.diagnostic_for_text(report, max_findings=30)
-
-    def op_for_text(self, result: OpResult) -> str:
-        """Wynik operacji dla Claude."""
-        if result.error:
-            return f"❌ Błąd: {result.error}"
-        if not result.executed:
-            return f"PODGLĄD: {result.preview}\nPotwierdź z confirm=True"
-        return f"✓ {result.preview}"
-
-    def op_for_cli(self, result: OpResult) -> str:
-        """Wynik operacji dla terminala."""
-        return self.op_for_text(result)
 
     def compare_for_text(self, account_name: str, current: dict, previous: dict,
                         period: str) -> str:

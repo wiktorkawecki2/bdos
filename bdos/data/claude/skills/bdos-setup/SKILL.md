@@ -4,7 +4,13 @@ description: Use when user wants to set up, configure, or edit rules, goals, KPI
 
 Konfiguracja konta Google Ads — ustaw reguły, cele, KPI i kontekst biznesowy.
 
-<!-- INJECT: knowledge-diagnostics.md#Zasady analizy -->
+## Zasady analizy kampanii
+
+1. **ZAWSZE filtruj po `campaign.status = 'ENABLED'`** — wyłączone kampanie nie mają sensu
+2. Alternatywnie: kampanie z kliknięciami w ostatnim czasie
+3. **Zakres dat: zawsze do WCZORAJ** — dane z dzisiaj są niekompletne, pomijamy. "Ostatnie N dni" = N dni wstecz od wczoraj. BETWEEN jest inclusive, więc: `end = today - 1 dzień`, `start = end - N dni` (np. "ostatnie 31 dni" gdy dziś 18.02 → 2026-01-17 — 2026-02-17)
+4. `PRESENCE` = prawidłowe ustawienie geo dla biznesów lokalnych
+4. `PRESENCE_OR_INTEREST` = złe dla lokalnych (wyświetla się ludziom szukającym O mieście, nie w nim)
 
 ## Konta w systemie
 
@@ -136,21 +142,7 @@ account_data = build_account_data(
 registry.save_account(account.alias, account_data)
 ```
 
-### Krok 7 — Baseline snapshot
-
-```python
-from bdos.core.store import Store
-
-store = Store()
-today = date.today().isoformat()
-period_key = f"diag_baseline_{today}"
-
-# Użyj danych z raportu otwarcia jako baseline
-for camp in report.top_campaigns:
-    store.snapshot_save(account.id, "campaigns", camp["name"], period_key, camp)
-```
-
-### Krok 8 — Podsumowanie i kontynuacja
+### Krok 7 — Podsumowanie i kontynuacja
 
 Pokaż podsumowanie konfiguracji, potem wyjaśnij **prostym językiem**:
 

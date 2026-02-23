@@ -11,7 +11,6 @@ Wywoływane też z CLI: bdos update
 
 from __future__ import annotations
 
-import re
 import shutil
 import subprocess
 import sys
@@ -29,7 +28,6 @@ TEMPLATE_DIR = BDOS_PKG / "data" / "claude"
 TEMPLATE_FILE = TEMPLATE_DIR / "CLAUDE_BASE.md"
 TEMPLATE_COMMANDS = TEMPLATE_DIR / "commands"
 TEMPLATE_SKILLS = TEMPLATE_DIR / "skills"
-KNOWLEDGE_DIR = BDOS_PKG / "data"
 MY_DIR = PROJECT_ROOT / "my"
 CLAUDE_MD = PROJECT_ROOT / "CLAUDE.md"
 COMMANDS_DIR = PROJECT_ROOT / ".claude" / "commands"
@@ -82,73 +80,6 @@ def _read_version() -> str:
     return "0.1.0"
 
 
-# --- System INJECT ---
-
-def _extract_section(content: str, section_name: str) -> str | None:
-    """Wyciągnij sekcję ## z markdown.
-
-    Dopasowanie case-insensitive. Preferuje sekcje zaczynające się od szukanej frazy
-    (np. "Pułapki" → "## Pułapki — ..." zamiast "## GAQL — pułapki").
-    Fallback: partial match (substring).
-    """
-    lines = content.splitlines()
-    needle = section_name.lower()
-
-    def _find(predicate):
-        start = None
-        for i, line in enumerate(lines):
-            if line.startswith("## ") and predicate(line[3:].strip().lower()):
-                start = i
-                continue
-            if start is not None and line.startswith("## "):
-                return "\n".join(lines[start:i]).strip()
-        if start is not None:
-            return "\n".join(lines[start:]).strip()
-        return None
-
-    # 1. Prefix match (sekcja zaczyna się od szukanej frazy)
-    result = _find(lambda title: title.startswith(needle))
-    if result:
-        return result
-    # 2. Fallback: substring match
-    return _find(lambda title: needle in title)
-
-
-_INJECT_RE = re.compile(r'<!-- INJECT: ([\w\-]+\.md)(?:#(.+?))? -->')
-
-
-def _process_injects(text: str, knowledge_dir: Path) -> str:
-    """Zamień <!-- INJECT: file.md --> i <!-- INJECT: file.md#section --> na treść."""
-
-    def _replace(match: re.Match) -> str:
-        filename = match.group(1)
-        section = match.group(2)
-        filepath = knowledge_dir / filename
-        if not filepath.exists():
-            return f"<!-- BRAK: {filename} nie istnieje -->"
-        content = filepath.read_text(encoding="utf-8")
-        if section is None:
-            return content.strip()
-        extracted = _extract_section(content, section)
-        if extracted is None:
-            return f"<!-- BRAK: sekcja '{section}' nie istnieje w {filename} -->"
-        return extracted
-
-    return _INJECT_RE.sub(_replace, text)
-
-
-def _inject_skill(skill_dir: Path) -> None:
-    """Przetwórz INJECT tagi w SKILL.md."""
-    skill_md = skill_dir / "SKILL.md"
-    if not skill_md.exists():
-        return
-    text = skill_md.read_text(encoding="utf-8")
-    if "<!-- INJECT:" not in text:
-        return
-    processed = _process_injects(text, KNOWLEDGE_DIR)
-    skill_md.write_text(processed, encoding="utf-8")
-
-
 # --- Regeneracja CLAUDE.md ---
 
 def regenerate_claude_md() -> str:
@@ -161,10 +92,6 @@ def regenerate_claude_md() -> str:
         raise FileNotFoundError(f"Brak szablonu: {TEMPLATE_FILE}")
 
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
-
-    # --- INJECT tagi w szablonie ---
-    if "<!-- INJECT:" in template:
-        template = _process_injects(template, KNOWLEDGE_DIR)
 
     # --- CLAUDE.md użytkownika ---
     user_claude = ""
@@ -345,7 +272,6 @@ def sync_skills_and_commands() -> dict:
                 if dest.exists():
                     shutil.rmtree(dest)
                 shutil.copytree(d, dest)
-                _inject_skill(dest)
                 report["base_skills"].append(d.name)
 
     # 3. Kopiuj skille użytkownika (pomijaj bdos-*)
@@ -363,7 +289,6 @@ def sync_skills_and_commands() -> dict:
             if dest.exists():
                 shutil.rmtree(dest)
             shutil.copytree(d, dest)
-            _inject_skill(dest)
             report["user_skills"].append(d.name)
 
     # --- Komendy (legacy, nadal obsługiwane) ---

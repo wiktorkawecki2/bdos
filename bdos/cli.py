@@ -9,7 +9,6 @@ from rich.console import Console
 from bdos import connect, BdosContext
 from bdos.core.formatter import Formatter
 from bdos.core.registry import Registry
-from bdos.core.store import Store
 
 app = typer.Typer(name="bdos", help="Zarządzanie Google Ads", no_args_is_help=True)
 console = Console()
@@ -278,7 +277,6 @@ def diagnose(
 
     if alias == "all":
         registry = Registry()
-        store = Store()
         for acc in registry.all():
             console.print(f"\n[bold]═══ {acc.name} ({acc.alias}) ═══[/bold]")
             _run_diagnose(acc.alias, days, severity)
@@ -290,7 +288,7 @@ def diagnose(
 def _run_diagnose(alias: str, days: int | None, severity: str | None):
     from bdos.engine.rule_engine import RuleEngine
     ctx = _get_ctx(alias)
-    rule_engine = RuleEngine(engine=ctx.engine, store=ctx.store)
+    rule_engine = RuleEngine(engine=ctx.engine)
     report = rule_engine.run(ctx.account, days=days)
 
     if severity:
@@ -347,47 +345,6 @@ def _aggregate(data: list[dict]) -> dict:
     return agg
 
 
-# --- Operacje ---
-
-@app.command()
-def op(
-    alias: str,
-    operation: str,
-    args: list[str] = typer.Argument(None),
-    yes: bool = typer.Option(False, "--yes", "-y", help="Potwierdź operację"),
-):
-    """Operacje na koncie (domyślnie podgląd)."""
-    from bdos.engine.operator import Operator
-
-    ctx = _get_ctx(alias)
-    operator = Operator(client=ctx.client, engine=ctx.engine, store=ctx.store)
-
-    if operation == "budget" and args and len(args) >= 2:
-        campaign = args[0]
-        amount = float(args[1])
-        result = operator.set_budget(campaign, amount, confirm=yes)
-
-    elif operation == "pause" and args:
-        result = operator.pause("campaign", args[0], confirm=yes)
-
-    elif operation == "enable" and args:
-        result = operator.enable("campaign", args[0], confirm=yes)
-
-    elif operation == "add-negatives" and args:
-        keywords = args[0].split(",")
-        level = args[1] if len(args) > 1 else "account"
-        campaign = args[2] if len(args) > 2 else None
-        result = operator.add_negatives(keywords, level, campaign, confirm=yes)
-
-    else:
-        console.print("[red]Nieznana operacja. Dostępne: budget, pause, enable, add-negatives[/red]")
-        return
-
-    console.print(formatter.op_for_cli(result))
-    if not result.executed and not result.error:
-        console.print(f"[dim]Potwierdź: bdos op {alias} {operation} {' '.join(args or [])} --yes[/dim]")
-
-
 # --- Reguły ---
 
 @app.command()
@@ -408,33 +365,6 @@ def rules(alias: str):
                        f"{r.entity} — {r.condition}{compare}")
 
 
-# --- Log ---
-
-@app.command()
-def log(
-    alias: Optional[str] = typer.Argument(None),
-    last: int = typer.Option(20, help="Ile wpisów"),
-    action: Optional[str] = typer.Option(None, help="Filtruj: query, mutate"),
-):
-    """Historia operacji."""
-    store = Store()
-    registry = Registry()
-    account_id = None
-    if alias:
-        account_id = registry.get(alias).id
-
-    entries = store.log_list(account_id=account_id, action=action, limit=last)
-    if not entries:
-        console.print("[dim]Brak operacji.[/dim]")
-        return
-
-    for e in entries:
-        err = f" [red]ERR: {e['error']}[/red]" if e.get("error") else ""
-        ms = f" {e['duration_ms']}ms" if e.get("duration_ms") else ""
-        console.print(f"  #{e['id']} {e['created_at']} [{e['action']}] "
-                       f"{e['detail'][:60]}{ms}{err}")
-
-
 # --- Cache ---
 
 @app.command()
@@ -443,6 +373,7 @@ def cache(
     alias: Optional[str] = typer.Argument(None),
 ):
     """Zarządzanie cache."""
+    from bdos.core.store import Store
     store = Store()
     if action == "stats":
         s = store.cache_stats()

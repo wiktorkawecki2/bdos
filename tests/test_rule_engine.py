@@ -10,7 +10,7 @@ from bdos.engine.rule_engine import RuleEngine
 @pytest.fixture
 def rule_engine():
     engine = MagicMock()
-    return RuleEngine(engine=engine, store=None)
+    return RuleEngine(engine=engine)
 
 
 class TestConditionParsing:
@@ -126,7 +126,7 @@ class TestDiagnosticRun:
             return result
 
         engine.execute = mock_execute
-        rule_engine = RuleEngine(engine=engine, store=None)
+        rule_engine = RuleEngine(engine=engine)
 
         report = rule_engine.run(sample_account, days=14)
 

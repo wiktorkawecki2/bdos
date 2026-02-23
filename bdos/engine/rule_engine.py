@@ -7,7 +7,6 @@ from collections import defaultdict
 
 from bdos.core.formatter import DiagnosticReport, Finding
 from bdos.core.registry import Account, DiagnosticRule
-from bdos.core.store import Store
 from bdos.engine.query_engine import QueryEngine
 
 
@@ -23,9 +22,8 @@ OPS = {
 
 
 class RuleEngine:
-    def __init__(self, engine: QueryEngine, store: Store | None = None):
+    def __init__(self, engine: QueryEngine):
         self.engine = engine
-        self.store = store
 
     def run(self, account: Account, days: int | None = None) -> DiagnosticReport:
         """Uruchom reguły diagnostyczne dla konta."""
@@ -57,23 +55,8 @@ class RuleEngine:
 
             # Ewaluuj reguły na danych
             for rule in rules:
-                if rule.compare == "previous_period":
-                    rule_findings = self._evaluate_trend_rule(rule, result.data, account, days)
-                else:
-                    rule_findings = self._evaluate_rule(rule, result.data)
+                rule_findings = self._evaluate_rule(rule, result.data)
                 findings.extend(rule_findings)
-
-            # Zapisz bieżące metryki jako snapshot diagnostyczny
-            if self.store:
-                today = time.strftime("%Y-%m-%d")
-                period_key = f"diag_{today}_{days}d"
-                for row in result.data:
-                    entity_id = (row.get("name") or row.get("term")
-                                 or row.get("keyword") or str(row.get("ad_id", "")))
-                    if entity_id:
-                        self.store.snapshot_save(
-                            account.id, entity, entity_id, period_key, row
-                        )
 
         # Sortuj: high → medium → low
         severity_order = {"high": 0, "medium": 1, "low": 2}
@@ -134,49 +117,6 @@ class RuleEngine:
                     message=message,
                     raw_data=row,
                 ))
-        return findings
-
-    def _evaluate_trend_rule(self, rule: DiagnosticRule, current_data: list[dict],
-                             account: Account, days: int) -> list[Finding]:
-        """Sprawdź regułę porównawczą z poprzednim okresem."""
-        if not self.store:
-            return []
-
-        findings = []
-        today = time.strftime("%Y-%m-%d")
-        current_period = f"diag_{today}_{days}d"
-
-        for row in current_data:
-            entity_id = (row.get("name") or row.get("term")
-                         or row.get("keyword") or str(row.get("ad_id", "")))
-
-            # Pobierz najnowszy poprzedni snapshot diagnostyczny
-            prev = self.store.snapshot_get_previous(
-                account.id, rule.entity, entity_id, current_period
-            )
-            if not prev:
-                continue
-
-            # Dodaj pola *_change_pct
-            enriched = dict(row)
-            for key in row:
-                if isinstance(row[key], (int, float)) and key in prev:
-                    prev_val = prev[key]
-                    if prev_val != 0:
-                        change_pct = (row[key] - prev_val) / prev_val * 100
-                        enriched[f"{key}_change_pct"] = round(change_pct, 1)
-
-            if self._check_condition(rule.condition, enriched):
-                message = self._format_message(rule.message, enriched)
-                findings.append(Finding(
-                    rule_name=rule.name,
-                    severity=rule.severity,
-                    entity_type=rule.entity,
-                    entity_name=entity_id,
-                    message=message,
-                    raw_data=enriched,
-                ))
-
         return findings
 
     def _check_condition(self, condition: str, row: dict) -> bool:
