@@ -87,9 +87,11 @@ install_python() {
     exit 1
 }
 
-# Szukaj python3 lub python
+# Szukaj python — preferuj python3.12 (Homebrew) nad systemowym python3
 PYTHON=""
-if command -v python3 &> /dev/null; then
+if command -v python3.12 &> /dev/null; then
+    PYTHON="python3.12"
+elif command -v python3 &> /dev/null; then
     PYTHON="python3"
 elif command -v python &> /dev/null; then
     PYTHON="python"
@@ -97,8 +99,10 @@ fi
 
 if [ -z "$PYTHON" ]; then
     install_python
-    # Po instalacji sprawdź ponownie
-    if command -v python3 &> /dev/null; then
+    # Po instalacji sprawdź ponownie — preferuj 3.12
+    if command -v python3.12 &> /dev/null; then
+        PYTHON="python3.12"
+    elif command -v python3 &> /dev/null; then
         PYTHON="python3"
     elif command -v python &> /dev/null; then
         PYTHON="python"
@@ -121,8 +125,12 @@ if [ "$PY_MAJOR" -lt 3 ] || ([ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 12 ]); t
         echo "  To może zająć kilka minut."
         echo ""
         brew install python@3.12
+        # Homebrew python3.12 może nie być w PATH — dodaj symlinki
+        brew link python@3.12 --overwrite 2>/dev/null
         if command -v python3.12 &> /dev/null; then
             PYTHON="python3.12"
+        elif [ -x /opt/homebrew/bin/python3.12 ]; then
+            PYTHON="/opt/homebrew/bin/python3.12"
         elif command -v python3 &> /dev/null; then
             PYTHON="python3"
         fi
