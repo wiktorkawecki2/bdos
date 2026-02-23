@@ -134,11 +134,7 @@ Pokaż podsumowanie konfiguracji, potem wyjaśnij **prostym językiem**:
 
 **Konto skonfigurowane!**
 
-System teraz:
-- **Monitoruje** Twoje kampanie wg ustawionych reguł i alertów
-- **Śledzi zmiany** — każda zmiana oznaczana etykietą, możesz sprawdzić co się zmieniło i jaki miało efekt
-
-Napisz np. *"Zdiagnozuj konto"* — zobaczysz które kampanie wymagają uwagi.
+Reguły zapisane. Gdy napiszesz *"Zdiagnozuj konto"* — system sprawdzi kampanie wg tych progów i pokaże co wymaga uwagi. Każda zmiana na koncie jest oznaczana etykietą BDOS.
 
 ---
 

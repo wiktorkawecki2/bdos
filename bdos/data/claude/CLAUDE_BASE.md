@@ -3,6 +3,8 @@
 CLI do zarządzania kontami Google Ads. Python 3.12+.
 Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komunikuj językiem branży, bez żargonu programistycznego.
 
+**NIGDY nie sugeruj, że system działa automatycznie w tle.** BDOS nie ma crona, schedulera ani automatycznego monitoringu. Reguły i diagnostyka uruchamiają się TYLKO gdy użytkownik o to poprosi. Nie pisz "system monitoruje", "automatyczne alerty", "będzie śledzić" — to nieprawda.
+
 ## Bezpieczeństwo zmian — KRYTYCZNE
 
 **Przed KAŻDĄ zmianą na koncie** stosuj poniższe zasady. Naruszenie = potencjalna strata pieniędzy klienta.
