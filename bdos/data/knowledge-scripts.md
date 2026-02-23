@@ -359,6 +359,7 @@ Google Ads API: **0 = UNSPECIFIED, 1 = UNKNOWN — obu NIE MOŻNA użyć w creat
 | ListingGroupFilter | `type_` | 2 = SUBDIVISION | 3 = UNIT_INCLUDED, 4 = UNIT_EXCLUDED |
 | ListingGroupFilter | `listing_source` | 2 = SHOPPING | |
 | Keyword | `match_type` | 2 = EXACT | 3 = PHRASE, 4 = BROAD |
+| CampaignBudget | `delivery_method` | 2 = STANDARD | 3 = ACCELERATED |
 
 **Błąd `INVALID_ENUM_VALUE: Enum value 'UNKNOWN' cannot be used`** = użyłeś wartości 1.
 
@@ -467,6 +468,20 @@ Mapowanie nazw strategii na pola Campaign proto:
 | Target ROAS | `maximize_conversion_value` | `target_roas` (> 0) | To samo pole co Max Conv Value — target > 0 = Target ROAS |
 | Target Impression Share | `target_impression_share` | `location`, `location_fraction_micros`, `cpc_bid_ceiling_micros` | location: 2=ANYWHERE, 3=TOP, 4=ABSOLUTE_TOP |
 | Manual CPM | `manual_cpm` | — | Tylko Display/Video, NIE Search |
+
+**Dostępność strategii per typ kampanii:**
+
+| Strategia | Search | Shopping | PMax | Display |
+|-----------|--------|----------|------|---------|
+| Manual CPC | OK | OK | **N/A** | OK |
+| Maximize Clicks | OK | OK | **N/A** | OK |
+| Maximize Conversions | OK | OK | **OK** | OK |
+| Target CPA | OK | OK | **OK** | OK |
+| Max Conv. Value | OK | OK | **OK** | OK |
+| Target ROAS | OK | OK | **OK** | OK |
+| Target Impression Share | OK | — | **N/A** | — |
+
+**PMax obsługuje TYLKO Smart Bidding** (4 strategie). Manualne i Maximize Clicks → `OPERATION_NOT_PERMITTED_FOR_CONTEXT`.
 
 **KRYTYCZNE — update_mask musi zawierać SUBFIELDS, nie top-level pole:**
 
