@@ -4,8 +4,19 @@ description: Diagnostyka konta Google Ads — kondycja, wyniki, problemy, rekome
 
 Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj rekomendacje.
 
-**Przed diagnostyką przeczytaj knowledge-domain.md** — zasady analizy, rozpoznawanie brandowych, diagnostyka bid strategy.
-**Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — red flagi, analiza placementów, feed, kanibalizacja.
+## KROK 0 — Przeczytaj dokumentację API (OBOWIĄZKOWE)
+
+**ZANIM napiszesz jakiekolwiek zapytanie**, przeczytaj `bdos/data/knowledge-scripts.md`. Znajdziesz tam:
+- Sygnaturę `engine.execute()` i dostępne parametry
+- Atrybuty obiektów (`Account`, `QueryResult`, `BdosContext`)
+- Listę encji SCHEMA z obsługiwanymi polami i filtrami
+- Pułapki GAQL (jakie pola działają z jakimi encjami)
+
+**NIE ZGADUJ** nazw atrybutów, parametrów ani pól — sprawdź w dokumentacji. Każdy błąd = dodatkowe zapytanie do API + strata czasu.
+
+Dodatkowo:
+- **Przed diagnostyką przeczytaj knowledge-domain.md** — zasady analizy, rozpoznawanie brandowych, diagnostyka bid strategy.
+- **Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — red flagi, analiza placementów, feed, kanibalizacja.
 
 ## Co sprawdzać przy diagnostyce
 

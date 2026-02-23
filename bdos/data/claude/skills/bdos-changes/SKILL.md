@@ -4,6 +4,16 @@ description: Historia zmian na koncie Google Ads — kto, co i kiedy zmienił
 
 Historia zmian na koncie Google Ads — kto co zmienił, kiedy, jakie wartości.
 
+## KROK 0 — Przeczytaj dokumentację API (OBOWIĄZKOWE)
+
+**ZANIM napiszesz jakiekolwiek zapytanie**, przeczytaj `bdos/data/knowledge-scripts.md`. Znajdziesz tam:
+- Sygnaturę `engine.execute()` i dostępne parametry
+- Atrybuty obiektów (`Account`, `QueryResult`, `BdosContext`)
+- Listę encji SCHEMA z obsługiwanymi polami i filtrami
+- Pułapki GAQL (jakie pola działają z jakimi encjami)
+
+**NIE ZGADUJ** nazw atrybutów, parametrów ani pól — sprawdź w dokumentacji. Każdy błąd = dodatkowe zapytanie do API + strata czasu.
+
 ## Konta w systemie
 
 ```python

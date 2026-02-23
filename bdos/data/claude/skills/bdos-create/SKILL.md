@@ -4,7 +4,19 @@ description: Tworzenie kampanii, reklam, słów kluczowych, grup reklam, RSA, PM
 
 Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Google Ads.
 
-**Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, feed, bidding.
+## KROK 0 — Przeczytaj dokumentację API (OBOWIĄZKOWE)
+
+**ZANIM napiszesz jakiekolwiek zapytanie lub mutację**, przeczytaj `bdos/data/knowledge-scripts.md`. Znajdziesz tam:
+- Sygnaturę `engine.execute()` i `client.mutate()` z parametrami
+- Atrybuty obiektów (`Account`, `QueryResult`, `BdosContext`)
+- Listę encji SCHEMA z obsługiwanymi polami i filtrami
+- Enumy mutacji (match_type, shared_set type, resource names)
+- Pułapki GAQL i mutacji
+
+**NIE ZGADUJ** nazw atrybutów, parametrów, enumów ani pól — sprawdź w dokumentacji. Każdy błąd = dodatkowe zapytanie do API + strata czasu.
+
+Dodatkowo:
+- **Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, feed, bidding.
 
 ## Konta w systemie
 

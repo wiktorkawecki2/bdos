@@ -4,8 +4,19 @@ description: Strategia kampanii — bid strategy, skalowanie, budżety, optymali
 
 Strategia, bid strategy, skalowanie i budżety kampanii Google Ads.
 
-**Przed analizą przeczytaj knowledge-domain.md** — matryca bid strategy, progi skalowania, budżety, sezonowość.
-**Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, bidding, wykluczenia.
+## KROK 0 — Przeczytaj dokumentację API (OBOWIĄZKOWE)
+
+**ZANIM napiszesz jakiekolwiek zapytanie**, przeczytaj `bdos/data/knowledge-scripts.md`. Znajdziesz tam:
+- Sygnaturę `engine.execute()` i dostępne parametry
+- Atrybuty obiektów (`Account`, `QueryResult`, `BdosContext`)
+- Listę encji SCHEMA z obsługiwanymi polami i filtrami
+- Pułapki GAQL (jakie pola działają z jakimi encjami)
+
+**NIE ZGADUJ** nazw atrybutów, parametrów ani pól — sprawdź w dokumentacji. Każdy błąd = dodatkowe zapytanie do API + strata czasu.
+
+Dodatkowo:
+- **Przed analizą przeczytaj knowledge-domain.md** — matryca bid strategy, progi skalowania, budżety, sezonowość.
+- **Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, bidding, wykluczenia.
 
 ## Konta w systemie
 
