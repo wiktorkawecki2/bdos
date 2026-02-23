@@ -24,10 +24,10 @@ def test_build_basic(engine):
 
 
 def test_build_with_metrics(engine):
-    gaql = engine.build("campaigns", metrics=["cost", "conversions", "cpa"], days=7)
+    gaql = engine.build("campaigns", metrics=["cost", "conversions"], days=7)
     assert "metrics.cost_micros" in gaql
-    assert "metrics.conversions" in gaql
-    assert "metrics.cost_per_conversion" in gaql
+    assert "metrics.conversions_by_conversion_date" in gaql
+    assert "segments.date" in gaql  # auto-dodane dla _by_conversion_date
     assert "LAST_7_DAYS" in gaql
 
 

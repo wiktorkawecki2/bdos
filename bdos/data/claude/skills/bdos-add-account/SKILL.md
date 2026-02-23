@@ -1,5 +1,5 @@
 ---
-description: Use when user wants to add, configure, or onboard a Google Ads account
+description: Dodawanie i konfiguracja nowego konta Google Ads
 ---
 
 Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.

@@ -90,8 +90,8 @@ rows = ctx.client.query(gaql)
 | `OR` w WHERE | Nie obsługiwane — zrób osobne zapytania |
 | `!=` w WHERE | Nie obsługiwane — użyj `NOT IN` lub osobnych filtrów |
 | Pole w WHERE ale nie w SELECT | **MUSI** być w obu — GaqlValidator rzuci błąd |
-| Konwersje | ZAWSZE `metrics.conversions_by_conversion_date` (wymaga `segments.date`) |
-| Wartość konwersji | ZAWSZE `metrics.conversions_value_by_conversion_date` |
+| Konwersje | `metrics.conversions_by_conversion_date` (wymaga `segments.date`) — **ale NIE działa** z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`. Dla tych zasobów: `metrics.conversions` |
+| Wartość konwersji | `metrics.conversions_value_by_conversion_date` — te same ograniczenia jak wyżej |
 | Enumy w filtrach | UPPERCASE w apostrofach: `campaign.status = 'ENABLED'` |
 
 ## 5. Enumy
@@ -209,8 +209,8 @@ SELECT
   segments.ad_using_product_data,
   metrics.cost_micros,
   metrics.clicks,
-  metrics.conversions,
-  metrics.conversions_value
+  metrics.conversions_by_conversion_date,
+  metrics.conversions_value_by_conversion_date
 FROM campaign
 WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
   AND metrics.cost_micros > 0
@@ -244,8 +244,8 @@ SELECT
   landing_page_view.unexpanded_final_url,
   metrics.cost_micros,
   metrics.clicks,
-  metrics.conversions,
-  metrics.conversions_value
+  metrics.conversions_by_conversion_date,
+  metrics.conversions_value_by_conversion_date
 FROM landing_page_view
 WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
   AND metrics.clicks > 0
@@ -294,6 +294,7 @@ WHERE campaign.advertising_channel_type = 'PERFORMANCE_MAX'
   AND metrics.impressions > 0
 ORDER BY metrics.conversions_value DESC
 ```
+**Uwaga**: `campaign_search_term_view` NIE wspiera `_by_conversion_date`.
 
 ### shopping_performance_view
 
@@ -305,8 +306,8 @@ SELECT
   segments.product_type_l1,
   segments.product_type_l2,
   metrics.impressions, metrics.clicks,
-  metrics.cost_micros, metrics.conversions,
-  metrics.conversions_value
+  metrics.cost_micros, metrics.conversions_by_conversion_date,
+  metrics.conversions_value_by_conversion_date
 FROM shopping_performance_view
 WHERE segments.date DURING LAST_30_DAYS
   AND metrics.cost_micros > 0
@@ -339,6 +340,63 @@ WHERE campaign.status = 'ENABLED'
 ```
 
 ## 7. Mutacje
+
+### Enumy w mutacjach — KRYTYCZNE
+
+Google Ads API: **0 = UNSPECIFIED, 1 = UNKNOWN — obu NIE MOŻNA użyć w create/update.** Prawdziwe wartości zaczynają się od 2+.
+
+| Obiekt | Pole | Wartość | Enum |
+|--------|------|---------|------|
+| SharedSet | `type_` | 2 = NEGATIVE_KEYWORDS | 3 = NEGATIVE_PLACEMENTS |
+| ListingGroupFilter | `type_` | 2 = SUBDIVISION | 3 = UNIT_INCLUDED, 4 = UNIT_EXCLUDED |
+| ListingGroupFilter | `listing_source` | 2 = SHOPPING | |
+| Keyword | `match_type` | 2 = EXACT | 3 = PHRASE, 4 = BROAD |
+
+**Błąd `INVALID_ENUM_VALUE: Enum value 'UNKNOWN' cannot be used`** = użyłeś wartości 1.
+
+### Shared negative keyword list — gotowy pattern
+
+**Typ dopasowania wykluczeń — ZAWSZE pytaj użytkownika.** Phrase match dla ogólnych fraz, exact match dla długiego ogona i specyficznych przypadków. Nie zakładaj domyślnego typu.
+
+```python
+from google.ads.googleads.v23.services.types.google_ads_service import MutateOperation
+from google.ads.googleads.v23.services.types.shared_set_service import SharedSetOperation
+from google.ads.googleads.v23.services.types.shared_criterion_service import SharedCriterionOperation
+from google.ads.googleads.v23.services.types.campaign_shared_set_service import CampaignSharedSetOperation
+from google.ads.googleads.v23.resources.types.shared_set import SharedSet
+from google.ads.googleads.v23.resources.types.shared_criterion import SharedCriterion
+from google.ads.googleads.v23.resources.types.campaign_shared_set import CampaignSharedSet
+
+# 1) Utwórz listę
+shared_set = SharedSet()
+shared_set.name = "BDOS:Wykluczenia"
+shared_set.type_ = 2  # NEGATIVE_KEYWORDS (NIE 1!)
+op = MutateOperation(shared_set_operation=SharedSetOperation(create=shared_set))
+resp = service.mutate(customer_id=customer_id, mutate_operations=[op])
+shared_set_rn = resp.mutate_operation_responses[0].shared_set_result.resource_name
+
+# 2) Dodaj słowa kluczowe — PHRASE MATCH
+ops = []
+for kw in ["fraza1", "fraza2"]:
+    sc = SharedCriterion()
+    sc.shared_set = shared_set_rn
+    sc.keyword.text = kw
+    sc.keyword.match_type = 3  # PHRASE (2=EXACT, 3=PHRASE, 4=BROAD)
+    ops.append(MutateOperation(shared_criterion_operation=SharedCriterionOperation(create=sc)))
+service.mutate(customer_id=customer_id, mutate_operations=ops)
+
+# 3) Podepnij do kampanii
+css = CampaignSharedSet()
+css.campaign = f"customers/{customer_id}/campaigns/{campaign_id}"
+css.shared_set = shared_set_rn
+op = MutateOperation(campaign_shared_set_operation=CampaignSharedSetOperation(create=css))
+service.mutate(customer_id=customer_id, mutate_operations=[op])
+```
+
+#### Resource names — shared criteria
+
+- **Create/query**: `customers/{cid}/sharedSets/{set_id}`
+- **Remove criterion**: `customers/{cid}/sharedCriteria/{set_id}~{criterion_id}` (tylda, NIE slash!)
 
 ### Budżety — explicitly_shared = False
 
@@ -510,7 +568,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **GAQL nie obsługuje OR** — trzeba osobne zapytania
 - **GAQL nie obsługuje !=** — użyj NOT IN lub osobnych filtrów
 - **Pole w WHERE musi być też w SELECT** — inaczej GaqlValidator rzuci błąd
-- **ZAWSZE** konwersje by conversion time: `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date` (wymaga `segments.date`). `engine.execute()` z `days=N` robi to automatycznie — ale przy surowym GAQL (`client.query()`) musisz dodać `segments.date` ręcznie
+- **Konwersje by conversion time**: `metrics.conversions_by_conversion_date` i `metrics.conversions_value_by_conversion_date` (wymaga `segments.date`). Obsługiwane przez: `campaign`, `ad_group`, `keyword_view`, `ad_group_ad`. **NIE obsługiwane** przez: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view` — te zasoby używają standardowych `metrics.conversions`. Engine obsługuje to automatycznie per encja SCHEMA
 
 ### Ad-hoc skrypty
 - **ZAWSZE** `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy Registry/AdsClient/Store

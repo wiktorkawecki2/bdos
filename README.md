@@ -271,3 +271,19 @@ Credentials (Client ID, Secret, Refresh Token) są zapisane **tylko na Twoim kom
 Plik jest automatycznie chroniony uprawnieniami systemowymi (tylko Twój użytkownik może go czytać) i wykluczony z Git (.gitignore).
 
 Instalując i używając BDOS AI, akceptujesz pełną odpowiedzialność za bezpieczeństwo pliku `credentials.yaml` oraz danych na swoim komputerze.
+
+---
+
+## Jak pracować z BDOS AI
+
+BDOS AI wykorzystuje Claude Code w połączeniu z Google Ads API, co daje możliwość analizy danych oraz wprowadzania zmian na skalę, która często nie jest osiągalna dla człowieka — lub zajęłaby wielokrotnie więcej czasu.
+
+W zdecydowanej większości przypadków system radzi sobie tak dobrze jak wysokiej klasy specjalista Google Ads. Opiera się na kontekście rozmowy, instrukcjach i wbudowanej wiedzy eksperckiej.
+
+**Jednak — podobnie jak człowiek — może pominąć instrukcję, zapomnieć kontekst rozmowy lub zaproponować zmianę, która nie jest optymalna.** Dlatego:
+
+> **Obowiązkiem użytkownika jest weryfikacja wszystkich zmian wprowadzanych na kontach Google Ads.**
+
+Traktuj BDOS AI jak bardzo zdolnego asystenta, a nie autonomiczny system — każda zmiana budżetu, stawki, wykluczenia czy struktury kampanii powinna być świadomie zatwierdzona przez człowieka.
+
+**Autorzy projektu nie ponoszą odpowiedzialności za zmiany, sugestie ani decyzje podejmowane na podstawie danych i rekomendacji generowanych przez aplikację, Claude Code oraz inne komponenty systemu. Uruchamiając program, akceptujesz te zasady.**

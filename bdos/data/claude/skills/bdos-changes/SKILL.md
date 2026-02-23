@@ -1,5 +1,5 @@
 ---
-description: Use when user asks about change history, what changed on account, who made changes, recent modifications, or wants to review what happened on the account
+description: Historia zmian na koncie Google Ads — kto, co i kiedy zmienił
 ---
 
 Historia zmian na koncie Google Ads — kto co zmienił, kiedy, jakie wartości.

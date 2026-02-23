@@ -1,5 +1,5 @@
 ---
-description: Use when user wants to set up, configure, or edit rules, goals, KPIs, or business context for a Google Ads account
+description: Konfiguracja konta — reguły, cele, KPI, kontekst biznesowy
 ---
 
 Konfiguracja konta Google Ads — ustaw reguły, cele, KPI i kontekst biznesowy.

@@ -158,10 +158,6 @@ Nie mów "ustaw cel" — przeprowadź diagnostykę:
 - Listopad: Black Friday / Cyber Monday (największy peak)
 - Grudzień: święta Bożego Narodzenia
 
-### Seasonality adjustments (Google Ads)
-- Użyj "Seasonality adjustments" w Google Ads dla krótkich (1–7 dni) eventów
-- Dla dłuższych trendów — pozwól Smart Bidding dostosować się naturalnie
-- NIE ustawiaj seasonality adjustment na > 14 dni — to zaburza uczenie się algorytmu
 
 ## 7. Prezentacja danych
 

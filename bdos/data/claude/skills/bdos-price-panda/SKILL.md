@@ -1,5 +1,5 @@
 ---
-description: Use when user asks about product pricing, price changes, promotions, Price Panda, or price impact on campaign performance
+description: Analiza cenowa produktów — Price Panda, zmiany cen, wpływ cen na kampanie
 ---
 
 Analiza cenowa produktów (Price Panda Pro) na koncie Google Ads.

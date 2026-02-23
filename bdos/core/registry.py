@@ -46,6 +46,7 @@ class Account(BaseModel):
     currency: str = "PLN"
     mcc_id: str | None = None
     configured: bool = False
+    skip_labels: bool = False          # True = nie dodawaj etykiet BDOS:DD.MM
     profile: AccountProfile = Field(default_factory=AccountProfile)
     rules: list[DiagnosticRule] = Field(default_factory=list)
     safety: SafetyLimits = Field(default_factory=SafetyLimits)

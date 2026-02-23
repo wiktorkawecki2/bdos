@@ -1,10 +1,11 @@
 ---
-description: Use when user asks about account health, performance, diagnostics, or wants to check how a Google Ads account is doing
+description: Diagnostyka konta Google Ads — kondycja, wyniki, problemy, rekomendacje
 ---
 
 Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj rekomendacje.
 
-**Przed diagnostyką przeczytaj knowledge-domain.md** — tam zasady analizy, rozpoznawanie brandowych, diagnostyka bid strategy.
+**Przed diagnostyką przeczytaj knowledge-domain.md** — zasady analizy, rozpoznawanie brandowych, diagnostyka bid strategy.
+**Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — red flagi, analiza placementów, feed, kanibalizacja.
 
 ## Co sprawdzać przy diagnostyce
 

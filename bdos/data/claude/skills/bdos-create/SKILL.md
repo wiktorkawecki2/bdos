@@ -1,5 +1,5 @@
 ---
-description: Use when user wants to create campaigns, ads, keywords, ad groups, RSA, PMax, Shopping campaigns, or any new elements on a Google Ads account
+description: Tworzenie kampanii, reklam, słów kluczowych, grup reklam, RSA, PMax, Shopping
 ---
 
 Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Google Ads.

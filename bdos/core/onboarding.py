@@ -129,68 +129,95 @@ def fetch_opening_report(
         metrics.impressions,
         metrics.clicks,
         metrics.cost_micros,
-        metrics.conversions,
-        metrics.conversions_value,
+        metrics.conversions_by_conversion_date,
+        metrics.conversions_value_by_conversion_date,
         metrics.average_cpc,
-        metrics.cost_per_conversion,
-        metrics.search_budget_lost_impression_share
+        metrics.search_budget_lost_impression_share,
+        segments.date
     FROM campaign
     WHERE segments.date DURING LAST_30_DAYS
       AND campaign.status != 'REMOVED'
       AND metrics.impressions > 0
     ORDER BY metrics.cost_micros DESC"""
 
-    # Zbierz dane kampanii
-    campaigns = []
+    # Zbierz dane kampanii — agregacja per kampania (segments.date rozbija na wiersze dzienne)
+    camp_agg: dict[str, dict] = {}  # name → aggregated data
     type_map: dict[str, CampaignTypeSummary] = {}
     for row in service.search(customer_id=account_id, query=gaql):
         m = row.metrics
         c = row.campaign
         cost = (m.cost_micros or 0) / 1_000_000
-        conversions = m.conversions or 0
-        conv_value = m.conversions_value or 0
-        cpa = (m.cost_per_conversion or 0) / 1_000_000
+        conversions = m.conversions_by_conversion_date or 0
+        conv_value = m.conversions_value_by_conversion_date or 0
         avg_cpc = (m.average_cpc or 0) / 1_000_000
         lost_is_budget = m.search_budget_lost_impression_share or 0
 
-        # Status: 2=ENABLED, 3=PAUSED w protobuf
-        status_val = c.status
-        is_enabled = (status_val == 2) if isinstance(status_val, int) else str(status_val).upper() == "ENABLED"
-        is_paused = (status_val == 3) if isinstance(status_val, int) else str(status_val).upper() == "PAUSED"
+        name = c.name
+        if name not in camp_agg:
+            # Status: 2=ENABLED, 3=PAUSED w protobuf
+            status_val = c.status
+            is_enabled = (status_val == 2) if isinstance(status_val, int) else str(status_val).upper() == "ENABLED"
+            is_paused = (status_val == 3) if isinstance(status_val, int) else str(status_val).upper() == "PAUSED"
 
-        # Typ kampanii
-        ch_type = c.advertising_channel_type
-        type_name = str(ch_type) if not isinstance(ch_type, int) else {
-            2: "SEARCH", 3: "DISPLAY", 4: "SHOPPING", 6: "VIDEO",
-            7: "MULTI_CHANNEL", 8: "LOCAL", 9: "SMART", 10: "PERFORMANCE_MAX",
-        }.get(ch_type, f"OTHER({ch_type})")
+            # Typ kampanii
+            ch_type = c.advertising_channel_type
+            type_name = str(ch_type) if not isinstance(ch_type, int) else {
+                2: "SEARCH", 3: "DISPLAY", 4: "SHOPPING", 6: "VIDEO",
+                7: "MULTI_CHANNEL", 8: "LOCAL", 9: "SMART", 10: "PERFORMANCE_MAX",
+            }.get(ch_type, f"OTHER({ch_type})")
 
-        camp_data = {
-            "name": c.name,
-            "type": type_name,
-            "status": "enabled" if is_enabled else "paused",
-            "cost": round(cost, 2),
-            "conversions": round(conversions, 2),
-            "conv_value": round(conv_value, 2),
-            "cpa": round(cpa, 2),
-            "avg_cpc": round(avg_cpc, 2),
-            "roas": round(conv_value / cost * 100, 0) if cost > 0 and conv_value > 0 else 0,
-            "lost_is_budget": round(lost_is_budget, 1) if lost_is_budget else 0,
-        }
-        campaigns.append(camp_data)
+            camp_agg[name] = {
+                "name": name, "type": type_name,
+                "status": "enabled" if is_enabled else "paused",
+                "cost": 0, "conversions": 0, "conv_value": 0,
+                "avg_cpc_sum": 0, "avg_cpc_count": 0,
+                "lost_is_budget_max": 0,
+                "_is_enabled": is_enabled, "_is_paused": is_paused,
+            }
 
-        # Aggreguj per typ
-        if type_name not in type_map:
-            type_map[type_name] = CampaignTypeSummary(campaign_type=type_name)
-        ts = type_map[type_name]
-        ts.count += 1
-        if is_enabled:
-            ts.active += 1
-        if is_paused:
-            ts.paused += 1
+            # Typ kampanii — count raz per kampania
+            if type_name not in type_map:
+                type_map[type_name] = CampaignTypeSummary(campaign_type=type_name)
+            ts = type_map[type_name]
+            ts.count += 1
+            if is_enabled:
+                ts.active += 1
+            if is_paused:
+                ts.paused += 1
+
+        agg = camp_agg[name]
+        agg["cost"] += cost
+        agg["conversions"] += conversions
+        agg["conv_value"] += conv_value
+        if avg_cpc > 0:
+            agg["avg_cpc_sum"] += avg_cpc
+            agg["avg_cpc_count"] += 1
+        if lost_is_budget > agg["lost_is_budget_max"]:
+            agg["lost_is_budget_max"] = lost_is_budget
+
+        # Typ — kumuluj metryki
+        ts = type_map[camp_agg[name]["type"]]
         ts.cost += cost
         ts.conversions += conversions
         ts.conv_value += conv_value
+
+    # Finalizuj kampanie
+    campaigns = []
+    for agg in camp_agg.values():
+        cost = agg["cost"]
+        conv = agg["conversions"]
+        conv_value = agg["conv_value"]
+        avg_cpc = (agg["avg_cpc_sum"] / agg["avg_cpc_count"]) if agg["avg_cpc_count"] > 0 else 0
+        campaigns.append({
+            "name": agg["name"], "type": agg["type"], "status": agg["status"],
+            "cost": round(cost, 2),
+            "conversions": round(conv, 2),
+            "conv_value": round(conv_value, 2),
+            "cpa": round(cost / conv, 2) if conv > 0 else 0,
+            "avg_cpc": round(avg_cpc, 2),
+            "roas": round(conv_value / cost * 100, 0) if cost > 0 and conv_value > 0 else 0,
+            "lost_is_budget": round(agg["lost_is_budget_max"], 1),
+        })
 
     # Mediany (tylko kampanie z kosztami)
     cpas = [c["cpa"] for c in campaigns if c["cpa"] > 0]
@@ -268,8 +295,9 @@ def enrich_accounts_with_metrics(
     gaql = """SELECT
         metrics.cost_micros,
         metrics.clicks,
-        metrics.conversions,
-        metrics.conversions_value
+        metrics.conversions_by_conversion_date,
+        metrics.conversions_value_by_conversion_date,
+        segments.date
     FROM customer
     WHERE segments.date DURING LAST_30_DAYS"""
 
@@ -286,8 +314,8 @@ def enrich_accounts_with_metrics(
                 m = row.metrics
                 total_cost += (m.cost_micros or 0) / 1_000_000
                 total_clicks += m.clicks or 0
-                total_conversions += m.conversions or 0
-                total_conv_value += m.conversions_value or 0
+                total_conversions += m.conversions_by_conversion_date or 0
+                total_conv_value += m.conversions_value_by_conversion_date or 0
 
             enriched.append({
                 **acc,

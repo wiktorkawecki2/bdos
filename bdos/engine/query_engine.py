@@ -172,12 +172,11 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
-            "conversions": "metrics.conversions",
-            "conv_value": "metrics.conversions_value",
+            "conversions": "metrics.conversions_by_conversion_date",
+            "conv_value": "metrics.conversions_value_by_conversion_date",
             "ctr": "metrics.ctr",
             "avg_cpc": "metrics.average_cpc",
-            "cpa": "metrics.cost_per_conversion",
-            "search_impr_share": "metrics.search_impression_share",
+                        "search_impr_share": "metrics.search_impression_share",
             "search_lost_is_budget": "metrics.search_budget_lost_impression_share",
             "search_lost_is_rank": "metrics.search_rank_lost_impression_share",
         },
@@ -195,12 +194,11 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
-            "conversions": "metrics.conversions",
-            "conv_value": "metrics.conversions_value",
+            "conversions": "metrics.conversions_by_conversion_date",
+            "conv_value": "metrics.conversions_value_by_conversion_date",
             "ctr": "metrics.ctr",
             "avg_cpc": "metrics.average_cpc",
-            "cpa": "metrics.cost_per_conversion",
-        },
+                    },
         "segments": ["date", "device"],
     },
     "keywords": {
@@ -217,12 +215,11 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
-            "conversions": "metrics.conversions",
-            "conv_value": "metrics.conversions_value",
+            "conversions": "metrics.conversions_by_conversion_date",
+            "conv_value": "metrics.conversions_value_by_conversion_date",
             "ctr": "metrics.ctr",
             "avg_cpc": "metrics.average_cpc",
-            "cpa": "metrics.cost_per_conversion",
-        },
+                    },
         "segments": ["date", "device"],
     },
     "search_terms": {
@@ -237,6 +234,7 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
+            # search_term_view NIE wspiera _by_conversion_date
             "conversions": "metrics.conversions",
             "conv_value": "metrics.conversions_value",
         },
@@ -256,10 +254,10 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
-            "conversions": "metrics.conversions",
+            "conversions": "metrics.conversions_by_conversion_date",
             "ctr": "metrics.ctr",
         },
-        "segments": [],
+        "segments": ["date"],
     },
     "pmax_search_terms": {
         "resource": "campaign_search_term_view",
@@ -272,6 +270,7 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
+            # campaign_search_term_view NIE wspiera _by_conversion_date
             "conversions": "metrics.conversions",
             "conv_value": "metrics.conversions_value",
         },
@@ -290,6 +289,7 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
+            # geographic_view NIE wspiera _by_conversion_date
             "conversions": "metrics.conversions",
             "conv_value": "metrics.conversions_value",
             "ctr": "metrics.ctr",
@@ -310,6 +310,7 @@ SCHEMA: dict[str, dict] = {
             "impressions": "metrics.impressions",
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
+            # user_location_view NIE wspiera _by_conversion_date
             "conversions": "metrics.conversions",
             "conv_value": "metrics.conversions_value",
         },
@@ -441,6 +442,12 @@ class QueryEngine:
         # Segment
         if segment_by and segment_by in schema.get("segments", []):
             select_parts.append(f"segments.{segment_by}")
+
+        # Auto-dodaj segments.date gdy metryki _by_conversion_date są w SELECT
+        has_conv_date_metric = any("by_conversion_date" in p for p in select_parts)
+        has_segments_date = "segments.date" in select_parts
+        if has_conv_date_metric and not has_segments_date:
+            select_parts.append("segments.date")
 
         select_clause = ",\n  ".join(select_parts)
 

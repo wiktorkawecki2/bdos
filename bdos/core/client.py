@@ -1,8 +1,10 @@
 """AdsClient — wrapper na google-ads-python z konwersją danych i retry."""
 
+import logging
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from google.ads.googleads.client import GoogleAdsClient as _GoogleAdsClient
@@ -281,7 +283,11 @@ class AdsClient:
         return RuntimeError(f"Błąd Google Ads API:\n  {raw[:500]}")
 
     def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
-        """Wykonaj mutacje. dry_run=True domyślnie."""
+        """Wykonaj mutacje. dry_run=True domyślnie.
+
+        Po udanej mutacji automatycznie dodaje etykietę BDOS:DD.MM
+        do zmienionych kampanii (chyba że account.skip_labels=True).
+        """
         if dry_run:
             return {"executed": False, "operations": len(operations),
                     "preview": [str(op) for op in operations]}
@@ -289,7 +295,228 @@ class AdsClient:
         service = self._client.get_service("GoogleAdsService")
         customer_id = self.account.id.replace("-", "")
         response = service.mutate(customer_id=customer_id, mutate_operations=operations)
+
+        # Auto-label: dodaj BDOS:DD.MM do zmienionych kampanii
+        if not self.account.skip_labels:
+            self._auto_label_campaigns(operations)
+
         return {
             "executed": True,
             "results": [str(r) for r in response.mutate_operation_responses]
         }
+
+    # ── Auto-labeling ───────────────────────────────────────────────
+
+    def _auto_label_campaigns(self, operations: list):
+        """Wykryj kampanie w operacjach i dodaj etykietę BDOS:DD.MM."""
+        log = logging.getLogger(__name__)
+        campaign_ids = self._extract_campaign_ids(operations)
+        if not campaign_ids:
+            return
+
+        try:
+            label_rn = self._get_or_create_bdos_label()
+            self._tag_campaigns(campaign_ids, label_rn)
+            log.info("BDOS label → %d kampanii", len(campaign_ids))
+        except Exception as e:
+            # Labeling nie powinien blokować mutacji — loguj i jedź dalej
+            log.warning("Auto-label nie powiodł się: %s", e)
+
+    def _extract_campaign_ids(self, operations: list) -> set[str]:
+        """Wyciąga campaign ID z WSZYSTKICH typów operacji mutacji.
+
+        Pokrycie:
+        - campaigns/* → bezpośrednio
+        - campaign*(Criteria|Assets|SharedSets|BidModifiers|...) → campaign ID z RN
+        - campaignBudgets → lookup kampanii po budżecie
+        - adGroup*(Ads|Criteria|...) → lookup kampanii po ad group
+        - assetGroup*(Assets|ListingGroupFilters|...) → lookup kampanii po asset group
+        - biddingStrategies → lookup kampanii po strategii
+        """
+        campaign_ids: set[str] = set()
+        budget_rns: set[str] = set()
+        adgroup_ids: set[str] = set()
+        asset_group_ids: set[str] = set()
+        bidding_strategy_ids: set[str] = set()
+
+        for op in operations:
+            try:
+                if (op.HasField("campaign_label_operation")
+                        or op.HasField("label_operation")):
+                    continue
+            except ValueError:
+                pass
+
+            op_str = str(op)
+
+            # 1. Direct: customers/X/campaigns/Y
+            for m in re.finditer(
+                r"customers/\d+/campaigns/(\d+)", op_str
+            ):
+                campaign_ids.add(m.group(1))
+
+            # 2. Campaign-prefixed: campaignCriteria/CID~X, campaignAssets/CID~X,
+            #    campaignSharedSets/CID~X, campaignBidModifiers/CID~X, etc.
+            #    (NIE campaignBudgets — budget ID ≠ campaign ID)
+            #    (NIE campaignLabels — pomijamy wyżej)
+            for m in re.finditer(
+                r"customers/\d+/campaign(?!Budget|Label)[A-Z][a-zA-Z]*/(\d+)",
+                op_str,
+            ):
+                campaign_ids.add(m.group(1))
+
+            # 3. Budgets: customers/X/campaignBudgets/Y → lookup
+            for m in re.finditer(
+                r"(customers/\d+/campaignBudgets/\d+)", op_str
+            ):
+                budget_rns.add(m.group(1))
+
+            # 4. Ad group family: adGroups/X, adGroupAds/X~Y, adGroupCriteria/X~Y
+            for m in re.finditer(
+                r"customers/\d+/adGroup[A-Za-z]*/(\d+)", op_str
+            ):
+                adgroup_ids.add(m.group(1))
+
+            # 5. Asset group family (PMax): assetGroups/X, assetGroupAssets/X~Y, etc.
+            for m in re.finditer(
+                r"customers/\d+/assetGroup[A-Za-z]*/(\d+)", op_str
+            ):
+                asset_group_ids.add(m.group(1))
+
+            # 6. Portfolio bidding strategies: biddingStrategies/X
+            for m in re.finditer(
+                r"customers/\d+/biddingStrategies/(\d+)", op_str
+            ):
+                bidding_strategy_ids.add(m.group(1))
+
+        # ── Resolve indirect → campaign IDs ──
+
+        for rn in budget_rns:
+            try:
+                rows = self.query(
+                    f"SELECT campaign.id, campaign.status, "
+                    f"campaign_budget.resource_name "
+                    f"FROM campaign "
+                    f"WHERE campaign_budget.resource_name = '{rn}' "
+                    f"AND campaign.status = 'ENABLED'"
+                )
+                for r in rows:
+                    campaign_ids.add(str(r["id"]))
+            except Exception:
+                pass
+
+        for ag_id in adgroup_ids:
+            try:
+                rows = self.query(
+                    f"SELECT campaign.resource_name, campaign.status, "
+                    f"ad_group.id "
+                    f"FROM ad_group "
+                    f"WHERE ad_group.id = {ag_id} "
+                    f"AND campaign.status = 'ENABLED'"
+                )
+                for r in rows:
+                    m = re.search(r"/campaigns/(\d+)", r.get("resource_name", ""))
+                    if m:
+                        campaign_ids.add(m.group(1))
+            except Exception:
+                pass
+
+        for ag_id in asset_group_ids:
+            try:
+                rows = self.query(
+                    f"SELECT campaign.resource_name, campaign.status, "
+                    f"asset_group.id "
+                    f"FROM asset_group "
+                    f"WHERE asset_group.id = {ag_id} "
+                    f"AND campaign.status = 'ENABLED'"
+                )
+                for r in rows:
+                    m = re.search(r"/campaigns/(\d+)", r.get("resource_name", ""))
+                    if m:
+                        campaign_ids.add(m.group(1))
+            except Exception:
+                pass
+
+        for bs_id in bidding_strategy_ids:
+            try:
+                rows = self.query(
+                    f"SELECT campaign.id, campaign.status, "
+                    f"campaign.bidding_strategy "
+                    f"FROM campaign "
+                    f"WHERE campaign.bidding_strategy = "
+                    f"'customers/{self.account.id.replace('-', '')}"
+                    f"/biddingStrategies/{bs_id}' "
+                    f"AND campaign.status = 'ENABLED'"
+                )
+                for r in rows:
+                    campaign_ids.add(str(r["id"]))
+            except Exception:
+                pass
+
+        return campaign_ids
+
+    def _get_or_create_bdos_label(self) -> str:
+        """Zwróć resource name etykiety BDOS:DD.MM (utwórz jeśli nie istnieje)."""
+        from google.ads.googleads.v23.resources.types.label import Label
+        from google.ads.googleads.v23.services.types.google_ads_service import (
+            MutateOperation,
+        )
+        from google.ads.googleads.v23.services.types.label_service import (
+            LabelOperation,
+        )
+
+        label_name = f"BDOS:{date.today().strftime('%d.%m')}"
+        customer_id = self.account.id.replace("-", "")
+
+        # Szukaj istniejącej
+        existing = self.query(
+            f'SELECT label.id, label.name FROM label '
+            f'WHERE label.name = "{label_name}"'
+        )
+        if existing:
+            return f"customers/{customer_id}/labels/{existing[0]['id']}"
+
+        # Utwórz nową
+        label = Label()
+        label.name = label_name
+        op = MutateOperation(
+            label_operation=LabelOperation(create=label)
+        )
+        service = self._client.get_service("GoogleAdsService")
+        resp = service.mutate(
+            customer_id=customer_id, mutate_operations=[op]
+        )
+        return resp.mutate_operation_responses[0].label_result.resource_name
+
+    def _tag_campaigns(self, campaign_ids: set[str], label_rn: str):
+        """Dodaj etykietę do kampanii (ignoruj jeśli już ma)."""
+        from google.ads.googleads.v23.resources.types.campaign_label import (
+            CampaignLabel,
+        )
+        from google.ads.googleads.v23.services.types.campaign_label_service import (
+            CampaignLabelOperation,
+        )
+        from google.ads.googleads.v23.services.types.google_ads_service import (
+            MutateOperation,
+        )
+
+        customer_id = self.account.id.replace("-", "")
+        service = self._client.get_service("GoogleAdsService")
+
+        ops = []
+        for cid in campaign_ids:
+            cl = CampaignLabel()
+            cl.campaign = f"customers/{customer_id}/campaigns/{cid}"
+            cl.label = label_rn
+            ops.append(MutateOperation(
+                campaign_label_operation=CampaignLabelOperation(create=cl)
+            ))
+
+        if ops:
+            try:
+                service.mutate(
+                    customer_id=customer_id, mutate_operations=ops
+                )
+            except GoogleAdsException:
+                # Label już istnieje na kampanii — OK
+                pass

@@ -1,5 +1,5 @@
 ---
-description: Use when user asks about bid strategies, scaling campaigns, budget optimization, seasonality, or strategic decisions for Google Ads campaigns
+description: Strategia kampanii — bid strategy, skalowanie, budżety, optymalizacja
 ---
 
 Strategia, bid strategy, skalowanie i budżety kampanii Google Ads.
