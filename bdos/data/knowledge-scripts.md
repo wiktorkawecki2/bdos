@@ -703,13 +703,50 @@ ee.listing_group.case_value.product_brand._pb.SetInParent()  # "others" dla bran
 ```
 Dla `product_type` wystarczy ustawić `level` bez `value`.
 
+#### Dostępne wymiary (dimensions) i enumy
+
+| Wymiar | Pole case_value | "Others" | Uwagi |
+|--------|----------------|----------|-------|
+| Product Type L1-L5 | `product_type.value` + `.level` | `.level` bez `.value` | Level: 7=L1, 8=L2, 9=L3, 10=L4, 11=L5 |
+| Brand | `product_brand.value` | `._pb.SetInParent()` | Proto-plus wrapper — wymaga `_pb` |
+| Product Item ID | `product_item_id.value` | `._pb.SetInParent()` | Konkretne SKU |
+| Custom Label 0-4 | `product_custom_attribute.value` + `.index` | `.index` bez `.value` | Index: 7=CL0, 8=CL1, 9=CL2, 10=CL3, 11=CL4 |
+| Condition | `product_condition.condition` | `._pb.SetInParent()` | 3=NEW, 4=REFURBISHED, 5=USED |
+| Channel | `product_channel.channel` | `._pb.SetInParent()` | 2=ONLINE, 3=LOCAL |
+
+**Enum start values (Shopping vs PMax — INNE!):**
+- Shopping `ProductCustomAttributeIndex`: INDEX0=**7**, INDEX1=**8**, INDEX2=**9**, INDEX3=**10**, INDEX4=**11**
+- PMax `ListingGroupFilterCustomAttributeIndex`: INDEX0=**2**, INDEX1=**3** itd.
+- Ten sam wzorzec co ProductTypeLevel — Shopping enumy zaczynają od 7, PMax od 2
+
+#### Zagnieżdżanie wymiarów (nesting)
+
+Dowolne kombinacje wymiarów w drzewie. Przetestowane wzorce:
+- Brand → Product Type L1 → L2 (3 poziomy)
+- Custom Label 0 → Brand (mieszane wymiary)
+- Brand → Custom Label 1 (odwrócony mix)
+- Product Type L1 → L2 (ten sam wymiar, różne levels)
+
+**Każdy SUBDIVISION musi mieć "others" child** na TYM SAMYM poziomie wymiaru.
+
 #### Zamiana drzewa (replace)
-Aby zmienić partition tree: usuń stare criteria (children przed rootem) i utwórz nowe — **wszystko w jednym atomowym `mutate()`**.
+Aby zmienić partition tree: usuń stare criteria i utwórz nowe — **wszystko w jednym atomowym `mutate()`**.
+
+**KRYTYCZNE — kolejność usuwania (topological sort):**
+Usuwaj od liści do korzenia. W zagnieżdżonym drzewie:
+1. Najpierw UNIT (liście)
+2. Potem child SUBDIVISION (głębsze przed płytszymi)
+3. Na końcu root SUBDIVISION
+
+Bez tego → `Listing group referenced in the operation was not found in the ad group`.
 
 #### Pułapki Shopping partition tree
 - **`cpc_bid_micros` WYMAGANE** dla UNIT — bez niego: `The required field was not present`
 - **ProductTypeLevel: 7=LEVEL1** (NIE 2 jak w PMax!) — wartość 2 = `UNKNOWN_ENUM_VALUE`
-- **Brand "others"**: `product_brand._pb.SetInParent()` (proto-plus nie ma `SetInParent`)
+- **CustomAttributeIndex: 7=INDEX0** (NIE 2 jak w PMax!) — ten sam wzorzec
+- **Brand/ItemID/Condition/Channel "others"**: `._pb.SetInParent()` (proto-plus wrappery)
+- **ProductType/CustomAttribute "others"**: ustawić `.level`/`.index` bez `.value` (same proto, nie trzeba `_pb`)
+- **Usuwanie drzewa**: topological sort — liście przed parent. Kolejność operacji w `mutate()` MA znaczenie
 - **Bez listing group = brak produktów** — Google NIE tworzy domyślnego roota dla Shopping
 - **Single UNIT (all products)**: root bez SUBDIVISION, `listing_group.type_=3`, brak parent/case_value
 
