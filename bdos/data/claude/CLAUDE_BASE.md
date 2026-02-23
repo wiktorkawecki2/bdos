@@ -99,6 +99,8 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3`
 - **RSA**: nagłówki max 30 znaków, opisy max 90 znaków — POLICZ przed wysłaniem
 - Preferuj `engine.execute()` zamiast surowego GAQL — engine obsługuje to automatycznie
+- **Bidding**: `maximize_clicks` NIE ISTNIEJE → użyj `target_spend`. Mask: subfields (`target_spend.target_spend_micros`), NIE top-level
+- **Puste proto = silent no-op**: samo dotknięcie pola proto bez ustawienia wartości → sukces ale brak zmiany
 
 ## Ściągawka domenowa
 
@@ -110,6 +112,7 @@ Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
 - **Bid strategy**: Brak celu ≠ problem | Diagnozuj: ROAS + IS + trend + ryzyko | Learning period 7-14 dni
 - **Skalowanie**: 10-20% m/m (przy promocjach mocniej) | Jeden czynnik naraz | Monitoring 3 dni po zmianie
 - **Prezentacja**: Tabelki | conv_value ZAWSZE | "by conversion time" | ROAS % (551%) | Conv.Rate nie CR | NIE aliasy
+- **Waluta**: NIE zgaduj po nazwie konta! ZAWSZE sprawdź `account.currency`
 - **Kalkulacje**: Kod liczy, Claude interpretuje. NIGDY nie licz ręcznie. Derived metrics pre-kalkulowane przez QueryEngine._add_derived()
 
 ## Gdzie zapisywać pliki

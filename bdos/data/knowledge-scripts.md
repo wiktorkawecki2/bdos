@@ -450,6 +450,45 @@ resp = ad_service.mutate_ads(customer_id=customer_id, operations=[op])
 
 **NIE usuwaj i nie twórz RSA od nowa** — to kasuje historię i Quality Score. Edytuj przez `AdOperation`.
 
+### Zmiana bidding strategy — pułapki
+
+**Pole `maximize_clicks` NIE ISTNIEJE** na obiekcie Campaign w proto. Maximize Clicks = `target_spend`.
+
+Mapowanie nazw strategii na pola Campaign proto:
+
+| Strategia | Pole proto | Subfields |
+|-----------|-----------|-----------|
+| Manual CPC | `manual_cpc` | `enhanced_cpc_enabled` |
+| Maximize Clicks | `target_spend` | `target_spend_micros`, `cpc_bid_ceiling_micros` |
+| Maximize Conversions | `maximize_conversions` | `target_cpa_micros` |
+| Maximize Conv. Value | `maximize_conversion_value` | `target_roas` |
+| Target CPA | `target_cpa` | `target_cpa_micros` |
+| Target ROAS | `target_roas` | `target_roas` |
+| Target Impression Share | `target_impression_share` | `location`, `location_fraction_micros`, `cpc_bid_ceiling_micros` |
+
+**KRYTYCZNE — update_mask musi zawierać SUBFIELDS, nie top-level pole:**
+
+```python
+# ŹLE — błąd FIELD_HAS_SUBFIELDS:
+op.update_mask.paths.append('target_spend')
+
+# DOBRZE:
+op.update.target_spend.target_spend_micros = 0  # 0 = bez limitu
+op.update_mask.paths.append('target_spend.target_spend_micros')
+```
+
+**Samo "dotknięcie" pola nie wystarczy** — trzeba ustawić wartość subfield. Puste proto (access bez assignment) = API zwróci success ale nic nie zmieni.
+
+```python
+# Przykład: Manual CPC → Maximize Clicks
+op = client.get_type('CampaignOperation')
+op.update.resource_name = campaign_rn
+op.update.target_spend.target_spend_micros = 0
+op.update_mask.paths.append('target_spend.target_spend_micros')
+op.update_mask.paths.append('target_spend.cpc_bid_ceiling_micros')
+campaign_service.mutate_campaigns(customer_id=cid, operations=[op])
+```
+
 ### Budżety — explicitly_shared = False
 
 API domyślnie tworzy budżet **współdzielony** (`explicitly_shared = True`). ZAWSZE ustaw:
@@ -668,6 +707,9 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3` — wymagane pole, bez niego = crash
 - **Enumy**: 0=UNSPECIFIED, 1=UNKNOWN — obu NIE MOŻNA użyć. Prawdziwe wartości od 2+
 - **use_proto_plus=False**: ustaw pola na `op.update.field = value`. NIE używaj `CopyFrom(ad)`, `._pb`, ani tworzenia osobnego obiektu do kopiowania
+- **Bidding strategy**: `maximize_clicks` NIE ISTNIEJE jako pole Campaign. Użyj `target_spend`. Pełna tabela → sekcja 7 "Zmiana bidding strategy"
+- **update_mask — subfields**: pola z sub-message (bidding, settings) wymagają ścieżek do subfields: `target_spend.target_spend_micros` NIE `target_spend`. Bez tego → `FIELD_HAS_SUBFIELDS` error
+- **Puste proto = silent no-op**: samo "dotknięcie" proto pola (`op.update.target_spend`) bez ustawienia wartości → API zwróci success ale nic nie zmieni
 
 ### Listing group filters (GAQL)
 - **NIE ISTNIEJĄ** pola: `.vertical`, `.dimension_type`, `.dimension_value` — crash
