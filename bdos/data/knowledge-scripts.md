@@ -590,6 +590,24 @@ response = google_ads_service.mutate(customer_id=customer_id, mutate_operations=
 - **Importy** — `ListingGroupFilterDimension` jest w `asset_group_listing_group_filter`, NIE w `common.types`
 - **ProductType.level enum**: 0=UNSPECIFIED, 1=UNKNOWN, **2=LEVEL1**, 3=LEVEL2, 4=LEVEL3, 5=LEVEL4, 6=LEVEL5
 
+#### Limity drzew PMax (przetestowane)
+
+| Parametr | Testowane | Wynik |
+|----------|-----------|-------|
+| **Szerokość** (flat, 1 poziom) | 10, 20, 50 węzłów | OK — 50 item IDs bez problemu |
+| **Głębokość** (product_type L1→L5) | 2, 3, 4, 5 poziomów | OK — 5 poziomów (max ProductType) działa |
+| **Mieszane wymiary** | brand→L1→L2, CL0→brand→L1 | OK — różne wymiary na różnych poziomach |
+| **Szerokość + głębokość** | 5 brands × 3 types | OK — 26 węzłów, 2 poziomy |
+| **INCLUDED + EXCLUDED mix** | selektywne per brand | OK — mix na jednym poziomie |
+| **Remove + create atomowo** | topological sort | OK — usuwanie starego i tworzenie nowego w jednym mutate |
+
+**Wnioski:**
+- **Nie ma praktycznego limitu szerokości** — 50+ węzłów na poziomie OK
+- **Max 5 poziomów** ProductType (L1-L5), ale mieszając wymiary (brand→type→CL) można budować głębsze drzewa
+- **Topological sort przy usuwaniu** — ZAWSZE liście przed rodzicami (inaczej `LISTING_GROUP_REFERENCED_NOT_FOUND`)
+- **"Others" na KAŻDYM poziomie** — wymiar BEZ wartości (np. `ProductType(level=2)` bez `value`)
+- **Atomowa operacja** — remove starych + create nowych w jednym `mutate()` — bezpieczne i szybkie
+
 #### Tworzenie asset group — kolejność
 1. **Asset group** — `AssetGroupService.mutate_asset_groups()` (osobne wywołanie!)
 2. **Listing group filters** — `GoogleAdsService.mutate()` z `MutateOperation` (atomowo, po utworzeniu asset group)
