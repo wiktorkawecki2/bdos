@@ -1,6 +1,5 @@
 """CLI — komendy bdos."""
 
-import json
 from typing import Optional
 
 import typer
@@ -193,38 +192,6 @@ def config():
 
     console.print(f"\n  Otwieram: [bold]{cred_path}[/bold]")
     console.print("  Uzupełnij dane, zapisz i uruchom: [bold]bdos auth[/bold]\n")
-
-
-@app.command()
-def init(account_id: str):
-    """Dodaj konto — pobierz dane i zaproponuj reguły."""
-    from bdos.core.onboarding import onboard_single
-
-    registry = Registry()
-
-    console.print(f"\n[bold]Pobieram dane konta {account_id}...[/bold]")
-    result = onboard_single(account_id, registry.credentials)
-
-    if result.error:
-        console.print(f"[yellow]Nie udało się pobrać danych: {result.error}[/yellow]")
-        console.print("Tworzę konto z domyślnymi regułami.\n")
-    else:
-        m = result.metrics
-        console.print(f"\n  Nazwa:    {m.name}")
-        console.print(f"  Waluta:   {m.currency}")
-        console.print(f"  Kampanii: {m.campaigns_count}")
-        console.print(f"  Mediana CPA:  {m.med_cpa:,.2f} {m.currency}")
-        console.print(f"  Mediana ROAS: {m.med_roas:.2f}")
-        console.print(f"  Mediana CPC:  {m.med_cpc:,.2f} {m.currency}")
-
-    console.print(f"\n[bold]Alias: {result.alias}[/bold]")
-    console.print("\n[bold]Proponowane reguły:[/bold]")
-    for i, r in enumerate(result.rules, 1):
-        console.print(f"  {i}. {r['severity'].upper()}: {r['name']} — {r['condition']}")
-
-    if typer.confirm("\nZaakceptować?", default=True):
-        registry.save_account(result.alias, result.account_data)
-        console.print(f"\n[green]OK: Konto '{result.alias}' zapisane.[/green]")
 
 
 # --- Zapytania ---

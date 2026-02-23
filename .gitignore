@@ -36,6 +36,7 @@ todo_before_publish.md
 
 # Skrypty ad-hoc z danymi klientów — NIGDY nie commituj
 scripts/
+examples/scripts/
 
 # Przestrzeń użytkownika — nie commitować do core repo.
 # Jeśli masz forka i chcesz wersjonować swoje pliki, usuń tę linię:
