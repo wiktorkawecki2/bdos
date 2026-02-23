@@ -456,15 +456,17 @@ resp = ad_service.mutate_ads(customer_id=customer_id, operations=[op])
 
 Mapowanie nazw strategii na pola Campaign proto:
 
-| Strategia | Pole proto | Subfields |
-|-----------|-----------|-----------|
-| Manual CPC | `manual_cpc` | `enhanced_cpc_enabled` |
-| Maximize Clicks | `target_spend` | `target_spend_micros`, `cpc_bid_ceiling_micros` |
-| Maximize Conversions | `maximize_conversions` | `target_cpa_micros` |
-| Maximize Conv. Value | `maximize_conversion_value` | `target_roas` |
-| Target CPA | `target_cpa` | `target_cpa_micros` |
-| Target ROAS | `target_roas` | `target_roas` |
-| Target Impression Share | `target_impression_share` | `location`, `location_fraction_micros`, `cpc_bid_ceiling_micros` |
+| Strategia | Pole proto | Subfields | Uwagi |
+|-----------|-----------|-----------|-------|
+| Manual CPC | `manual_cpc` | `enhanced_cpc_enabled` (= False) | |
+| ~~Enhanced CPC~~ | ~~`manual_cpc`~~ | ~~`enhanced_cpc_enabled` (= True)~~ | **DEPRECATED** — Google wycofał ECPC dla Search (2024). Zwraca `OPERATION_NOT_PERMITTED_FOR_CONTEXT` |
+| Maximize Clicks | `target_spend` | `target_spend_micros`, `cpc_bid_ceiling_micros` | 0 = bez limitu |
+| Maximize Conversions | `maximize_conversions` | `target_cpa_micros` | 0 = bez celu |
+| Target CPA | `maximize_conversions` | `target_cpa_micros` (> 0) | To samo pole co Max Conv — target > 0 = Target CPA |
+| Maximize Conv. Value | `maximize_conversion_value` | `target_roas` | 0 = bez celu |
+| Target ROAS | `maximize_conversion_value` | `target_roas` (> 0) | To samo pole co Max Conv Value — target > 0 = Target ROAS |
+| Target Impression Share | `target_impression_share` | `location`, `location_fraction_micros`, `cpc_bid_ceiling_micros` | location: 2=ANYWHERE, 3=TOP, 4=ABSOLUTE_TOP |
+| Manual CPM | `manual_cpm` | — | Tylko Display/Video, NIE Search |
 
 **KRYTYCZNE — update_mask musi zawierać SUBFIELDS, nie top-level pole:**
 
