@@ -136,8 +136,7 @@ Pokaż podsumowanie konfiguracji, potem wyjaśnij **prostym językiem**:
 
 System teraz:
 - **Monitoruje** Twoje kampanie wg ustawionych reguł i alertów
-- **Pamięta** co było robione na koncie — sugeruje co jeszcze sprawdzić
-- **Śledzi zmiany** — przez Google Ads Change History możesz sprawdzić co się zmieniło i jaki miało efekt
+- **Śledzi zmiany** — każda zmiana oznaczana etykietą, możesz sprawdzić co się zmieniło i jaki miało efekt
 
 Napisz np. *"Zdiagnozuj konto"* — zobaczysz które kampanie wymagają uwagi.
 

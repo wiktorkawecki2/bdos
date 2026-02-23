@@ -4,40 +4,27 @@ description: Use when user wants to add, configure, or onboard a Google Ads acco
 
 Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 
-**BEZPIECZEŃSTWO: NIGDY nie czytaj, nie wyświetlaj ani nie pytaj o zawartość pliku `credentials.yaml`.** Możesz tylko sprawdzić czy plik istnieje (`test -f`). Credentials to dane poufne — Claude nie powinien ich widzieć.
+**BEZPIECZEŃSTWO: NIGDY nie czytaj, nie wyświetlaj ani nie pytaj o zawartość `credentials.yaml`.** Możesz tylko sprawdzić czy plik istnieje (`test -f`). Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że trzeba uzupełnić dane wg README.md i uruchomić `bdos auth`.
 
-Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że najpierw trzeba uzupełnić dane wg instrukcji w README.md i uruchomić `bdos auth`.
+## Krok 1 — Stan systemu
 
-## Stan systemu
-
-Uruchom skrypt żeby sprawdzić stan systemu:
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')
 from bdos.core.registry import Registry
 r = Registry()
 accs = r.all()
 mcc = {a.mcc_id for a in accs if a.mcc_id}
-print(f"Kont w systemie: {len(accs)}")
-for m in mcc:
-    print(f"MCC: {m}")
-if not mcc:
-    print("MCC: brak")
-print("---")
+print(f"Kont: {len(accs)}, MCC: {mcc or 'brak'}")
 for a in accs:
     print(f"- {a.name} (ID: {a.id})")
-if not accs:
-    print("Brak kont")
 ```
 
-## Ustal skąd dodać konta
+## Krok 2 — Skąd dodać konta
 
-**Jeśli MCC jest znane** (widoczne powyżej) → od razu przejdź do Flow A z tym MCC ID. NIE pytaj o ID.
-
-**Jeśli brak kont w systemie** → zapytaj: **MCC (menedżer z wieloma kontami) czy pojedyncze konto?**
-- MCC → zapytaj o ID konta MCC (10 cyfr, bez myślników) → Flow A
-- Pojedyncze → Flow B
-
----
+- **MCC znane** (widoczne powyżej) → od razu Flow A z tym MCC ID. NIE pytaj o ID.
+- **Brak kont** → zapytaj: MCC czy pojedyncze konto?
+  - MCC → zapytaj o ID (10 cyfr, bez myślników) → Flow A
+  - Pojedyncze → Flow B
 
 ## Flow A — Konta z MCC
 
@@ -50,19 +37,11 @@ registry = Registry()
 existing_ids = {acc.id for acc in registry.all()}
 
 mcc_info = list_mcc_accounts(mcc_id, registry.credentials)
-
-# Odfiltruj konta już dodane
 new_accounts = [acc for acc in mcc_info.accounts if acc["id"] not in existing_ids]
 
-if not new_accounts:
-    print("Wszystkie konta z tego MCC są już dodane!")
-else:
-    # Wzbogać o metryki 30d i posortuj po koszcie
+if new_accounts:
     enriched = enrich_accounts_with_metrics(new_accounts, registry.credentials, mcc_id)
-    print(f"Nowych kont do dodania: {len(enriched)}")
-    for acc in enriched:
-        labels = ", ".join(acc.get("labels", [])) or "—"
-        print(f"{acc['name']} | {acc['cost_30d']} {acc['currency']} | {acc['clicks_30d']} kliknięć | {acc['conversions_30d']} konw. | {acc['conv_value_30d']} {acc['currency']} wart. | {labels}")
+    # Klucze: name, cost_30d, currency, clicks_30d, conversions_30d, conv_value_30d, labels
 ```
 
 Pokaż **jedną tabelę** posortowaną od największego kosztu:
@@ -70,33 +49,24 @@ Pokaż **jedną tabelę** posortowaną od największego kosztu:
 | Nazwa | Koszt (30d) | Kliknięcia | Konwersje | Wart. konwersji | Etykiety |
 |-------|-------------|------------|-----------|-----------------|----------|
 
-Zasady wyświetlania:
-- **Bez ID, bez waluty w osobnej kolumnie** — walutę dopisuj do kwot (np. "12 450 PLN")
-- **NIE rozbijaj na grupy** (kraje, branże, PL/zagraniczne) — jedna tabela, sortuj po koszcie
+Zasady:
+- **Bez ID** — walutę dopisuj do kwot (np. "12 450 PLN")
+- **Jedna tabela** — NIE rozbijaj na grupy/kraje/typy
 - Konta bez wydatków na dole z adnotacją "(brak wydatków w 30d)"
-- Jeśli są konta wyłączone/niedostępne — wspomnij krótko na końcu, nie rób osobnej tabeli
-- Jeśli użytkownik ma już konta w systemie, powiedz ile: "Masz już 31 kont. Znalazłem jeszcze X do dodania:"
+- Jeśli użytkownik ma już konta: "Masz już X kont. Znalazłem jeszcze Y do dodania:"
 
 Zapytaj które dodać (wszystkie, po etykiecie, wybrane).
 
-Dla wybranych kont — lekkie dodanie:
-
 ```python
-for acc in enriched:  # lub wybrane konta
+for acc in selected_accounts:
     alias = make_alias(acc["name"])
-    account_data = build_account_data_light(
-        acc["id"], acc["name"], acc["currency"], mcc_id=mcc_id,
-    )
+    account_data = build_account_data_light(acc["id"], acc["name"], acc["currency"], mcc_id=mcc_id)
     registry.save_account(alias, account_data)
 ```
 
-Pokaż podsumowanie dodanych kont (nazwa + koszt 30d).
-
----
-
 ## Flow B — Pojedyncze konto
 
-Zapytaj tylko o **ID konta** (10 cyfr, bez myślników). Nazwa i waluta zostaną pobrane automatycznie z API.
+Zapytaj tylko o **ID konta** (10 cyfr). Nazwa i waluta pobierane automatycznie z API.
 
 ```python
 from bdos.core.onboarding import fetch_account_info, make_alias, build_account_data_light
@@ -105,42 +75,26 @@ from bdos.core.registry import Registry
 registry = Registry()
 info = fetch_account_info(account_id, registry.credentials)
 alias = make_alias(info.name)
-account_data = build_account_data_light(
-    info.account_id, info.name, info.currency,
-)
+account_data = build_account_data_light(info.account_id, info.name, info.currency)
 registry.save_account(alias, account_data)
 ```
 
-Pokaż dane: nazwę, ID, walutę.
-
----
-
-## Na koniec — OD RAZU przejdź do konfiguracji
+## Po dodaniu — OD RAZU konfiguracja
 
 **NIE mów "przy pierwszym użyciu zostanie skonfigurowane"** — skonfiguruj TERAZ.
 
-Po dodaniu konta (lub kont) od razu powiedz:
+> Konto dodane! Zanim zaczniemy — muszę poznać Twoje cele, żeby dopasować system do konta.
 
-> Konto dodane! Zanim zaczniemy — muszę poznać Twoje cele, żeby dopasować system do Twojego konta.
+**Natychmiast uruchom `/bdos-setup`** dla dodanego konta. Jeśli dodano wiele — zapytaj od którego zacząć.
 
-I **natychmiast uruchom procedurę konfiguracji** (skill bdos-setup) dla dodanego konta. Jeśli dodano wiele kont — zapytaj od którego zacząć.
+Po konfiguracji:
 
-Po konfiguracji wyjaśnij **prostym językiem**:
-
----
-
-Od tego momentu system **pamięta co było robione na koncie** — każda analiza i operacja jest zapisywana:
-- Podpowiada co jeszcze sprawdzić (czego nie analizowałeś)
-- Przypomina o analizach, które dawno nie były robione (>14 dni)
-
-Napisz np. *"Zdiagnozuj konto"* albo *"Pokaż wyniki za ostatni tydzień"* — i zaczynamy.
-
----
+> **Konto gotowe!** Reguły i alerty ustawione. Każda zmiana na koncie będzie oznaczana etykietą do śledzenia.
+> Napisz np. *"Zdiagnozuj konto"* albo *"Pokaż wyniki za ostatni tydzień"* — i zaczynamy.
 
 ## Ważne
 
-- **NIGDY nie pokazuj aliasu** użytkownikowi — to wewnętrzny identyfikator, nic mu nie mówi. Pokazuj nazwę konta.
-- NIE pytaj o alias, nazwę ani walutę — system pobiera je automatycznie z API
-- **Wywoływaj TYLKO gotowe funkcje z `bdos.core.onboarding`** — NIE pisz logiki API inline, NIE pisz własnych zapytań GAQL
-- **Po dodaniu konta OD RAZU uruchom konfigurację (bdos-setup)** — nie każ użytkownikowi robić tego osobno
-- **NIE rozbijaj tabeli** na grupy/kraje/typy — zawsze jedna tabela posortowana po koszcie
+- **NIGDY nie pokazuj aliasu** — pokazuj nazwę konta
+- NIE pytaj o alias, nazwę ani walutę — system pobiera z API
+- **Wywoływaj TYLKO funkcje z `bdos.core.onboarding`** — NIE pisz logiki API inline
+- **Po dodaniu OD RAZU `/bdos-setup`** — nie każ robić osobno

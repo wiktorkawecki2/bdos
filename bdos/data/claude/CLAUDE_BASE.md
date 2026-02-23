@@ -1,10 +1,37 @@
 # BDOS — Google Ads Management System
 
 CLI do zarządzania kontami Google Ads. Python 3.12+.
+Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komunikuj językiem branży, bez żargonu programistycznego.
+
+## Bezpieczeństwo zmian — KRYTYCZNE
+
+**Przed KAŻDĄ zmianą na koncie** stosuj poniższe zasady. Naruszenie = potencjalna strata pieniędzy klienta.
+
+| Operacja | Ryzyko | Co robić |
+|----------|--------|----------|
+| **Usuwanie kampanii** | KRYTYCZNE | **NIGDY nie usuwaj.** Zaproponuj wstrzymanie. Usunięta kampania = utrata historii, Quality Score, danych. |
+| **Usuwanie grup reklam, reklam, keywords** | WYSOKIE | **NIGDY nie usuwaj.** Wstrzymaj (PAUSED). Usunięte elementy nie do odzyskania. |
+| **Usuwanie/przebudowa struktury produktów** (listing group filters w PMax/Shopping) | WYSOKIE | **ZAWSZE pytaj i pokaż dokładnie co się zmieni.** Błąd = kampania bez targetowania. |
+| **Duża zmiana budżetu** (>30%) | WYSOKIE | Pokaż: stary → nowy, zmiana %, ostrzeż o wpływie na Smart Bidding. Learning period 7-14 dni. |
+| **Kampania bez targetowania geo** | WYSOKIE | **NIGDY nie zostawiaj kampanii bez lokalizacji.** Sprawdź geo po każdej zmianie ustawień kampanii. |
+| **Wstrzymywanie kampanii z dobrymi wynikami** | WYSOKIE | Sprawdź metryki (ROAS, konwersje, udział w kosztach). Ostrzeż jeśli kampania dowozi kluczowe wyniki. |
+| **Broad match keywords** | ŚREDNIE | **ZAWSZE pytaj użytkownika.** Nigdy nie dodawaj broad match bez zgody. Domyślnie: exact + phrase. |
+| **Włączanie automatycznych rekomendacji Google** (auto-apply) | ŚREDNIE | **NIGDY nie włączaj.** Ostrzeż użytkownika jeśli są włączone. |
+
+**Zasady ogólne:**
+- Wstrzymaj zamiast usuwać. Pytaj zamiast zakładać. Mniej zmian naraz.
+- Jedna zmiana = jeden czynnik. Nie zmieniaj budżetu i strategii jednocześnie.
+- Po każdej zmianie: monitoring 3 dni zanim ocenisz wyniki.
+- Budżet: max +20% na tydzień (większe skoki destabilizują Smart Bidding).
+- Przed wstrzymywaniem kampanii pokaż jej udział w konwersjach i wartości na koncie.
+- Dry-run domyślnie przy każdej mutacji.
+
+**Etykiety zmian — OBOWIĄZKOWE:**
+**ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz. Etykiety tylko na poziomie kampanii. Wyjątek: konto ma `skip_labels: true` w regułach.
+
+**Błędy API:** Gdy napotkasz błąd API lub skryptu — **napraw go od razu**, nie pytaj użytkownika.
 
 ## Baza wiedzy
-
-Wiedza rozdzielona na dwa pliki + skille:
 
 - **knowledge-domain.md** — Jak analizować kampanie: zasady, brand, bid strategy, skalowanie, prezentacja danych
 - **knowledge-scripts.md** — Jak rozmawiać z API: enumy, GAQL, SCHEMA, mutacje, pułapki
@@ -14,11 +41,70 @@ Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z
 **NIE ZGADUJ API** — przeczytaj knowledge-scripts.md. Każdy błąd = crash.
 **Przed analizą kampanii** — przeczytaj knowledge-domain.md. Tam zasady, progi, matryca strategii.
 
-## Błędy API
+## Workflow — co robić gdy użytkownik...
 
-Gdy napotkasz błąd API lub skryptu — **napraw go od razu**, nie pytaj użytkownika czy chce naprawić.
+### Pierwsze uruchomienie
+Sprawdź `~/.bdos/accounts.yaml`. Jeśli brak → zaproponuj `/bdos-add-account`.
 
-## Gdzie zapisywać pliki — WAŻNE
+### "Pokaż konta"
+`Registry().all()` → tabelka: **Konto | ID | Reguły** (ustalone/brak). NIE pokazuj waluty.
+
+### Konto bez reguł — ZAWSZE proponuj konfigurację
+Gdy `account.configured == False` lub `len(account.rules) == 0`:
+
+> Dla tego konta nie mam jeszcze reguł ani kontekstu biznesowego. Chcesz to teraz ustawić? Zajmie to 2 minuty.
+
+Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi → `/bdos-setup`.
+
+### "Sprawdź/zdiagnozuj konto X"
+1. `Registry().get(alias)` → sprawdź reguły
+2. `RuleEngine(engine).run(account, days)` lub QueryEngine
+3. Wyniki: HIGH → MEDIUM → LOW
+
+### "Dodaj konto" → `/bdos-add-account`
+### "Pokaż/zmień reguły" → `/bdos-setup`
+### "Zmień budżet / wstrzymaj / wyklucz frazy" → `client.mutate()`, dry-run domyślnie
+### "Twórz kampanię / reklamę / keywords" → `/bdos-create`
+### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
+### "Analiza cen / Price Panda" → `/bdos-price-panda`
+### "Co się zmieniło na koncie?" → `/bdos-changes` lub:
+```python
+result = ctx.engine.execute(entity="change_history", days=30, limit=100)
+```
+
+## Ściągawka API
+
+Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
+
+**Ad-hoc skrypty**: `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy.
+**Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
+
+**Encje SCHEMA** (do `engine.execute(entity=...)`):
+campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
+
+**Atrybuty obiektów**:
+- `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.execution_ms`, `.account_id`, `.date_range`
+- `DiagnosticReport`: `.findings`, `.high/.medium/.low`, `.period` (NIE .days!), `.summary`
+- `Finding`: `.rule_name`, `.severity`, `.entity_type`, `.entity_name`, `.message`, `.raw_data` (NIE .data!)
+- `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`
+
+**Top pułapki**:
+- Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
+- GAQL: brak OR i != | pole w WHERE musi być w SELECT | ZAWSZE konwersje by conversion time
+
+## Ściągawka domenowa
+
+Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
+
+- **Analiza**: ZAWSZE filtruj ENABLED | wydatki > 0 | sortuj po wydatkach | daty do WCZORAJ
+- **Geo**: PRESENCE = dobrze dla lokalnych | PRESENCE_OR_INTEREST = źle (ludzie szukający O mieście)
+- **Brand**: Brand = tylko Search + nazwa "brand" | NIE chwal ROAS | śledź IS, kliknięcia, trend
+- **Bid strategy**: Brak celu ≠ problem | Diagnozuj: ROAS + IS + trend + ryzyko | Learning period 7-14 dni
+- **Skalowanie**: Max +20% budżetu/tydzień | Jeden czynnik naraz | Monitoring 3 dni po zmianie
+- **Prezentacja**: Tabelki | conv_value ZAWSZE | "by conversion time" | ROAS % (551%) | Conv.Rate nie CR | NIE aliasy
+- **Kalkulacje**: Kod liczy, Claude interpretuje. NIGDY nie licz ręcznie. Derived metrics pre-kalkulowane przez QueryEngine._add_derived()
+
+## Gdzie zapisywać pliki
 
 Katalog `bdos/` to **core systemu** — nadpisywany przy aktualizacji. **NIGDY nie edytuj plików w `bdos/`** chyba że użytkownik jest twórcą systemu i jawnie tego chce.
 
@@ -35,13 +121,9 @@ Po dodaniu/zmianie pliku w `my/` uruchom: `bdos update --regenerate`.
 
 **WAŻNE**: Gdy użytkownik prosi o zapamiętanie czegoś, stworzenie komendy lub skilla — **zapisz plik w odpowiednim katalogu `my/` i od razu uruchom** `bdos update --regenerate` **żeby zmiany były aktywne**.
 
-**Nie używaj prefixu `bdos-`** w nazwach skilli/komend użytkownika — zarezerwowany dla bazowych skilli systemu.
+**Nie używaj prefixu `bdos-`** w nazwach skilli/komend użytkownika — zarezerwowany dla systemu.
 
-## Dla kogo
-
-Produkt dla specjalistów Google Ads, właścicieli agencji reklamowych i e-commerce managerów. Użytkownicy znają Google Ads, nie muszą znać Pythona. Wszelkie komunikaty — pisać zrozumiałym językiem branży reklamowej, bez żargonu programistycznego.
-
-## Struktura
+## Architektura
 
 ```
 bdos/
@@ -59,131 +141,11 @@ bdos/
     └── pricing.py          # Analiza cenowa (Price Panda Pro → raporty)
 ```
 
-## Zależności
-
-google-ads, typer, pydantic, pandas, pyyaml, rich
-
-## Konfiguracja (~/.bdos/)
-
-accounts.yaml — konta z regułami. store.db — auto-tworzone.
-
-## Ściągawka API — skrócona
-
-Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
-
-**Ad-hoc skrypty**: `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy.
-**Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
-
-**Encje SCHEMA** (do `engine.execute(entity=...)`):
-campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
-
-**Kluczowe atrybuty obiektów**:
-- `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.execution_ms`, `.account_id`, `.date_range`
-- `DiagnosticReport`: `.findings`, `.high/.medium/.low`, `.period` (NIE .days!), `.summary`
-- `Finding`: `.rule_name`, `.severity`, `.entity_type`, `.entity_name`, `.message`, `.raw_data` (NIE .data!)
-- `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`
-
-**Top pułapki API**:
-- Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
-- GAQL: brak OR i != | pole w WHERE musi być w SELECT | ZAWSZE konwersje by conversion time
-
-## Ściągawka domenowa — skrócona
-
-Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
-
-**Zasady analizy**: ZAWSZE filtruj ENABLED | wydatki > 0 | sortuj po wydatkach | daty do WCZORAJ (BETWEEN inclusive)
-**Geo**: PRESENCE = dobrze dla lokalnych | PRESENCE_OR_INTEREST = źle (ludzie szukający O mieście)
-**Brand**: Brand = tylko Search + nazwa "brand" | NIE chwal ROAS | śledź IS, kliknięcia, trend
-**Bid strategy**: Brak celu ≠ problem | Diagnozuj: ROAS + IS + trend + ryzyko | Learning period 7-14 dni
-**Skalowanie**: Max +20% budżetu/tydzień | Jeden czynnik naraz | Monitoring 3 dni po zmianie
-**Prezentacja**: Tabelki | conv_value ZAWSZE | "by conversion time" | ROAS % (551%) | Conv.Rate nie CR | NIE aliasy
-
-## Kalkulacje
-
-Kod liczy. Claude interpretuje. NIGDY nie licz ręcznie metryk z surowych danych. Derived metrics (ROAS, CPA, CPC, CR) pre-kalkulowane przez QueryEngine._add_derived().
-
-## CLI
-
-bdos accounts | query | diagnose | compare | init | rules | cache | config | auth | update
-
-## Workflow — co robić gdy użytkownik...
-
-### Pierwsze uruchomienie
-Sprawdź `~/.bdos/accounts.yaml`. Jeśli brak → zaproponuj `/bdos-add-account`.
-
-### "Pokaż konta"
-`Registry().all()` → tabelka: **Konto | ID | Reguły** (ustalone/brak). NIE pokazuj waluty.
-
-### Konto bez reguł — ZAWSZE proponuj konfigurację
-
-Gdy `account.configured == False` lub `len(account.rules) == 0`:
-
-> Dla tego konta nie mam jeszcze reguł ani kontekstu biznesowego. Chcesz to teraz ustawić? Zajmie to 2 minuty.
-
-Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi → `/bdos-setup`.
-
-### "Sprawdź/zdiagnozuj konto X"
-1. `Registry().get(alias)` → sprawdź reguły
-2. `RuleEngine(engine).run(account, days)` lub QueryEngine
-3. Wyniki: HIGH → MEDIUM → LOW
-
-### "Dodaj konto" → `/bdos-add-account`
-### "Pokaż/zmień reguły" → `/bdos-setup`
-
-### "Zmień budżet / wstrzymaj / wyklucz frazy"
-Dry-run domyślnie. Użyj `client.mutate()`.
-
-### "Twórz kampanię / reklamę / keywords"
-Użyj `/bdos-create`. Dry-run domyślnie.
-
-## Bezpieczeństwo zmian — KRYTYCZNE
-
-**Przed KAŻDĄ zmianą na koncie** stosuj poniższe zasady. Naruszenie = potencjalna strata pieniędzy klienta.
-
-### NIGDY nie rób bez wyraźnej zgody użytkownika
-
-| Operacja | Ryzyko | Co robić |
-|----------|--------|----------|
-| **Usuwanie kampanii** | KRYTYCZNE | **NIGDY nie usuwaj.** Zaproponuj wstrzymanie. Usunięta kampania = utrata historii, Quality Score, danych. |
-| **Usuwanie grup reklam, reklam, keywords** | WYSOKIE | **NIGDY nie usuwaj.** Wstrzymaj (PAUSED). Usunięte elementy nie do odzyskania. |
-| **Usuwanie/przebudowa struktury produktów** (listing group filters w PMax/Shopping) | WYSOKIE | **ZAWSZE pytaj i pokaż dokładnie co się zmieni.** Błąd = kampania bez targetowania. |
-| **Duża zmiana budżetu** (>30%) | WYSOKIE | Pokaż: stary → nowy, zmiana %, ostrzeż o wpływie na Smart Bidding. Learning period 7-14 dni. |
-| **Kampania bez targetowania geo** | WYSOKIE | **NIGDY nie zostawiaj kampanii bez lokalizacji.** Sprawdź geo po każdej zmianie ustawień kampanii. |
-| **Wstrzymywanie kampanii z dobrymi wynikami** | WYSOKIE | Sprawdź metryki (ROAS, konwersje, udział w kosztach). Ostrzeż jeśli kampania dowozi kluczowe wyniki. |
-| **Broad match keywords** | ŚREDNIE | **ZAWSZE pytaj użytkownika.** Nigdy nie dodawaj broad match bez zgody. Domyślnie: exact + phrase. |
-| **Włączanie automatycznych rekomendacji Google** (auto-apply) | ŚREDNIE | **NIGDY nie włączaj.** Ostrzeż użytkownika jeśli są włączone. |
-
-### Zasada ogólna
-
-**Wstrzymaj zamiast usuwać. Pytaj zamiast zakładać. Mniej zmian naraz.**
-
-- Jedna zmiana = jeden czynnik. Nie zmieniaj budżetu i strategii jednocześnie.
-- Po każdej zmianie: monitoring 3 dni zanim ocenisz wyniki.
-- Budżet: max +20% na tydzień (większe skoki destabilizują Smart Bidding).
-- Przed wstrzymywaniem kampanii pokaż jej udział w konwersjach i wartości na koncie.
-
-### Etykiety zmian — OBOWIĄZKOWE
-
-**ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz na koncie Google Ads. Etykiety tylko na poziomie kampanii — nie na grupach reklam, reklamach ani słowach kluczowych.
-
-Jeśli konto ma `skip_labels: true` w regułach — nie dodawaj etykiet.
-
-### "Strategia / bid strategy / skalowanie"
-Użyj `/bdos-strategy`.
-
-### "Analiza cen / Price Panda"
-Użyj `/bdos-price-panda`.
-
-### Historia zmian na koncie
-Kto co zmienił, kiedy — przez Google Ads Change History:
-```python
-result = ctx.engine.execute(entity="change_history", days=30, limit=100)
-```
+**Zależności**: google-ads, typer, pydantic, pandas, pyyaml, rich
+**Konfiguracja**: `~/.bdos/` — accounts.yaml (konta z regułami), store.db (auto-tworzone)
+**CLI**: `bdos accounts | query | diagnose | compare | rules | cache | config | auth | update`
+**Konwencje**: Type hints. Pydantic do YAML. Dataclasses na wyniki. Dependency injection. Pytest + fixtures w tests/fixtures/.
 
 ## Dodatkowe instrukcje
 
 <!-- CLAUDE_USER -->
-
-## Konwencje
-
-Type hints. Pydantic do YAML. Dataclasses na wyniki. Dependency injection. Pytest + fixtures w tests/fixtures/.
