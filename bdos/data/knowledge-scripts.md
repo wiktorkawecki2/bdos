@@ -127,14 +127,17 @@ rows = ctx.client.query(gaql)
 | Wartość | Typ |
 |---|---|
 | 2 | KEYWORD |
-| 3 | LOCATION |
-| 4 | PROXIMITY |
-| 6 | GENDER |
-| 10 | USER_INTEREST |
+| 7 | LOCATION |
+| 9 | AD_SCHEDULE |
+| 10 | AGE_RANGE |
+| 11 | GENDER |
 | 12 | INCOME_RANGE |
 | 13 | PARENTAL_STATUS |
-| 24 | CUSTOM_AUDIENCE |
-| 34 | LOCATION_GROUP |
+| 17 | PROXIMITY |
+| 20 | LANGUAGE |
+| 24 | USER_INTEREST |
+| 31 | LOCATION_GROUP |
+| 32 | CUSTOM_AUDIENCE |
 | 35 | AUDIENCE |
 
 ### PositiveGeoTargetType

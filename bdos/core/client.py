@@ -76,6 +76,33 @@ ENUM_MAPS = {
         8: "youtube", 9: "google_tv", 10: "google_owned_channels",
         11: "maps", 12: "demand_gen",
     },
+    "ad_group.status": {0: "unspecified", 1: "unknown", 2: "enabled", 3: "paused", 4: "removed"},
+    "ad_group_ad.status": {0: "unspecified", 1: "unknown", 2: "enabled", 3: "paused", 4: "removed"},
+    "ad_group_ad.ad.type": {
+        0: "unspecified", 2: "text_ad", 3: "expanded_text_ad",
+        7: "expanded_dynamic_search_ad", 8: "hotel_ad",
+        12: "video_ad", 14: "image_ad", 15: "responsive_search_ad",
+        16: "legacy_responsive_display_ad", 17: "app_ad",
+        19: "responsive_display_ad", 20: "local_ad",
+        21: "html5_upload_ad", 22: "dynamic_html5_ad",
+        23: "app_engagement_ad", 24: "shopping_comparison_listing_ad",
+        25: "video_bumper_ad", 29: "video_trueview_in_stream_ad",
+        30: "video_responsive_ad", 31: "smart_campaign_ad",
+        34: "in_feed_video_ad", 37: "travel_ad",
+    },
+    "ad_group_ad.ad_strength": {0: "unspecified", 1: "unknown", 2: "pending", 3: "no_ads", 4: "poor", 5: "average", 6: "good", 7: "excellent"},
+    "campaign_criterion.type": {
+        0: "unspecified", 2: "keyword", 3: "placement", 6: "device",
+        7: "location", 8: "listing_group", 9: "ad_schedule",
+        10: "age_range", 11: "gender", 12: "income_range",
+        13: "parental_status", 17: "proximity", 20: "language",
+        24: "user_interest", 31: "location_group", 32: "custom_audience",
+        35: "audience", 36: "negative_keyword_list",
+    },
+    "campaign_criterion.keyword.match_type": {
+        0: "unspecified", 2: "exact", 3: "phrase", 4: "broad",
+    },
+    "campaign_criterion.status": {0: "unspecified", 2: "enabled", 3: "paused", 4: "removed"},
     "change_event.change_resource_type": {
         0: "unspecified", 1: "unknown", 2: "ad", 3: "ad_group",
         4: "ad_group_criterion", 5: "campaign", 6: "campaign_budget",
@@ -208,7 +235,11 @@ class AdsClient:
         parts = field_name.split(".")
         obj = row
         for part in parts:
-            obj = getattr(obj, part, None)
+            # Protobuf uses type_ to avoid Python keyword collision
+            val = getattr(obj, part, None)
+            if val is None and part == "type":
+                val = getattr(obj, "type_", None)
+            obj = val
             if obj is None:
                 return None
         return obj
