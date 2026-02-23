@@ -177,8 +177,7 @@ rows = ctx.client.query(gaql)
 
 ### EU Political Advertising
 
-`campaign.start_date` wymaga `contains_eu_political_advertising`:
-- `contains_eu_political_advertising = 3` (enum DOES_NOT_CONTAIN) — to **ENUM**, nie boolean!
+Enum `contains_eu_political_advertising` — patrz sekcja 7 (Mutacje → Tworzenie kampanii).
 
 ## 6. Zasoby i zapytania specjalne
 
@@ -359,6 +358,15 @@ Google Ads API: **0 = UNSPECIFIED, 1 = UNKNOWN — obu NIE MOŻNA użyć w creat
 | Keyword | `match_type` | 2 = EXACT | 3 = PHRASE, 4 = BROAD |
 
 **Błąd `INVALID_ENUM_VALUE: Enum value 'UNKNOWN' cannot be used`** = użyłeś wartości 1.
+
+### Tworzenie kampanii — wymagane pola
+
+**ZAWSZE** przy tworzeniu kampanii ustawiaj:
+```python
+campaign.contains_eu_political_advertising = 3  # DOES_NOT_CONTAIN — WYMAGANE, ENUM nie boolean!
+```
+
+Bez tego pole → błąd `The required field was not present`. Dotyczy KAŻDEGO typu kampanii (Search, PMax, Shopping, Display, Video).
 
 ### Shared negative keyword list — gotowy pattern
 
@@ -596,6 +604,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - `engine.execute()` zwraca `QueryResult` — iteruj po `.data`, NIE po samym obiekcie
 - `client.query()` zwraca **krótkie klucze** (`cost`, `name`, `clicks`) NIE gaql (`metrics.cost_micros`). Micros i enumy konwertowane automatycznie
 - **WYJĄTEK**: `average_cpc` nadal w micros — dziel przez 1_000_000
+- **Short keys — pola `name`, `status`, `id`, `type`**: dla campaign → `name`, `status`, `id`, `type`. Dla WSZYSTKICH INNYCH zasobów → z prefixem: `ad_group_name`, `ad_group_status`, `label_id`, `label_name` itd. Reguła: jeśli parent ≠ campaign → prefix `{parent}_`
 - `Finding.raw_data` NIE `Finding.data`
 - `DiagnosticReport.period` NIE `DiagnosticReport.days`
 - `BdosContext` pole to `ctx.reg` NIE `ctx.registry`. Pola: ctx.client, ctx.engine, ctx.store, ctx.reg, ctx.account
@@ -616,6 +625,10 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - Python: `!=` nie `\!=`
 - **NIE wymyślaj testowych ID** — pytaj użytkownika o prawdziwe
 - **Aliasy kont — NIE zgaduj separatora!** Mogą być myślniki (`firma-pl`) LUB kropki (`firma.sk`). Gdy użytkownik poda "firma sk" — sprawdź `Registry().aliases()` zanim użyjesz aliasu
+
+### Mutacje
+- **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3` — wymagane pole, bez niego = crash
+- **Enumy**: 0=UNSPECIFIED, 1=UNKNOWN — obu NIE MOŻNA użyć. Prawdziwe wartości od 2+
 
 ### Listing group filters (GAQL)
 - **NIE ISTNIEJĄ** pola: `.vertical`, `.dimension_type`, `.dimension_value` — crash

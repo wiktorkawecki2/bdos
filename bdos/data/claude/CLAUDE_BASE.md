@@ -95,6 +95,9 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR i != | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time
 - `_by_conversion_date` NIE DZIAŁA z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, `segments.ad_using_product_data`
+- **Short keys**: `name`/`status`/`id`/`type` → BEZ prefixu TYLKO dla campaign. Inne zasoby: `ad_group_name`, `ad_group_status`, `label_id` itd.
+- **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3`
+- **RSA**: nagłówki max 30 znaków, opisy max 90 znaków — POLICZ przed wysłaniem
 - Preferuj `engine.execute()` zamiast surowego GAQL — engine obsługuje to automatycznie
 
 ## Ściągawka domenowa

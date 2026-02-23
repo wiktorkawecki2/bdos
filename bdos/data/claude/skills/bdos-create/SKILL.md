@@ -33,14 +33,14 @@ ctx = connect("alias-konta")
 
 ### Nagłówki (headlines)
 - Max 15 nagłówków, min 3 wymagane (rekomendacja: 10–15)
-- Max 30 znaków per nagłówek
+- **Max 30 znaków per nagłówek** — POLICZ znaki przed wysłaniem!
 - Zawsze Title Case — wielkie litery na początku słów, poza spójnikami ("i", "w", "na", "z", "do", "od", "ze", "o", "po", "dla")
 - Zawsze polskie znaki (ą, ę, ć, ź, ż, ó, ł, ś, ń)
 - Unikaj powtórzeń treści między nagłówkami — Google wybiera 3 jednocześnie
 
 ### Opisy (descriptions)
 - **ZAWSZE 4 opisy** — Google wymaga min 2, ale 4 to optimum dla Ad Strength
-- Max 90 znaków per opis
+- **Max 90 znaków per opis** — POLICZ znaki przed wysłaniem! Za długi opis = błąd "Too long" i crash
 - Każdy opis powinien mówić o innym aspekcie oferty
 - Title Case jak w nagłówkach
 
@@ -75,6 +75,12 @@ RSA da się edytować — użyj `AdService.MutateAds` z `FieldMask`. NIE usuwaj 
 
 ## Tworzenie kampanii
 
+**WYMAGANE pole przy KAŻDEJ kampanii:**
+```python
+campaign.contains_eu_political_advertising = 3  # DOES_NOT_CONTAIN — ENUM, nie boolean!
+```
+Bez tego → błąd `The required field was not present`.
+
 ### Budżet startowy
 - 30% średnich dziennych wydatków per kampania na koncie
 
@@ -96,7 +102,7 @@ Feed-only = kampania PMax bez asset group assets. Tylko produkty z feeda.
 ### Kolejność tworzenia
 
 1. **Budżet** — `CampaignBudgetService.mutate` (ZAWSZE `explicitly_shared=False`)
-2. **Kampania** — `CampaignService.mutate`: `advertising_channel_type = PERFORMANCE_MAX`, `shopping_setting.merchant_id` + `feed_label`, `status = PAUSED`
+2. **Kampania** — `CampaignService.mutate`: `advertising_channel_type = PERFORMANCE_MAX`, `shopping_setting.merchant_id` + `feed_label`, `status = PAUSED`, **`contains_eu_political_advertising = 3`** (WYMAGANE!)
 3. **Asset group** — `AssetGroupService.mutate` (bez assetów = feed-only)
 4. **Listing group filters** — `GoogleAdsService.Mutate` z `MutateOperation` (atomowa operacja)
 
