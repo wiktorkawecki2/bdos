@@ -181,6 +181,7 @@ SCHEMA: dict[str, dict] = {
             "search_lost_is_rank": "metrics.search_rank_lost_impression_share",
         },
         "segments": ["date", "device", "ad_network_type"],
+        "cache_ttl": 1,
     },
     "adgroups": {
         "resource": "ad_group",
@@ -200,6 +201,7 @@ SCHEMA: dict[str, dict] = {
             "avg_cpc": "metrics.average_cpc",
                     },
         "segments": ["date", "device"],
+        "cache_ttl": 4,
     },
     "keywords": {
         "resource": "keyword_view",
@@ -221,6 +223,7 @@ SCHEMA: dict[str, dict] = {
             "avg_cpc": "metrics.average_cpc",
                     },
         "segments": ["date", "device"],
+        "cache_ttl": 4,
     },
     "search_terms": {
         "resource": "search_term_view",
@@ -258,6 +261,7 @@ SCHEMA: dict[str, dict] = {
             "ctr": "metrics.ctr",
         },
         "segments": ["date"],
+        "cache_ttl": 4,
     },
     "pmax_search_terms": {
         "resource": "campaign_search_term_view",
@@ -329,6 +333,7 @@ SCHEMA: dict[str, dict] = {
         "segments": [],
         "no_date_range": True,
         "base_filters": ["campaign_criterion.type = 'LOCATION'"],
+        "cache_ttl": 1,
     },
     "proximity": {
         "resource": "campaign_criterion",
@@ -345,6 +350,7 @@ SCHEMA: dict[str, dict] = {
         "segments": [],
         "no_date_range": True,
         "base_filters": ["campaign_criterion.type = 'PROXIMITY'"],
+        "cache_ttl": 1,
     },
     "geo_settings": {
         "resource": "campaign",
@@ -358,6 +364,7 @@ SCHEMA: dict[str, dict] = {
         "metrics": {},
         "segments": [],
         "no_date_range": True,
+        "cache_ttl": 1,
     },
     "change_history": {
         "resource": "change_event",
@@ -377,6 +384,7 @@ SCHEMA: dict[str, dict] = {
         "metrics": {},
         "segments": [],
         "no_date_range": True,
+        "cache_ttl": 0,
     },
 }
 
@@ -449,8 +457,6 @@ class QueryEngine:
         if has_conv_date_metric and not has_segments_date:
             select_parts.append("segments.date")
 
-        select_clause = ",\n  ".join(select_parts)
-
         # FROM
         from_clause = resource
 
@@ -496,6 +502,12 @@ class QueryEngine:
                 gaql_filter = self._translate_filter(f, entity)
                 where_parts.append(gaql_filter)
 
+            # Auto-dodaj pola z filtrów do SELECT (GAQL wymaga tego)
+            self._ensure_filter_fields_in_select(filters, entity, select_parts)
+
+        # SELECT clause (po filtrach — żeby uwzględnić pola dodane z WHERE)
+        select_clause = ",\n  ".join(select_parts)
+
         where_clause = ""
         if where_parts:
             where_clause = "\nWHERE " + "\n  AND ".join(where_parts)
@@ -526,10 +538,15 @@ class QueryEngine:
                 days: int = 30,
                 date_from: str | None = None,
                 date_to: str | None = None,
+                no_cache: bool = False,
                 ) -> QueryResult:
         """build + query + cache."""
         gaql = self.build(entity, fields, metrics, filters, segment_by,
                           sort, limit, days, date_from, date_to)
+
+        schema = SCHEMA[entity]
+        cache_ttl = schema.get("cache_ttl", 24)
+        use_cache = self.store and not no_cache and cache_ttl > 0
 
         # Date range dla cache
         if date_from and date_to:
@@ -540,7 +557,7 @@ class QueryEngine:
             dr = (start, end)
 
         # Cache check
-        if self.store:
+        if use_cache:
             cached = self.store.cache_get(self.client.account.id, gaql, dr[0], dr[1])
             if cached:
                 data = self._add_derived(cached.data)
@@ -557,8 +574,9 @@ class QueryEngine:
         execution_ms = int((time.time() - t0) * 1000)
 
         # Cache put (surowe dane, derived kalkulowane przy odczycie)
-        if self.store:
-            self.store.cache_put(self.client.account.id, gaql, dr[0], dr[1], data)
+        if use_cache:
+            self.store.cache_put(self.client.account.id, gaql, dr[0], dr[1], data,
+                                 ttl_hours=cache_ttl)
 
         # Calculate derived metrics
         data = self._add_derived(data)
@@ -568,6 +586,24 @@ class QueryEngine:
             from_cache=False, execution_ms=execution_ms,
             account_id=self.client.account.id, date_range=dr
         )
+
+    def _ensure_filter_fields_in_select(
+        self, filters: list[str], entity: str, select_parts: list[str],
+    ):
+        """Dodaje do SELECT pola referencjonowane w filtrach.
+
+        GAQL wymaga żeby każde pole w WHERE było też w SELECT.
+        Bez tego GaqlValidator rzuca WHERE_NOT_IN_SELECT.
+        """
+        schema = SCHEMA[entity]
+        all_fields = {**schema["fields"], **schema.get("metrics", {})}
+
+        for user_filter in filters:
+            for key in sorted(all_fields.keys(), key=len, reverse=True):
+                if re.search(rf'\b{re.escape(key)}\b', user_filter):
+                    gaql_name = all_fields[key]
+                    if gaql_name not in select_parts:
+                        select_parts.append(gaql_name)
 
     def _translate_filter(self, user_filter: str, entity: str) -> str:
         """Tłumaczy filtr użytkownika na GAQL.
