@@ -52,7 +52,7 @@ Używaj `engine.execute(entity=..., metrics=[...], filters=[...], days=N)` zamia
 
 | Encja | Pola | Metryki |
 |-------|------|---------|
-| campaigns | name, status, type, bid_strategy, budget, target_cpa, target_roas | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa, search_impr_share, search_lost_is_budget, search_lost_is_rank |
+| campaigns | name, status, type, bid_strategy, budget, target_cpa, target_roas, portfolio_strategy | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa, search_impr_share, search_lost_is_budget, search_lost_is_rank |
 | adgroups | name, status, campaign, type | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa |
 | keywords | keyword, match_type, quality_score, status, campaign, adgroup | impressions, clicks, cost, conversions, conv_value, ctr, avg_cpc, cpa |
 | search_terms | term, campaign, adgroup, status | impressions, clicks, cost, conversions, conv_value |
@@ -67,9 +67,11 @@ Używaj `engine.execute(entity=..., metrics=[...], filters=[...], days=N)` zamia
 
 **Derived metrics** (dodawane automatycznie): roas, conv_rate, cpc
 
-## 3. Surowy GAQL — kiedy musisz
+## 3. Surowy GAQL — TYLKO gdy engine nie obsługuje zasobu
 
-Jeśli engine nie obsługuje danego zasobu, użyj `client.query()`:
+**NIGDY nie pisz surowego GAQL dla encji dostępnych w SCHEMA** (campaigns, adgroups, keywords, search_terms, ads, geo_settings, location_targeting itd.). Surowy GAQL omija: auto-dodawanie pól z filtrów do SELECT, field mapping (krótkie klucze), cache TTL, derived metrics. Każde ręczne zapytanie = ryzyko WHERE_NOT_IN_SELECT, KeyError, brak cache.
+
+Jeśli engine nie obsługuje danego zasobu (np. bidding_strategy, ad_group_ad_label), użyj `client.query()`:
 
 ```python
 gaql = """SELECT campaign.name, metrics.clicks, metrics.cost_micros

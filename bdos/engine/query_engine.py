@@ -165,8 +165,9 @@ SCHEMA: dict[str, dict] = {
             "type": "campaign.advertising_channel_type",
             "bid_strategy": "campaign.bidding_strategy_type",
             "budget": "campaign_budget.amount_micros",
-            "target_cpa": "campaign.target_cpa.target_cpa_micros",
-            "target_roas": "campaign.target_roas.target_roas",
+            "target_cpa": "campaign.maximize_conversions.target_cpa_micros",
+            "target_roas": "campaign.maximize_conversion_value.target_roas",
+            "portfolio_strategy": "campaign.bidding_strategy",
         },
         "metrics": {
             "impressions": "metrics.impressions",
