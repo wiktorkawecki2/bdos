@@ -146,6 +146,8 @@ Pokaż podsumowanie konfiguracji, potem wyjaśnij **prostym językiem**:
 
 Reguły zapisane. Gdy napiszesz *"Zdiagnozuj konto"* — system sprawdzi kampanie wg tych progów i pokaże co wymaga uwagi. Każda zmiana na koncie jest oznaczana etykietą BDOS.
 
+**Dodatkowe instrukcje** — jeśli masz preferencje, które BDOS ma zawsze uwzględniać (np. *"zawsze pokazuj dane w PLN"*, *"przy analizie skupiaj się na ROAS"*, *"nie proponuj zmian budżetów bez mojej zgody"*) — wpisz je do pliku `my/CLAUDE.md`. To Twój plik, aktualizacje go nie nadpiszą. Po edycji odpal `bdos update --regenerate`.
+
 ---
 
 Jeśli ta procedura została uruchomiona z diagnozy — kontynuuj diagnostykę. Jeśli z query — kontynuuj zapytanie.

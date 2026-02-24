@@ -98,6 +98,9 @@ registry.save_account(alias, account_data)
 Po konfiguracji:
 
 > **Konto gotowe!** Reguły i alerty ustawione. Każda zmiana na koncie będzie oznaczana etykietą do śledzenia.
+>
+> **Dodatkowe instrukcje** — jeśli masz preferencje, które BDOS ma zawsze uwzględniać (np. *"zawsze pokazuj dane w PLN"*, *"skupiaj się na ROAS"*, *"nie proponuj zmian budżetów bez mojej zgody"*) — wpisz je do pliku `my/CLAUDE.md`. To Twój plik, aktualizacje go nie nadpiszą. Po edycji: `bdos update --regenerate`.
+>
 > Napisz np. *"Zdiagnozuj konto"* albo *"Pokaż wyniki za ostatni tydzień"* — i zaczynamy.
 
 ## Ważne
