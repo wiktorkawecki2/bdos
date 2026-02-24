@@ -239,6 +239,8 @@ git push moje master
 
 Aktualizacje dalej pobierasz z `origin` (nasze repo) przez `bdos update`. Swoje zmiany pushuj na `moje`.
 
+> Klonujesz na nową maszynę ze swojego repo? Odpal instalator (`INSTALUJ.bat` / `instaluj.sh`) — przygotuje środowisko i wygeneruje pliki konfiguracyjne.
+
 ### Nie potrzebuję swojego repo
 
 Nie musisz nic robić. Twoje dane (credentials, konta) są poza projektem w `~/.bdos/` — bezpieczne. Twoje ustawienia w `my/` — aktualizacje ich nie ruszają. Wystarczy `bdos update` gdy chcesz najnowszą wersję.
