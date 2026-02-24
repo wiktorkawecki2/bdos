@@ -906,7 +906,58 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **Historia zmian** — `engine.changes_by_label(label)` pobiera zmiany z Google Ads po etykiecie
 - Zasady filtrowania, sortowania i prezentacji danych → knowledge-domain.md § 1 i § 7
 
-## 10. Windows — encoding
+## 10. Quotas i rate limits
+
+### Dzienne limity operacji
+
+| Access level | Produkcja | Test |
+|-------------|-----------|------|
+| **Explorer** | 2 880 ops/dzień | 15 000 ops/dzień |
+| **Basic** | 15 000 ops/dzień | 15 000 ops/dzień |
+
+Przekroczenie → `RESOURCE_EXHAUSTED`. Nieudane requesty (zwracające `GoogleAdsFailure`) **LICZĄ SIĘ** do limitu. Błędy sieciowe — nie.
+
+### Co liczy się jako 1 operacja
+
+| Typ requestu | Operacje |
+|--------------|----------|
+| Search / SearchStream | 1 (niezależnie od rozmiaru) |
+| Get | 1 |
+| Mutate | 1 per request (ale max 10 000 operations w jednym mutate) |
+| Stronicowanie z **valid** page_token | **0** (nie liczy się!) |
+| Stronicowanie z expired/invalid token | 1 (liczy się) |
+
+### Rate limity per serwis
+
+| Serwis | Limit |
+|--------|-------|
+| **KeywordPlanIdeaService** (GenerateKeywordIdeas, HistoricalMetrics, ForecastMetrics) | **1 req/s per CID** |
+| GenerateAdGroupTheme | 2 req/s |
+| AudienceInsightsService | ~200 req/dzień per CID |
+
+**Burst = escalating cooldown**: kilka requestów naraz → Google narzuca cooldown 4-10s (nie 1s). Im więcej burst, tym dłuższy ban.
+
+**KRYTYCZNE — Keyword Planner pager**: `list(response)` na wyniku `generate_keyword_ideas()` uruchamia automatyczny pager który pobiera WSZYSTKIE strony wyników naraz (burst requestów). ZAWSZE czytaj tylko `response._response.results` (pierwsza strona).
+
+### Inne limity
+
+| Zasób | Limit |
+|-------|-------|
+| Mutate operations per request | 10 000 |
+| GAQL `IN` clause | 20 000 wartości |
+| gRPC response size | 64 MB |
+| Conversion upload per request | 2 000 |
+| Billing/Budget changes | 1 per request, min 12h między zmianami |
+
+### Jak unikać problemów
+
+1. **Łącz operacje** — 1 mutate z 50 operacjami lepszy niż 50 osobnych mutate
+2. **Keyword Planner — łącz frazy** w jeden request zamiast osobnych per fraza
+3. **Nie retry'uj agresywnie** — nieudane requesty liczą się do limitu
+4. **Stronicowanie** — trzymaj page_token aktualny (nie cache'uj zbyt długo)
+5. **Streaming** (`SearchStream`) zamiast `Search` dla dużych wyników — 1 operacja, bez stronicowania
+
+## 11. Windows — encoding
 
 **KAŻDY** skrypt musi zaczynać się od:
 ```python
