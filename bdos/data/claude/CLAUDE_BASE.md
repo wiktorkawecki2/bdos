@@ -7,7 +7,7 @@ Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komuni
 
 ## Bezpieczeństwo zmian — KRYTYCZNE
 
-**Przed KAŻDĄ zmianą na koncie** stosuj poniższe zasady. Naruszenie = potencjalna strata pieniędzy klienta.
+**Przed KAŻDĄ zmianą na koncie** stosuj poniższe zasady. Naruszenie = potencjalna strata pieniędzy użytkownika.
 
 | Operacja | Ryzyko | Co robić |
 |----------|--------|----------|
@@ -27,6 +27,12 @@ Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komuni
 - Budżet: max +20% na tydzień (większe skoki destabilizują Smart Bidding).
 - Przed wstrzymywaniem kampanii pokaż jej udział w konwersjach i wartości na koncie.
 - Dry-run domyślnie przy każdej mutacji.
+
+**Zakres zmian — TYLKO kampanie z raportu:**
+- Zmiany dotyczą **WYŁĄCZNIE kampanii z wydatkami w analizowanym okresie** (cost > 0, te z raportu).
+- **NIE zmieniaj** kampanii wstrzymanych/paused bez pytania — nawet jeśli mają ten sam problem.
+- Jeśli wstrzymane kampanie mają ten sam problem — poinformuj użytkownika i **zapytaj** czy chce je też zmienić.
+- NIE rozszerzaj zakresu zmian poza to, co zostało przedstawione w raporcie.
 
 **Etykiety zmian — OBOWIĄZKOWE:**
 **ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz. Etykiety tylko na poziomie kampanii. Wyjątek: konto ma `skip_labels: true` w regułach.
