@@ -2,6 +2,16 @@
 __version__ = "0.1.0"
 
 import sys
+
+# --- Sprawdzenie wersji Pythona (PRZED importami z nową składnią) ---
+if sys.version_info < (3, 12):
+    raise SystemExit(
+        "\n  BDOS wymaga Python 3.12 lub nowszego.\n"
+        "  Masz: Python {}.{}\n\n"
+        "  Pobierz najnowszego Pythona: https://www.python.org/downloads/\n"
+        "  Po instalacji uruchom ponownie terminal.\n".format(*sys.version_info[:2])
+    )
+
 from dataclasses import dataclass
 
 from bdos.core.registry import Account, Registry

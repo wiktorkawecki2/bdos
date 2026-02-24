@@ -10,6 +10,7 @@ System do zarządzania kampaniami Google Ads przez konwersację z AI. Piszesz po
 
 ## Wymagania
 
+- **Python 3.12+** (instalator zainstaluje automatycznie, ale jeśli masz starszego — zaktualizuj: https://www.python.org/downloads/)
 - Konto Google Ads z dostępem do API (developer token)
 - Claude Code (instalowany automatycznie przez instalator)
 
