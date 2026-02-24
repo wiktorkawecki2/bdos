@@ -52,6 +52,17 @@ Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z
 
 ## Workflow — co robić gdy użytkownik...
 
+### Startup banner
+Gdy w kontekście widzisz output z hooka `SessionStart` (zawiera "BDOS AI v"), **ZAWSZE wypisz go jako swoją pierwszą odpowiedź** w formacie:
+
+```
+BDOS AI v{wersja} by Krzysztof & Karol
+Google Ads API {wersja_api} | Python {wersja_python}
+Kont: {ilość} | Credentials: {status}
+```
+
+Wypisz dokładnie to co zwrócił hook (z rzeczywistymi wartościami) — bez komentarza, bez dodatkowego tekstu. Po bannerze czekaj na wiadomość użytkownika.
+
 ### Pierwsze uruchomienie
 Sprawdź `~/.bdos/accounts.yaml`. Jeśli brak → zaproponuj `/bdos-add-account`.
 
