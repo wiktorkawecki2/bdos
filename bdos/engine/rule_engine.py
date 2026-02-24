@@ -1,5 +1,6 @@
 """RuleEngine — silnik reguł diagnostycznych z YAML konta."""
 
+import logging
 import operator
 import re
 import time
@@ -19,6 +20,8 @@ OPS = {
     "=": operator.eq,
     "!=": operator.ne,
 }
+
+log = logging.getLogger(__name__)
 
 
 class RuleEngine:
@@ -50,7 +53,8 @@ class RuleEngine:
                     days=days,
                 )
                 queries_executed += 1
-            except Exception:
+            except Exception as e:
+                log.warning("Query failed for entity '%s': %s", entity, e)
                 continue
 
             # Ewaluuj reguły na danych

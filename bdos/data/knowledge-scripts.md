@@ -66,6 +66,7 @@ Używaj `engine.execute(entity=..., metrics=[...], filters=[...], days=N)` zamia
 | change_history | campaign, change_time, resource_type, operation, resource_name, changed_resource, changed_fields, new_resource, old_resource, user_email, client_type | _(brak — bez dat)_ |
 
 **Derived metrics** (dodawane automatycznie): roas, conv_rate, cpc
+⚠️ **CTR, conv_rate** — wartości JUŻ są procentami (4.21 = 4.21%). Formatuj `:.2f%`, NIE `:.2%` (które mnoży ×100 → 421%).
 
 ## 3. Surowy GAQL — TYLKO gdy engine nie obsługuje zasobu
 

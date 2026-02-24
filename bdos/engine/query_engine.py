@@ -711,7 +711,8 @@ class QueryEngine:
             if "cpc" not in row and cost > 0 and clicks > 0:
                 row["cpc"] = round(cost / clicks, 2)
 
-            # Conv.Rate (%)
+            # Conv.Rate (%) — wartość JUŻ jest procentem (5.0 = 5.0%)
+            # Formatuj :.2f%, NIE :.2% (:.2% mnoży ×100 ponownie)
             if "conv_rate" not in row and clicks > 0 and conv > 0:
                 row["conv_rate"] = round((conv / clicks) * 100, 2)
 

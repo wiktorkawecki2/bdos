@@ -255,7 +255,9 @@ class AdsClient:
             if field_name in MICROS_FIELDS or last_part in MICROS_FIELDS:
                 return round(value / 1_000_000, 2)
 
-        # CTR i inne ułamki → procenty
+        # CTR i inne ułamki → procenty (4.21 = 4.21%)
+        # Konwencja: wartość JUŻ jest procentem. Formatuj :.2f%, NIE :.2%
+        # (:.2% mnoży ×100 ponownie → 421%)
         if field_name in ("metrics.ctr", "metrics.conversion_rate"):
             if isinstance(value, (int, float)):
                 return round(value * 100, 2)
@@ -364,6 +366,7 @@ class AdsClient:
         - assetGroup*(Assets|ListingGroupFilters|...) → lookup kampanii po asset group
         - biddingStrategies → lookup kampanii po strategii
         """
+        log = logging.getLogger(__name__)
         campaign_ids: set[str] = set()
         budget_rns: set[str] = set()
         adgroup_ids: set[str] = set()
@@ -379,6 +382,8 @@ class AdsClient:
             except (ValueError, AttributeError):
                 pass
 
+            # Parsujemy protobuf jako string — resource names mają stabilny format
+            # (customers/X/campaigns/Y) będący częścią kontraktu Google Ads API.
             op_str = str(op)
 
             # 1. Direct: customers/X/campaigns/Y
@@ -434,8 +439,8 @@ class AdsClient:
                 )
                 for r in rows:
                     campaign_ids.add(str(r["id"]))
-            except Exception:
-                pass
+            except Exception as e:
+                log.debug("Budget lookup failed for %s: %s", rn, e)
 
         for ag_id in adgroup_ids:
             try:
@@ -450,8 +455,8 @@ class AdsClient:
                     m = re.search(r"/campaigns/(\d+)", r.get("resource_name", ""))
                     if m:
                         campaign_ids.add(m.group(1))
-            except Exception:
-                pass
+            except Exception as e:
+                log.debug("Ad group lookup failed for ag_id=%s: %s", ag_id, e)
 
         for ag_id in asset_group_ids:
             try:
@@ -466,8 +471,8 @@ class AdsClient:
                     m = re.search(r"/campaigns/(\d+)", r.get("resource_name", ""))
                     if m:
                         campaign_ids.add(m.group(1))
-            except Exception:
-                pass
+            except Exception as e:
+                log.debug("Asset group lookup failed for ag_id=%s: %s", ag_id, e)
 
         for bs_id in bidding_strategy_ids:
             try:
@@ -482,8 +487,8 @@ class AdsClient:
                 )
                 for r in rows:
                     campaign_ids.add(str(r["id"]))
-            except Exception:
-                pass
+            except Exception as e:
+                log.debug("Bidding strategy lookup failed for bs_id=%s: %s", bs_id, e)
 
         return campaign_ids
 

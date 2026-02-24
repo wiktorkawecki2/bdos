@@ -140,3 +140,37 @@ class TestDiagnosticRun:
         medium_idx = [i for i, s in enumerate(severities) if s == "medium"]
         if high_idx and medium_idx:
             assert max(high_idx) < min(medium_idx)
+
+    def test_run_continues_on_query_error(self, sample_account, sample_campaigns):
+        """Gdy execute rzuci wyjątek dla jednej encji, reszta się wykonuje."""
+        engine = MagicMock()
+
+        def mock_execute(entity, **kwargs):
+            if entity == "search_terms":
+                raise RuntimeError("API timeout")
+            result = MagicMock()
+            result.data = sample_campaigns
+            return result
+
+        engine.execute = mock_execute
+        rule_engine = RuleEngine(engine=engine)
+
+        report = rule_engine.run(sample_account, days=14)
+
+        # search_terms failuje, ale campaigns się wykonują — mamy findings
+        assert len(report.findings) > 0
+        assert report.queries_executed == 1  # tylko campaigns
+
+    def test_run_logs_warning_on_query_error(self, sample_account, caplog):
+        """Błąd execute logowany jako WARNING."""
+        engine = MagicMock()
+        engine.execute.side_effect = RuntimeError("Connection refused")
+        rule_engine = RuleEngine(engine=engine)
+
+        import logging
+        with caplog.at_level(logging.WARNING, logger="bdos.engine.rule_engine"):
+            report = rule_engine.run(sample_account, days=14)
+
+        assert report.queries_executed == 0
+        assert any("Query failed" in r.message for r in caplog.records)
+        assert any("Connection refused" in r.message for r in caplog.records)
