@@ -228,6 +228,21 @@ bdos update
 
 Aktualizuje core systemu. Twoje pliki w `my/` nigdy nie są nadpisywane.
 
+### Chcę mieć własne repozytorium na GitHubie
+
+Jeśli chcesz przechowywać swoją kopię projektu (np. backup konfiguracji), dodaj swoje repo jako osobny remote:
+
+```
+git remote add moje https://github.com/TWOJ-LOGIN/BDOS-AI.git
+git push moje master
+```
+
+Aktualizacje dalej pobierasz z `origin` (nasze repo) przez `bdos update`. Swoje zmiany pushuj na `moje`.
+
+### Nie potrzebuję swojego repo
+
+Nie musisz nic robić. Twoje dane (credentials, konta) są poza projektem w `~/.bdos/` — bezpieczne. Twoje ustawienia w `my/` — aktualizacje ich nie ruszają. Wystarczy `bdos update` gdy chcesz najnowszą wersję.
+
 ## Twoja przestrzeń (`my/`)
 
 Pliki, które nigdy nie są nadpisywane przez aktualizacje:
