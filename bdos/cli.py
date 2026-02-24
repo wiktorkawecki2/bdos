@@ -22,7 +22,7 @@ def _get_ctx(alias: str) -> BdosContext:
 def _check_stale():
     """Jednolinijkowe ostrzeżenie jeśli pliki w my/ nowsze niż CLAUDE.md."""
     try:
-        from update import check_stale_files
+        from bdos.updater import check_stale_files
         if check_stale_files():
             console.print("  [yellow]Masz nowe pliki w my/ — odpal: bdos update --regenerate[/yellow]")
     except Exception:
@@ -359,7 +359,7 @@ def cache(
 @app.command()
 def commands():
     """Lista dostępnych skilli i komend."""
-    from update import list_all_skills_and_commands
+    from bdos.updater import list_all_skills_and_commands
 
     data = list_all_skills_and_commands()
 
@@ -398,7 +398,7 @@ def update(
     force: bool = typer.Option(False, "--force", help="Kontynuuj mimo lokalnych zmian"),
 ):
     """Aktualizacja BDOS — core, CLAUDE.md, komendy."""
-    import update as updater
+    from bdos import updater
 
     console.print()
 

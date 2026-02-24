@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class AccountProfile(BaseModel):
@@ -14,6 +14,12 @@ class AccountProfile(BaseModel):
     target_roas: float | None = None  # docelowy ROAS (procent, np. 500 = 500%)
     notes: str = ""                   # sezonowość, kontekst, specyfika
     onboarded_at: str = ""            # ISO date pierwszego logowania
+
+    @field_validator("goal", "notes", "onboarded_at", mode="before")
+    @classmethod
+    def none_to_empty_str(cls, v: Any) -> str:
+        """YAML null → pusty string, żeby Pydantic się nie krzaczył."""
+        return v if v is not None else ""
 
 
 class DiagnosticRule(BaseModel):

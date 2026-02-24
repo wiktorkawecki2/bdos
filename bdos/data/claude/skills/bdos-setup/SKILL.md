@@ -122,10 +122,10 @@ Pokaż podsumowanie:
 from datetime import date
 
 profile = {
-    "goal": goal,
-    "target_cpa": target_cpa,
-    "target_roas": target_roas,
-    "notes": notes,  # kontekst od użytkownika
+    "goal": goal or "",              # "" jeśli użytkownik pominął
+    "target_cpa": target_cpa,        # None OK
+    "target_roas": target_roas,      # None OK
+    "notes": notes or "",            # "" jeśli użytkownik pominął
     "onboarded_at": date.today().isoformat(),
 }
 

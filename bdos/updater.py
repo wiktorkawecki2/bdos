@@ -1,0 +1,576 @@
+"""Aktualizacja BDOS — regeneracja CLAUDE.md, sync komend, backup/restore.
+
+Wywoływane z CLI: bdos update
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import yaml
+
+
+# --- Ścieżki ---
+# Plik leży w bdos/updater.py → parent = bdos/, parent.parent = projekt
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+BDOS_PKG = PROJECT_ROOT / "bdos"
+TEMPLATE_DIR = BDOS_PKG / "data" / "claude"
+TEMPLATE_FILE = TEMPLATE_DIR / "CLAUDE_BASE.md"
+TEMPLATE_COMMANDS = TEMPLATE_DIR / "commands"
+TEMPLATE_SKILLS = TEMPLATE_DIR / "skills"
+MY_DIR = PROJECT_ROOT / "my"
+CLAUDE_MD = PROJECT_ROOT / "CLAUDE.md"
+COMMANDS_DIR = PROJECT_ROOT / ".claude" / "commands"
+SKILLS_DIR = PROJECT_ROOT / ".claude" / "skills"
+BACKUP_DIR = PROJECT_ROOT / "_backup"
+CONFIG_FILE = PROJECT_ROOT / "bdos_config.yaml"
+BASE_PREFIX = "bdos-"
+
+
+# --- Konfiguracja ---
+
+def load_config() -> dict:
+    """Wczytaj bdos_config.yaml (tworzy domyślny jeśli brak)."""
+    if CONFIG_FILE.exists():
+        with open(CONFIG_FILE, encoding="utf-8") as f:
+            return yaml.safe_load(f) or {}
+    return _default_config()
+
+
+def save_config(cfg: dict) -> None:
+    """Zapisz bdos_config.yaml."""
+    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+        yaml.dump(cfg, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+
+
+def _default_config() -> dict:
+    return {
+        "version": _read_version(),
+        "updated_at": date.today().isoformat(),
+        "upstream_url": "https://github.com/liveads-pl/BDOS-AI.git",
+        "migrated": False,
+        "claude_md": {
+            "include_user": True,
+            "knowledge_auto_scan": True,
+        },
+        "commands": {
+            "base_prefix": BASE_PREFIX,
+            "sync_on_update": True,
+        },
+    }
+
+
+def _read_version() -> str:
+    """Odczytaj wersję z bdos/__init__.py."""
+    init_file = BDOS_PKG / "__init__.py"
+    if init_file.exists():
+        for line in init_file.read_text(encoding="utf-8").splitlines():
+            if line.startswith("__version__"):
+                return line.split("=")[1].strip().strip('"').strip("'")
+    return "0.1.0"
+
+
+# --- Regeneracja CLAUDE.md ---
+
+def regenerate_claude_md() -> str:
+    """Generuj CLAUDE.md z szablonu + my/CLAUDE.md.
+
+    Returns:
+        Ścieżka do wygenerowanego pliku.
+    """
+    if not TEMPLATE_FILE.exists():
+        raise FileNotFoundError(f"Brak szablonu: {TEMPLATE_FILE}")
+
+    template = TEMPLATE_FILE.read_text(encoding="utf-8")
+
+    # --- CLAUDE.md użytkownika ---
+    user_claude = ""
+    user_claude_file = MY_DIR / "CLAUDE.md"
+    if user_claude_file.exists():
+        content = user_claude_file.read_text(encoding="utf-8").strip()
+        if content:
+            user_claude = content
+
+    # --- Złóż finalny plik ---
+    header = (
+        "<!-- TEN PLIK JEST GENEROWANY AUTOMATYCZNIE.\n"
+        "     Nie edytuj ręcznie — Twoje zmiany zostaną nadpisane.\n"
+        "     Edytuj: my/CLAUDE.md (dodatkowe instrukcje)\n"
+        "     Potem: bdos update --regenerate\n"
+        "-->\n\n"
+    )
+
+    result = header + template
+
+    # Wstaw CLAUDE.md użytkownika
+    if user_claude:
+        result = result.replace("<!-- CLAUDE_USER -->", user_claude)
+    else:
+        result = result.replace(
+            "<!-- CLAUDE_USER -->",
+            "_Brak dodatkowych instrukcji. Edytuj my/CLAUDE.md i uruchom: bdos update --regenerate_",
+        )
+
+    CLAUDE_MD.write_text(result, encoding="utf-8")
+    return str(CLAUDE_MD)
+
+
+# --- Sprawdzanie aktualności ---
+
+def check_stale_files() -> bool:
+    """Sprawdź czy pliki w my/ są nowsze niż wygenerowany CLAUDE.md.
+
+    Returns:
+        True jeśli CLAUDE.md jest nieaktualny (pliki w my/ nowsze).
+    """
+    if not CLAUDE_MD.exists() or not MY_DIR.exists():
+        return False
+
+    claude_mtime = CLAUDE_MD.stat().st_mtime
+
+    # Sprawdź my/CLAUDE.md
+    user_claude = MY_DIR / "CLAUDE.md"
+    if user_claude.exists() and user_claude.stat().st_mtime > claude_mtime:
+        return True
+
+    # Sprawdź my/commands/*.md
+    commands_dir = MY_DIR / "commands"
+    if commands_dir.exists():
+        for f in commands_dir.glob("*.md"):
+            if f.name.lower() != "readme.md" and f.stat().st_mtime > claude_mtime:
+                return True
+
+    # Sprawdź my/skills/*/SKILL.md
+    skills_dir = MY_DIR / "skills"
+    if skills_dir.exists():
+        for d in skills_dir.iterdir():
+            if d.is_dir():
+                skill_file = d / "SKILL.md"
+                if skill_file.exists() and skill_file.stat().st_mtime > claude_mtime:
+                    return True
+
+    return False
+
+
+def list_all_skills_and_commands() -> dict:
+    """Listuj wszystkie dostępne skille i komendy.
+
+    Returns:
+        dict z kluczami: base_skills, user_skills, user_commands
+        Każdy element: list of (name, description)
+    """
+    result: dict = {"base_skills": [], "user_skills": [], "user_commands": []}
+
+    # Bazowe skille (.claude/skills/bdos-*)
+    if SKILLS_DIR.exists():
+        for d in sorted(SKILLS_DIR.iterdir()):
+            if d.is_dir() and d.name.startswith(BASE_PREFIX):
+                desc = _extract_skill_description(d / "SKILL.md")
+                result["base_skills"].append((d.name, desc))
+
+    # User skille (.claude/skills/ bez bdos-*)
+    if SKILLS_DIR.exists():
+        for d in sorted(SKILLS_DIR.iterdir()):
+            if d.is_dir() and not d.name.startswith(BASE_PREFIX):
+                desc = _extract_skill_description(d / "SKILL.md")
+                result["user_skills"].append((d.name, desc))
+
+    # User komendy (.claude/commands/ bez bdos-*)
+    if COMMANDS_DIR.exists():
+        for f in sorted(COMMANDS_DIR.glob("*.md")):
+            if not f.name.startswith(BASE_PREFIX):
+                desc = _extract_command_description(f)
+                result["user_commands"].append((f.stem, desc))
+
+    return result
+
+
+def _extract_skill_description(path: Path) -> str:
+    """Wyciągnij opis z YAML frontmatter SKILL.md."""
+    if not path.exists():
+        return ""
+    try:
+        text = path.read_text(encoding="utf-8")
+        if text.startswith("---"):
+            end = text.find("---", 3)
+            if end > 0:
+                frontmatter = yaml.safe_load(text[3:end])
+                if isinstance(frontmatter, dict):
+                    return frontmatter.get("description", "")
+        # Fallback: pierwsza niepusta linia po frontmatter
+        for line in text.splitlines():
+            line = line.strip()
+            if line and not line.startswith("---") and not line.startswith("#"):
+                return line[:80]
+    except Exception:
+        pass
+    return ""
+
+
+def _extract_command_description(path: Path) -> str:
+    """Wyciągnij opis z pierwszej linii pliku komendy."""
+    if not path.exists():
+        return ""
+    try:
+        text = path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                return line[:80]
+    except Exception:
+        pass
+    return ""
+
+
+# --- Sync skilli i komend ---
+
+def sync_commands() -> dict:
+    """Synchronizuj skille i komendy. Wrapper na sync_skills_and_commands()."""
+    return sync_skills_and_commands()
+
+
+def sync_skills_and_commands() -> dict:
+    """Synchronizuj skille (auto-wywoływane) i komendy (ręczne).
+
+    Skille: bdos/data/claude/skills/ → .claude/skills/ (bazowe)
+            my/skills/ → .claude/skills/ (user)
+    Komendy: bdos/data/claude/commands/ → .claude/commands/ (bazowe, legacy)
+             my/commands/ → .claude/commands/ (user)
+
+    Returns:
+        dict z kluczami: base_skills, user_skills, base_commands, user_commands
+    """
+    SKILLS_DIR.mkdir(parents=True, exist_ok=True)
+    COMMANDS_DIR.mkdir(parents=True, exist_ok=True)
+    report: dict = {
+        "base_skills": [], "user_skills": [],
+        "base_commands": [], "user_commands": [],
+    }
+
+    # --- Skille ---
+
+    # 1. Usuń stare bazowe skille (bdos-*)
+    for d in SKILLS_DIR.iterdir():
+        if d.is_dir() and d.name.startswith(BASE_PREFIX):
+            shutil.rmtree(d)
+
+    # 2. Kopiuj bazowe skille z szablonu
+    if TEMPLATE_SKILLS.exists():
+        for d in TEMPLATE_SKILLS.iterdir():
+            if d.is_dir() and d.name.startswith(BASE_PREFIX):
+                dest = SKILLS_DIR / d.name
+                if dest.exists():
+                    shutil.rmtree(dest)
+                shutil.copytree(d, dest)
+                report["base_skills"].append(d.name)
+
+    # 3. Kopiuj skille użytkownika (pomijaj bdos-*)
+    user_skills = MY_DIR / "skills"
+    if user_skills.exists():
+        for d in user_skills.iterdir():
+            if not d.is_dir() or d.name.lower() == "readme.md":
+                continue
+            if d.name.startswith(BASE_PREFIX):
+                continue
+            skill_file = d / "SKILL.md"
+            if not skill_file.exists():
+                continue
+            dest = SKILLS_DIR / d.name
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.copytree(d, dest)
+            report["user_skills"].append(d.name)
+
+    # --- Komendy (legacy, nadal obsługiwane) ---
+
+    # 4. Wyczyść .claude/commands/ (bazowe bdos-* + stare user)
+    for f in COMMANDS_DIR.glob("*.md"):
+        f.unlink()
+
+    # 5. Kopiuj bazowe komendy z szablonu (jeśli istnieją)
+    if TEMPLATE_COMMANDS.exists():
+        for f in TEMPLATE_COMMANDS.glob(f"{BASE_PREFIX}*.md"):
+            dest = COMMANDS_DIR / f.name
+            shutil.copy2(f, dest)
+            report["base_commands"].append(f.name)
+
+    # 6. Kopiuj komendy użytkownika (pomijaj bdos-*)
+    user_commands = MY_DIR / "commands"
+    if user_commands.exists():
+        for f in user_commands.glob("*.md"):
+            if f.name.lower() == "readme.md":
+                continue
+            if f.name.startswith(BASE_PREFIX):
+                continue
+            dest = COMMANDS_DIR / f.name
+            shutil.copy2(f, dest)
+            report["user_commands"].append(f.name)
+
+    return report
+
+
+# --- Szkielet my/ ---
+
+def create_my_skeleton() -> bool:
+    """Utwórz katalog my/ ze szkieletem (jeśli nie istnieje).
+
+    Returns:
+        True jeśli utworzono, False jeśli już istniał.
+    """
+    if MY_DIR.exists():
+        # Upewnij się że podkatalogi istnieją
+        for sub in ["commands", "skills", "extensions"]:
+            (MY_DIR / sub).mkdir(exist_ok=True)
+        return False
+
+    MY_DIR.mkdir()
+
+    # commands/
+    commands_dir = MY_DIR / "commands"
+    commands_dir.mkdir()
+    (commands_dir / "README.md").write_text(
+        "# Komendy użytkownika\n\n"
+        "Wrzuć tu pliki `.md` z własnymi komendami dla Claude Code.\n\n"
+        "Przykłady:\n"
+        "- `weekly-report.md` — Twój cotygodniowy raport\n"
+        "- `client-brief.md` — briefing dla nowego klienta\n"
+        "- `audit-checklist.md` — lista kontrolna audytu\n\n"
+        "Komendy będą dostępne w Claude Code jako `/nazwa-pliku`.\n\n"
+        "**Uwaga**: Nie używaj prefixu `bdos-` — jest zarezerwowany dla bazowych komend systemu.\n\n"
+        "Po dodaniu komendy uruchom: `bdos update --regenerate`\n",
+        encoding="utf-8",
+    )
+
+    # skills/
+    skills_dir = MY_DIR / "skills"
+    skills_dir.mkdir()
+    (skills_dir / "README.md").write_text(
+        "# Skille użytkownika\n\n"
+        "Twórz tu foldery ze SKILL.md — Claude Code automatycznie je wykryje i będzie używać.\n\n"
+        "## Jak stworzyć skill\n\n"
+        "1. Utwórz folder z nazwą skilla, np. `my/skills/weekly-report/`\n"
+        "2. W folderze utwórz `SKILL.md` z nagłówkiem YAML:\n\n"
+        "```yaml\n"
+        "---\n"
+        "description: Use when user asks for a weekly performance report\n"
+        "---\n\n"
+        "Tu instrukcje dla Claude co ma robić...\n"
+        "```\n\n"
+        "3. Uruchom: `bdos update --regenerate`\n\n"
+        "## Ważne\n\n"
+        "- `description` pisz po angielsku — Claude Code tego wymaga do auto-wykrywania\n"
+        "- Treść skilla (pod nagłówkiem YAML) może być po polsku\n"
+        "- **Nie używaj prefixu `bdos-`** — zarezerwowany dla bazowych skilli systemu\n",
+        encoding="utf-8",
+    )
+
+    # extensions/
+    extensions_dir = MY_DIR / "extensions"
+    extensions_dir.mkdir()
+    (extensions_dir / "README.md").write_text(
+        "# Rozszerzenia użytkownika\n\n"
+        "Miejsce na Twoje moduły Python.\n\n"
+        "Pliki `.py` tutaj możesz importować w ad-hoc skryptach:\n"
+        "```python\n"
+        "from my.extensions import moj_modul\n"
+        "```\n\n"
+        "Folder na przyszłość — na razie brak automatycznego ładowania.\n",
+        encoding="utf-8",
+    )
+
+    # CLAUDE.md — starter
+    (MY_DIR / "CLAUDE.md").write_text(
+        "# Moje instrukcje dla Claude\n\n"
+        "<!-- Wpisz tu dodatkowe instrukcje, które Claude ma uwzględniać.\n"
+        "     Ten plik NIGDY nie jest nadpisywany przez aktualizacje.\n"
+        "     Po edycji uruchom: bdos update --regenerate -->\n\n"
+        "## Moje preferencje\n\n"
+        "<!-- Przykłady:\n"
+        "- Zawsze pokazuj dane w PLN\n"
+        "- Przy analizie kampanii skupiaj się na ROAS\n"
+        "- Nie proponuj zmian budżetów bez mojej zgody\n"
+        "-->\n",
+        encoding="utf-8",
+    )
+
+    return True
+
+
+# --- Backup / Rollback ---
+
+def backup() -> str:
+    """Backup core do _backup/. Zwraca ścieżkę."""
+    if BACKUP_DIR.exists():
+        shutil.rmtree(BACKUP_DIR)
+    BACKUP_DIR.mkdir()
+
+    # bdos/
+    shutil.copytree(BDOS_PKG, BACKUP_DIR / "bdos")
+    # pyproject.toml
+    pyproject = PROJECT_ROOT / "pyproject.toml"
+    if pyproject.exists():
+        shutil.copy2(pyproject, BACKUP_DIR / "pyproject.toml")
+    # CLAUDE.md
+    if CLAUDE_MD.exists():
+        shutil.copy2(CLAUDE_MD, BACKUP_DIR / "CLAUDE.md")
+
+    return str(BACKUP_DIR)
+
+
+def rollback() -> bool:
+    """Przywróć z _backup/. Zwraca True jeśli sukces."""
+    if not BACKUP_DIR.exists():
+        return False
+
+    # bdos/
+    backup_bdos = BACKUP_DIR / "bdos"
+    if backup_bdos.exists():
+        if BDOS_PKG.exists():
+            shutil.rmtree(BDOS_PKG)
+        shutil.copytree(backup_bdos, BDOS_PKG)
+
+    # pyproject.toml
+    backup_pyproject = BACKUP_DIR / "pyproject.toml"
+    if backup_pyproject.exists():
+        shutil.copy2(backup_pyproject, PROJECT_ROOT / "pyproject.toml")
+
+    # CLAUDE.md
+    backup_claude = BACKUP_DIR / "CLAUDE.md"
+    if backup_claude.exists():
+        shutil.copy2(backup_claude, CLAUDE_MD)
+
+    return True
+
+
+# --- Sprawdzanie zmian w core ---
+
+def check_local_changes() -> list[str]:
+    """Sprawdź czy użytkownik ma lokalne zmiany w plikach core.
+
+    Returns:
+        Lista zmienionych plików (puste = brak zmian).
+    """
+    try:
+        result = subprocess.run(
+            ["git", "diff", "--name-only"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if result.returncode != 0:
+            return []
+        changed = result.stdout.strip().splitlines()
+        # Filtruj: tylko pliki core (bdos/, pyproject.toml, tests/)
+        core_files = [
+            f for f in changed
+            if f.startswith("bdos/") or f.startswith("tests/") or f == "pyproject.toml"
+        ]
+        return core_files
+    except FileNotFoundError:
+        return []
+
+
+def check_for_updates(remote: str = "origin") -> str | None:
+    """Sprawdź czy jest nowsza wersja (git fetch --dry-run).
+
+    Returns:
+        Informacja o aktualizacji lub None jeśli aktualne.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "fetch", "--dry-run", remote],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if result.stderr.strip():
+            return f"Dostępna aktualizacja z {remote}"
+        return None
+    except FileNotFoundError:
+        return None
+
+
+# --- Pełny update ---
+
+def full_update(remote: str = "origin", force: bool = False) -> dict:
+    """Pełny update: backup → git pull → pip install → regenerate.
+
+    Args:
+        remote: nazwa remote (domyślnie 'origin')
+        force: True = kontynuuj mimo lokalnych zmian
+
+    Returns:
+        dict z krokami i statusami
+    """
+    report: dict = {
+        "backup": None,
+        "local_changes": [],
+        "git_pull": None,
+        "pip_install": None,
+        "regenerate": None,
+        "sync_commands": None,
+        "config_updated": False,
+    }
+
+    # 1. Sprawdź lokalne zmiany
+    report["local_changes"] = check_local_changes()
+    if report["local_changes"] and not force:
+        return report  # Przerwij — caller powinien ostrzec użytkownika
+
+    # 2. Backup
+    report["backup"] = backup()
+
+    # 3. Git stash (jeśli są zmiany)
+    stashed = False
+    if report["local_changes"]:
+        r = subprocess.run(
+            ["git", "stash", "push", "-m", "bdos-update-auto-stash"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        stashed = r.returncode == 0 and "No local changes" not in r.stdout
+
+    # 4. Git pull
+    r = subprocess.run(
+        ["git", "pull", remote, "master"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    if r.returncode == 0:
+        report["git_pull"] = "OK"
+    else:
+        report["git_pull"] = f"Błąd: {r.stderr.strip()}"
+
+    # 5. Pip install
+    r = subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-e", ".[all]", "--quiet"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    report["pip_install"] = "OK" if r.returncode == 0 else f"Błąd: {r.stderr.strip()[:200]}"
+
+    # 6. Regeneruj
+    regenerate_claude_md()
+    report["regenerate"] = "OK"
+
+    # 7. Sync komend
+    report["sync_commands"] = sync_commands()
+
+    # 8. Config
+    cfg = load_config()
+    cfg["version"] = _read_version()
+    cfg["updated_at"] = date.today().isoformat()
+    save_config(cfg)
+    report["config_updated"] = True
+
+    # 9. Git stash pop (jeśli był stash)
+    if stashed:
+        r = subprocess.run(
+            ["git", "stash", "pop"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode != 0:
+            report["stash_pop_error"] = (
+                "Twoje lokalne zmiany kolidują z nową wersją. "
+                f"Kopia zapasowa w {BACKUP_DIR}. "
+                "Napisz w Claude: 'pokaż mi co się zmieniło w aktualizacji'"
+            )
+
+    return report
