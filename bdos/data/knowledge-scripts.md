@@ -338,10 +338,20 @@ WHERE segments.date BETWEEN '{start}' AND '{end}'
 
 ### Bid strategy — inspekcja (GAQL)
 
+Kampania może mieć strategię **zwykłą** (campaign-level) lub **portfolio** (współdzieloną). Mają różne źródła danych o celu (target ROAS/CPA):
+
+- **Zwykła** — cel w polach kampanii (`campaign.maximize_conversion_value.target_roas` itd.)
+- **Portfolio** — pola kampanii zwracają 0! Cel jest w zasobie `bidding_strategy`
+
+**Jak rozpoznać?** Pole `campaign.bidding_strategy` (portfolio_strategy w SCHEMA) — jeśli niepuste, kampania używa portfolio.
+
+#### Krok 1: Kampanie z ich strategiami
+
 ```sql
 SELECT
   campaign.id, campaign.name, campaign.status,
   campaign.bidding_strategy_type,
+  campaign.bidding_strategy,
   campaign.maximize_conversion_value.target_roas,
   campaign.maximize_conversions.target_cpa_micros,
   campaign.target_roas.target_roas,
@@ -349,6 +359,22 @@ SELECT
 FROM campaign
 WHERE campaign.status = 'ENABLED'
 ```
+
+#### Krok 2: Portfolio strategies (dla kampanii z niepustym `campaign.bidding_strategy`)
+
+```sql
+SELECT
+  bidding_strategy.resource_name,
+  bidding_strategy.name,
+  bidding_strategy.type,
+  bidding_strategy.maximize_conversion_value.target_roas,
+  bidding_strategy.maximize_conversions.target_cpa_micros
+FROM bidding_strategy
+```
+
+Klucze zwrotne: `bidding_strategy_name`, `bidding_strategy_type`, `target_roas`, `target_cpa_micros`. Dopasuj po `resource_name` = `campaign.bidding_strategy`.
+
+**Pułapka:** Bez sprawdzenia portfolio → błędna diagnoza „kampania bez celu" gdy cel jest ustawiony na strategii portfolio.
 
 ## 7. Mutacje
 
