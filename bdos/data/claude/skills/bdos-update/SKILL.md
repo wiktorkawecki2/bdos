@@ -23,6 +23,46 @@ Jeśli są lokalne zmiany w plikach core — komenda ostrzeże. Użytkownik decy
 
 Przekaż użytkownikowi output komendy. Jeśli była aktualizacja — podsumuj co się zmieniło.
 
+## Krok 3 — Sprawdź intenty (OBOWIĄZKOWE po aktualizacji)
+
+**Zaraz po aktualizacji** (nie czekaj na następną sesję!) sprawdź czy użytkownik ma intenty do przywrócenia:
+
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.updater import get_pending_intents
+pending = get_pending_intents()
+if pending:
+    for p in pending:
+        print(f"- {p.get('file')}: {p.get('goal')}")
+else:
+    print("Brak intentów do przywrócenia.")
+```
+
+**Jeśli są pending intenty:**
+
+Pokaż użytkownikowi listę:
+
+> Aktualizacja nadpisała pliki, w których miałeś zmiany:
+>
+> | Plik | Zmiana |
+> |------|--------|
+> | bdos/core/client.py | Dodaj retry 3x przy timeout |
+>
+> Chcesz przywrócić te zmiany na nowej wersji kodu?
+
+**Jeśli użytkownik się zgodzi**, dla każdego intentu:
+
+1. Przeczytaj **nową wersję pliku** (po aktualizacji)
+2. Sprawdź czy nowa wersja **już zawiera** tę funkcjonalność (np. developer dodał ją do nowego release)
+   - **Tak** → poinformuj użytkownika, zaproponuj usunięcie intentu
+   - **Nie** → użyj pola `code` z intentu, aby wstawić snippet w odpowiednie miejsce (`where`)
+3. Po wdrożeniu **każdego** intentu uruchom testy (`python -m pytest tests/ -q`) żeby upewnić się, że nic nie zepsuło
+4. Usuń wdrożony intent z `my/intents.yaml`
+
+**Jeśli użytkownik odmówi** — zostaw intenty w pliku. Będą czekać na kolejną sesję.
+
+**Jeśli brak intentów** — pomiń ten krok, nie mów o nim użytkownikowi.
+
 ## Dodatkowe flagi
 
 | Flaga | Co robi |
@@ -41,15 +81,16 @@ Jeśli coś poszło nie tak po aktualizacji:
 bdos update --rollback
 ```
 
-## Intenty
+## Jak działają intenty
 
-Jeśli przed aktualizacją Claude wprowadził zmiany w plikach `bdos/` (core), system:
-1. Zapisał **intenty** (cele zmian) w `my/intents.yaml`
-2. Po update porównuje SHA sprzed/po i sprawdza które pliki się zmieniły
-3. Przy następnej sesji informuje: „Intenty: N do ponownego wdrożenia"
-4. Claude proponuje reimplementację na nowym kodzie — za zgodą użytkownika
+Intenty to mechanizm który **chroni Twoje zmiany w core** przed nadpisaniem przez aktualizację.
 
-Intenty pozwalają zachować Twoje ulepszenia core po aktualizacji.
+1. Edytujesz plik w `bdos/` → hook zapisuje intent w `my/intents.yaml` (cel + snippet kodu)
+2. Robisz `bdos update` → core nadpisany nową wersją, Twoja zmiana zniknęła
+3. **Krok 3 tego skilla** → od razu po update sprawdza intenty i proponuje przywrócenie
+4. Claude reimplementuje zmianę na nowym kodzie (z pola `code` w intencie) → testy → gotowe
+
+Intenty są w `my/` (nie nadpisywane przez update), więc przetrwają każdą aktualizację.
 
 ## Ważne
 

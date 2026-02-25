@@ -180,13 +180,22 @@ Gdy edytujesz plik w `bdos/` (core), hook PostToolUse przypomni: **zapisz intent
 
 **Kiedy zapisywać:** Edycja pliku w `bdos/` → tak. Edycja pliku w `my/`, `tests/`, `.claude/` → nie.
 
+**Tryb developera:** Jeśli `my/config.yaml` zawiera `developer: true`, intenty są wyłączone (zmiany core idą w git).
+
 **Format `my/intents.yaml`:**
 ```yaml
 - file: bdos/core/client.py
   goal: "Dodaj retry 3x przy timeout Google Ads API"
   where: "funkcja query(), blok try/except"
-  edge_cases:
-    - "nie retry przy błędach autoryzacji"
+  code: |
+    for attempt in range(3):
+        try:
+            return self._client.search(query)
+        except GoogleAdsException as e:
+            if attempt < 2 and 'TIMEOUT' in str(e):
+                time.sleep(2 ** attempt)
+            else:
+                raise
   date: "2026-02-25"
 ```
 
@@ -194,7 +203,7 @@ Gdy edytujesz plik w `bdos/` (core), hook PostToolUse przypomni: **zapisz intent
 - Pisz **CEL** (co zmiana robi), nie opis kodu
 - Jeden intent per zmieniony plik (jeśli edytujesz 2 pliki w `bdos/` → 2 intenty)
 - `where` = miejsce w kodzie (funkcja, klasa, sekcja)
-- `edge_cases` = ważne warunki brzegowe (opcjonalne)
+- `code` = **dokładny snippet kodu** do wstawienia (OBOWIĄZKOWE — bez niego reimplementacja jest zgadywaniem)
 - Jeśli intent już istnieje dla tego pliku — **zaktualizuj** go, nie dodawaj nowego
 - Jeśli zmiana jest trywialna (fix literówki, formatting) — nie zapisuj intentu
 

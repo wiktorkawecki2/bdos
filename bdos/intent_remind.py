@@ -16,6 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MY_DIR = PROJECT_ROOT / "my"
 PENDING_FILE = MY_DIR / ".intent_pending"
 INTENTS_FILE = MY_DIR / "intents.yaml"
+CONFIG_FILE = MY_DIR / "config.yaml"
 
 
 def _read_pending() -> set[str]:
@@ -43,7 +44,23 @@ def _read_intent_files() -> set[str]:
         return set()
 
 
+def _is_developer() -> bool:
+    """Sprawdź czy my/config.yaml ma developer: true."""
+    if not CONFIG_FILE.exists():
+        return False
+    try:
+        data = yaml.safe_load(CONFIG_FILE.read_text(encoding="utf-8"))
+        return isinstance(data, dict) and data.get("developer") is True
+    except Exception:
+        return False
+
+
 def main() -> None:
+    if _is_developer():
+        # Developer nie potrzebuje intentów — zmiany core idą w git
+        PENDING_FILE.unlink(missing_ok=True)
+        return
+
     pending = _read_pending()
     if not pending:
         return

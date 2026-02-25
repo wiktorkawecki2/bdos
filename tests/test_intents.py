@@ -202,6 +202,7 @@ def tmp_pending(tmp_path, monkeypatch):
     monkeypatch.setattr("bdos.intent_remind.PENDING_FILE", pending)
     monkeypatch.setattr("bdos.intent_remind.INTENTS_FILE", intents)
     monkeypatch.setattr("bdos.intent_remind.MY_DIR", my_dir)
+    monkeypatch.setattr("bdos.intent_remind.CONFIG_FILE", my_dir / "config.yaml")
     return my_dir
 
 

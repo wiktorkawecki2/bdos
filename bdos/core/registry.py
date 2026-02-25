@@ -14,6 +14,7 @@ class AccountProfile(BaseModel):
     target_roas: float | None = None  # docelowy ROAS (procent, np. 500 = 500%)
     notes: str = ""                   # sezonowość, kontekst, specyfika
     onboarded_at: str = ""            # ISO date pierwszego logowania
+    competitors: list[str] = Field(default_factory=list)  # marki konkurencji (brand awareness)
 
     @field_validator("goal", "notes", "onboarded_at", mode="before")
     @classmethod

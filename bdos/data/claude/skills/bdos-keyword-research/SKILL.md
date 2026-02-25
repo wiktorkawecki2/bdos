@@ -20,7 +20,7 @@ for a in accs:
 
 ## Wybór ścieżki
 
-Zapytaj użytkownika **które konto**, a potem zaproponuj **3 ścieżki**:
+Zapytaj użytkownika **które konto**, a potem zaproponuj **4 ścieżki**:
 
 > **Keyword Research — co chcesz zbadać?**
 >
@@ -29,6 +29,8 @@ Zapytaj użytkownika **które konto**, a potem zaproponuj **3 ścieżki**:
 > 2. **Pokrycie kampanii PMax / Shopping** — czy tytuły i opisy produktów są dobrze zoptymalizowane pod zapytania użytkowników? Sprawdzę search terms PMax, strony docelowe i porównam z KP. Wynik: rekomendacje zmian w tytułach/opisach produktów w feedzie.
 >
 > 3. **Indywidualny research** — szukasz fraz dla nowej usługi, produktu lub strony? Powiedz mi co planujesz, a ja zbiorę dane z Keyword Planner.
+>
+> 4. **Rozpoznawalność marki vs konkurencja** — jak Twoja marka wypada na tle konkurencji? Porównam liczbę wyszukiwań Twojej marki z wybranymi konkurentami (12 miesięcy). Wynik: wykres + tabelka z udziałami i trendem.
 
 ---
 
@@ -264,6 +266,169 @@ Sortuj po wolumenie malejąco. Pogrupuj tematycznie. Zasugeruj:
 2. **Typy dopasowania** — exact + phrase jako para (broad TYLKO po pytaniu!)
 3. **Estymację kosztów** — szacunkowy budżet dzienny na bazie CPC z KP
 4. **Priorytet** — które frazy dodać jako pierwsze (vol × intencja)
+
+---
+
+## Ścieżka 4: Rozpoznawalność marki vs konkurencja
+
+**Cel:** Porównać liczbę wyszukiwań marki użytkownika z markami konkurentów — share of search jako proxy rozpoznawalności.
+
+### Procedura
+
+**Krok 1 — Zbierz marki do porównania:**
+
+Sprawdź czy konto ma zapisanych konkurentów w profilu:
+
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos import connect
+ctx = connect("alias-konta")
+competitors = ctx.account.profile.competitors
+if competitors:
+    print(f"Zapisani konkurenci: {', '.join(competitors)}")
+else:
+    print("Brak zapisanych konkurentów dla tego konta.")
+```
+
+**Jeśli `competitors` jest puste** — zapytaj użytkownika:
+
+> Podaj **nazwę swojej marki** oraz **2-5 marek konkurencji** do porównania.
+> Przykład: moja marka: „Media Expert", konkurencja: „RTV Euro AGD", „Neonet", „Komputronik"
+
+**Po zebraniu marek zaproponuj zapisanie** w profilu konta:
+
+> Chcesz zapisać tych konkurentów w konfiguracji konta? Następnym razem nie będę pytać.
+
+Jeśli tak — zapisz przez `registry.save_account()` (dodaj do `profile.competitors`).
+
+**Jeśli `competitors` jest wypełnione** — pokaż zapisaną listę i zapytaj:
+
+> Mam zapisanych konkurentów: {lista}. Używam ich, czy chcesz zmienić?
+
+**Krok 2 — Pobierz dane z Keyword Planner:**
+
+Połącz markę użytkownika + marki konkurentów w jedną listę fraz. Jeden request:
+
+```python
+customer_id = ctx.account.id.replace('-', '')
+kp_service = ctx.client._client.get_service('KeywordPlanIdeaService')
+from google.ads.googleads.v23.services.types.keyword_plan_idea_service import (
+    GenerateKeywordHistoricalMetricsRequest,
+)
+
+# Wszystkie marki w jednym requeście
+all_brands = ['moja marka', 'konkurent 1', 'konkurent 2']
+
+request = GenerateKeywordHistoricalMetricsRequest(
+    customer_id=customer_id,
+    keywords=all_brands,
+    language='languageConstants/1030',  # ← sprawdź język konta!
+    geo_target_constants=['geoTargetConstants/2616'],  # ← sprawdź geo konta!
+    keyword_plan_network=2,
+)
+
+response = kp_service.generate_keyword_historical_metrics(request=request)
+```
+
+**Krok 3 — Przygotuj dane:**
+
+Month enum w KP API: 2=Sty, 3=Lut, 4=Mar ... 13=Gru.
+
+```python
+MONTH_NAMES = {2:'Sty', 3:'Lut', 4:'Mar', 5:'Kwi', 6:'Maj', 7:'Cze',
+               8:'Lip', 9:'Sie', 10:'Wrz', 11:'Paz', 12:'Lis', 13:'Gru'}
+
+brand_data = {}
+for r in response.results:
+    m = r.keyword_metrics
+    months, volumes = [], []
+    for mv in m.monthly_search_volumes:
+        label = f"{MONTH_NAMES.get(mv.month, '?')}\n{mv.year}"
+        months.append(label)
+        volumes.append(mv.monthly_searches)
+    brand_data[r.text] = {'months': months, 'volumes': volumes, 'avg': m.avg_monthly_searches}
+```
+
+**Krok 4 — Wykres (matplotlib):**
+
+**WAŻNE:** Marki mogą mieć bardzo różne wolumeny (np. 5M vs 100K). Dlatego **podziel na panele wg skali**:
+- **Panel 1** — marki z avg >= 1M (skala w milionach)
+- **Panel 2** — marki z avg < 1M (skala w tysiącach)
+
+Jeśli wszystkie marki mieszczą się w jednej skali — jeden panel wystarczy.
+
+Na każdym panelu:
+- Linia z markerami dla każdej marki
+- Etykiety wartości na punktach (np. „4.1M", „165K")
+- Oś Y od 0
+- Tytuł: „Liczba wyszukiwań w Google — [duże/mniejsze] marki ([kraj], [rok])"
+
+```python
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
+
+big = {b: d for b, d in brand_data.items() if d['avg'] >= 1_000_000}
+small = {b: d for b, d in brand_data.items() if d['avg'] < 1_000_000}
+
+n_panels = (1 if big else 0) + (1 if small else 0)
+fig, axes = plt.subplots(n_panels, 1, figsize=(14, 5 * n_panels), squeeze=False)
+
+panel = 0
+for group, label, fmt in [(big, 'duze marki', 'M'), (small, 'mniejsze marki', 'K')]:
+    if not group:
+        continue
+    ax = axes[panel][0]
+    for brand, data in group.items():
+        ax.plot(data['months'], data['volumes'], marker='o', linewidth=2.5, markersize=7, label=brand)
+        for i, v in enumerate(data['volumes']):
+            txt = f'{v/1e6:.1f}M' if fmt == 'M' else f'{v/1e3:.0f}K'
+            ax.annotate(txt, (data['months'][i], v), textcoords="offset points",
+                       xytext=(0, 12), ha='center', fontsize=8, fontweight='bold')
+    ax.set_title(f'Liczba wyszukiwan w Google — {label}', fontsize=14, fontweight='bold')
+    ax.set_ylabel('Wyszukiwania / miesiac')
+    ax.legend(fontsize=11, loc='upper left')
+    ax.grid(True, alpha=0.3)
+    ax.set_ylim(bottom=0)
+    panel += 1
+
+plt.tight_layout(h_pad=3)
+chart_path = 'brand_awareness_chart.png'
+plt.savefig(chart_path, dpi=150, bbox_inches='tight', facecolor='white')
+plt.close()
+```
+
+Po zapisaniu wykresu **otwórz go automatycznie**: `start "" "{chart_path}"` (Windows) lub `open "{chart_path}"` (Mac).
+
+**Krok 5 — Tabelka + analiza:**
+
+Prezentuj w terminalu:
+
+1. **Tabelka miesięczna** — wolumeny per marka per miesiąc + średnia
+2. **Share of search** — udział % każdej marki w łącznych wyszukiwaniach (avg)
+3. **Trend** — porównaj ostatnie 3 mies. vs pierwsze 3 mies. (% zmiana)
+
+```
+| Marka          | Sty  | Lut  | ... | Gru  | Avg/mies    | Trend  |
+|----------------|------|------|-----|------|-------------|--------|
+| media expert   | 5.0M | 4.1M | ... | 7.5M | 5 000 000   | ↑ +34% |
+
+Share of search:
+  media expert    67.5% ██████████████████
+  rtv euro agd    30.2% ████████
+  neonet           2.2% █
+```
+
+**Krok 6 — Interpretacja:**
+
+Podsumuj kluczowe wnioski:
+- Kto dominuje w wyszukiwaniach (nr 1 pod względem wolumenu)
+- Czy marka użytkownika rośnie czy maleje na tle konkurencji
+- Sezonowość — kiedy peak (typowo Black Friday, święta w retail)
+- Czy share of search jest stabilny czy się zmienia
+
+**UWAGA:** Keyword Planner zwraca **max 12 miesięcy** historii. Poinformuj użytkownika o tym ograniczeniu.
 
 ---
 
