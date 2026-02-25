@@ -14,6 +14,13 @@ console = Console()
 formatter = Formatter()
 
 
+@app.command()
+def version():
+    """Pokaż wersję BDOS."""
+    from bdos import __version__
+    console.print(f"BDOS AI v{__version__}")
+
+
 def _get_ctx(alias: str) -> BdosContext:
     """Załaduj kontekst konta (connect wrapper dla CLI)."""
     return connect(alias)
