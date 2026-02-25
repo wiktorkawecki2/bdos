@@ -510,7 +510,14 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         "regenerate": None,
         "sync_commands": None,
         "config_updated": False,
+        "up_to_date": False,
     }
+
+    # 0. Sprawdź czy jest co aktualizować
+    has_updates = check_for_updates(remote)
+    if not has_updates:
+        report["up_to_date"] = True
+        return report
 
     # 1. Sprawdź lokalne zmiany
     report["local_changes"] = check_local_changes()

@@ -416,15 +416,15 @@ def update(
 
     if check:
         from bdos import __version__
-        console.print(f"  [bold]Sprawdzanie wersji BDOS AI...[/bold]")
+        console.print(f"  [bold]Sprawdzanie aktualizacji BDOS AI...[/bold]")
         console.print(f"  Twoja wersja: [cyan]v{__version__}[/cyan]")
         console.print()
         result = updater.check_for_updates(remote)
         if result:
-            console.print(f"  [yellow]Nowa wersja dostępna![/yellow]")
-            console.print(f"  Uruchom: [bold]bdos update[/bold]")
+            console.print(f"  [yellow]● Dostępna aktualizacja![/yellow]")
         else:
-            console.print(f"  [green]● Masz najnowszą wersję BDOS AI v{__version__}.[/green]")
+            console.print(f"  [green]● BDOS AI v{__version__} — wszystko aktualne.[/green]")
+            console.print()
             console.print(f"  Bierzemy się do pracy?")
         console.print()
         return
@@ -447,9 +447,21 @@ def update(
             console.print("  [red]Brak backupu — nie ma czego przywracać.[/red]")
         return
 
-    # Pełny update
-    console.print("  [bold]BDOS — Aktualizacja[/bold]")
-    console.print("  " + "=" * 36)
+    # Sprawdź czy jest aktualizacja
+    from bdos import __version__
+    console.print(f"  [bold]Sprawdzanie aktualizacji BDOS AI...[/bold]")
+    console.print(f"  Twoja wersja: [cyan]v{__version__}[/cyan]")
+    console.print()
+
+    has_updates = updater.check_for_updates(remote)
+    if not has_updates:
+        console.print(f"  [green]● BDOS AI v{__version__} — wszystko aktualne.[/green]")
+        console.print()
+        console.print(f"  Bierzemy się do pracy?")
+        console.print()
+        return
+
+    console.print(f"  [yellow]● Dostępna aktualizacja![/yellow]")
     console.print()
 
     # Sprawdź lokalne zmiany
