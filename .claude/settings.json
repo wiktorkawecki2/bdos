@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -m bdos.startup"
+            "command": "python3 -m bdos.startup 2>/dev/null || python -m bdos.startup"
           }
         ]
       }
