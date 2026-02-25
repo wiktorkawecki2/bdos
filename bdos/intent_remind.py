@@ -1,0 +1,77 @@
+"""Hook UserPromptSubmit — przypomina Claude o brakujących intentach.
+
+Stdout z UserPromptSubmit DOCIERA do kontekstu Claude.
+Ten hook sprawdza my/.intent_pending vs my/intents.yaml:
+- Jeśli są pliki bez intentów → drukuje reminder (Claude go widzi)
+- Jeśli wszystko pokryte → cisza
+- Auto-cleanup: pliki z intentami usuwane z .intent_pending
+"""
+
+import sys
+from pathlib import Path
+
+import yaml
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MY_DIR = PROJECT_ROOT / "my"
+PENDING_FILE = MY_DIR / ".intent_pending"
+INTENTS_FILE = MY_DIR / "intents.yaml"
+
+
+def _read_pending() -> set[str]:
+    """Odczytaj pliki z .intent_pending."""
+    if not PENDING_FILE.exists():
+        return set()
+    lines = PENDING_FILE.read_text(encoding="utf-8").strip().splitlines()
+    return {line.strip() for line in lines if line.strip()}
+
+
+def _read_intent_files() -> set[str]:
+    """Odczytaj pliki z intents.yaml."""
+    if not INTENTS_FILE.exists():
+        return set()
+    try:
+        data = yaml.safe_load(INTENTS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return set()
+        return {
+            item.get("file", "").replace("\\", "/")
+            for item in data
+            if isinstance(item, dict) and item.get("file")
+        }
+    except Exception:
+        return set()
+
+
+def main() -> None:
+    pending = _read_pending()
+    if not pending:
+        return
+
+    intent_files = _read_intent_files()
+    unmatched = pending - intent_files
+
+    # Auto-cleanup: usun pokryte pliki z .intent_pending
+    if unmatched != pending:
+        if unmatched:
+            PENDING_FILE.write_text(
+                "\n".join(sorted(unmatched)) + "\n", encoding="utf-8"
+            )
+        else:
+            PENDING_FILE.unlink(missing_ok=True)
+
+    if not unmatched:
+        return
+
+    # Stdout → kontekst Claude (UserPromptSubmit to umożliwia)
+    files_list = ", ".join(sorted(unmatched))
+    print(
+        f"<system-reminder>INTENT REMINDER: Edytowales pliki core bez intentu: "
+        f"{files_list}. "
+        f"Zapisz intent w my/intents.yaml dla kazdego pliku "
+        f"(goal, where, date). Potem kontynuuj zadanie uzytkownika.</system-reminder>"
+    )
+
+
+if __name__ == "__main__":
+    main()

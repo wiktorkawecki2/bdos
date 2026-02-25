@@ -28,6 +28,8 @@ COMMANDS_DIR = PROJECT_ROOT / ".claude" / "commands"
 SKILLS_DIR = PROJECT_ROOT / ".claude" / "skills"
 BACKUP_DIR = PROJECT_ROOT / "_backup"
 CONFIG_FILE = PROJECT_ROOT / "bdos_config.yaml"
+INTENTS_FILE = MY_DIR / "intents.yaml"
+UPDATE_SHA_FILE = MY_DIR / ".last_update_sha"
 BASE_PREFIX = "bdos-"
 
 
@@ -72,6 +74,100 @@ def _read_version() -> str:
             if line.startswith("__version__"):
                 return line.split("=")[1].strip().strip('"').strip("'")
     return "0.1.0"
+
+
+# --- Intenty — śledzenie zmian w core ---
+
+def _get_head_sha() -> str | None:
+    """Pobierz aktualny SHA HEAD z gita. None jeśli błąd."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+        return None
+    except FileNotFoundError:
+        return None
+
+
+def save_update_sha(before: str | None, after: str | None) -> None:
+    """Zapisz SHA sprzed i po update do my/.last_update_sha."""
+    MY_DIR.mkdir(parents=True, exist_ok=True)
+    lines = []
+    if before:
+        lines.append(f"before={before}")
+    if after:
+        lines.append(f"after={after}")
+    UPDATE_SHA_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _read_update_sha() -> tuple[str | None, str | None]:
+    """Odczytaj before/after SHA z my/.last_update_sha."""
+    if not UPDATE_SHA_FILE.exists():
+        return None, None
+    before = None
+    after = None
+    for line in UPDATE_SHA_FILE.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith("before="):
+            before = line[7:]
+        elif line.startswith("after="):
+            after = line[6:]
+    return before, after
+
+
+def _read_intents() -> list[dict]:
+    """Odczytaj intenty z my/intents.yaml. Pusta lista jeśli brak."""
+    if not INTENTS_FILE.exists():
+        return []
+    try:
+        data = yaml.safe_load(INTENTS_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return data
+        return []
+    except Exception:
+        return []
+
+
+def get_pending_intents() -> list[dict]:
+    """Zwróć intenty wymagające re-aplikacji (pliki zmienione w ostatnim update).
+
+    Returns:
+        Lista intentów których plik pojawił się w git diff between before/after SHA.
+        Pusta lista jeśli brak SHA, brak intentów lub brak overlapu.
+    """
+    before, after = _read_update_sha()
+    if not before or not after or before == after:
+        return []
+
+    intents = _read_intents()
+    if not intents:
+        return []
+
+    # Git diff — lista zmienionych plików między SHA
+    try:
+        result = subprocess.run(
+            ["git", "diff", "--name-only", before, after],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if result.returncode != 0:
+            return []
+        changed_files = set(result.stdout.strip().splitlines())
+    except FileNotFoundError:
+        return []
+
+    # Overlap: intenty których plik jest w liście zmienionych
+    pending = []
+    for intent in intents:
+        intent_file = intent.get("file", "")
+        # Normalizuj separatory (Windows → Unix)
+        intent_file_norm = intent_file.replace("\\", "/")
+        if intent_file_norm in changed_files:
+            pending.append(intent)
+
+    return pending
 
 
 # --- Regeneracja CLAUDE.md ---
@@ -527,6 +623,9 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     # 2. Backup
     report["backup"] = backup()
 
+    # 2.5 SHA przed pull
+    sha_before = _get_head_sha()
+
     # 3. Git stash (jeśli są zmiany)
     stashed = False
     if report["local_changes"]:
@@ -545,6 +644,13 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         report["git_pull"] = "OK"
     else:
         report["git_pull"] = f"Błąd: {r.stderr.strip()}"
+
+    # 4.5 SHA po pull
+    sha_after = _get_head_sha()
+    if sha_before or sha_after:
+        save_update_sha(sha_before, sha_after)
+        report["sha_before"] = sha_before
+        report["sha_after"] = sha_after
 
     # 5. Pip install
     r = subprocess.run(

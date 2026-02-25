@@ -496,6 +496,15 @@ def update(
     if report.get("stash_pop_error"):
         console.print(f"\n  [yellow]{report['stash_pop_error']}[/yellow]")
 
+    # Sprawdź pending intenty
+    try:
+        pending = updater.get_pending_intents()
+        if pending:
+            console.print(f"  [yellow]Intenty: {len(pending)} może wymagać ponownego wdrożenia.[/yellow]")
+            console.print("  [dim]Przy następnej sesji Claude sprawdzi i zaproponuje re-aplikację.[/dim]")
+    except Exception:
+        pass
+
     console.print()
 
 

@@ -43,8 +43,20 @@ def banner() -> str:
 
     parts.append(" | ".join(status))
 
+    # Pending intenty
+    try:
+        from bdos.updater import get_pending_intents
+        pending = get_pending_intents()
+        if pending:
+            parts.append(f"Intenty: {len(pending)} do ponownego wdrożenia")
+    except Exception:
+        pass
+
     return "\n".join(parts)
 
 
 if __name__ == "__main__":
+    import platform
+    if platform.system() == "Windows":
+        sys.stdout.reconfigure(encoding="utf-8")
     print(banner())

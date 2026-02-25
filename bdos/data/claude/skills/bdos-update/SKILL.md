@@ -41,8 +41,18 @@ Jeśli coś poszło nie tak po aktualizacji:
 bdos update --rollback
 ```
 
+## Intenty
+
+Jeśli przed aktualizacją Claude wprowadził zmiany w plikach `bdos/` (core), system:
+1. Zapisał **intenty** (cele zmian) w `my/intents.yaml`
+2. Po update porównuje SHA sprzed/po i sprawdza które pliki się zmieniły
+3. Przy następnej sesji informuje: „Intenty: N do ponownego wdrożenia"
+4. Claude proponuje reimplementację na nowym kodzie — za zgodą użytkownika
+
+Intenty pozwalają zachować Twoje ulepszenia core po aktualizacji.
+
 ## Ważne
 
-- **NIE edytuj plików w `bdos/`** — aktualizacja je nadpisze
+- **NIE edytuj plików w `bdos/`** — aktualizacja je nadpisze (ale intenty zapamiętają Twoje zmiany)
 - Pliki użytkownika w `my/` **NIE są nadpisywane** przez aktualizację
 - Po aktualizacji warto uruchomić `/bdos-check` na aktywnych kontach żeby sprawdzić czy wszystko działa

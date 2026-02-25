@@ -174,6 +174,41 @@ bdos/
 **CLI**: `bdos accounts | query | diagnose | compare | rules | cache | config | auth | update`
 **Konwencje**: Type hints. Pydantic do YAML. Dataclasses na wyniki. Dependency injection. Pytest + fixtures w tests/fixtures/.
 
+## Intenty — śledzenie zmian w core
+
+Gdy edytujesz plik w `bdos/` (core), hook PostToolUse przypomni: **zapisz intent**.
+
+**Kiedy zapisywać:** Edycja pliku w `bdos/` → tak. Edycja pliku w `my/`, `tests/`, `.claude/` → nie.
+
+**Format `my/intents.yaml`:**
+```yaml
+- file: bdos/core/client.py
+  goal: "Dodaj retry 3x przy timeout Google Ads API"
+  where: "funkcja query(), blok try/except"
+  edge_cases:
+    - "nie retry przy błędach autoryzacji"
+  date: "2026-02-25"
+```
+
+**Zasady:**
+- Pisz **CEL** (co zmiana robi), nie opis kodu
+- Jeden intent per zmieniony plik (jeśli edytujesz 2 pliki w `bdos/` → 2 intenty)
+- `where` = miejsce w kodzie (funkcja, klasa, sekcja)
+- `edge_cases` = ważne warunki brzegowe (opcjonalne)
+- Jeśli intent już istnieje dla tego pliku — **zaktualizuj** go, nie dodawaj nowego
+- Jeśli zmiana jest trywialna (fix literówki, formatting) — nie zapisuj intentu
+
+### Pending intents — ponowne wdrożenie
+
+Gdy banner przy starcie sesji pokazuje „Intenty: N do ponownego wdrożenia":
+
+1. Przeczytaj `my/intents.yaml` — pokaż listę pending intentów
+2. Dla każdego sprawdź: czy nowa wersja kodu już ma tę funkcjonalność?
+   - **Tak** → poinformuj użytkownika, zaproponuj usunięcie intentu
+   - **Nie** → zaproponuj reimplementację na nowym kodzie
+3. **Czekaj na zgodę** użytkownika przed jakąkolwiek zmianą
+4. Po wdrożeniu/odrzuceniu — usuń intent z `my/intents.yaml`
+
 ## Dodatkowe instrukcje
 
 <!-- CLAUDE_USER -->

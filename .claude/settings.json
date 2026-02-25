@@ -10,6 +10,28 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -m bdos.intent_check 2>/dev/null || python -m bdos.intent_check"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -m bdos.intent_remind 2>/dev/null || python -m bdos.intent_remind"
+          }
+        ]
+      }
     ]
   }
 }
