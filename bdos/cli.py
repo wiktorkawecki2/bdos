@@ -1,6 +1,11 @@
 """CLI — komendy bdos."""
 
+import sys
+import platform
 from typing import Optional
+
+if platform.system() == "Windows":
+    sys.stdout.reconfigure(encoding="utf-8")
 
 import typer
 from rich.console import Console
@@ -410,12 +415,18 @@ def update(
     console.print()
 
     if check:
+        from bdos import __version__
+        console.print(f"  [bold]Sprawdzanie wersji BDOS AI...[/bold]")
+        console.print(f"  Twoja wersja: [cyan]v{__version__}[/cyan]")
+        console.print()
         result = updater.check_for_updates(remote)
         if result:
-            console.print(f"  [yellow]{result}[/yellow]")
-            console.print("  Uruchom: [bold]bdos update[/bold]")
+            console.print(f"  [yellow]Nowa wersja dostępna![/yellow]")
+            console.print(f"  Uruchom: [bold]bdos update[/bold]")
         else:
-            console.print("  [green]Masz najnowszą wersję.[/green]")
+            console.print(f"  [green]● Masz najnowszą wersję BDOS AI v{__version__}.[/green]")
+            console.print(f"  Bierzemy się do pracy?")
+        console.print()
         return
 
     if regenerate:
