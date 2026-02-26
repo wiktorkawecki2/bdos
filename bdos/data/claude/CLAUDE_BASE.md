@@ -87,7 +87,7 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 ### "Zmień budżet / wstrzymaj / wyklucz frazy" → `client.mutate()`, dry-run domyślnie
 ### "Twórz kampanię / reklamę / keywords" → `/bdos-create`
 ### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
-### "Analiza cen / Price Panda" → `/bdos-price-panda`
+### "Analiza cen / wpływ cen / podwyżki / Price Panda" → `/bdos-price-panda`
 ### "Co się zmieniło na koncie?" → `/bdos-changes` lub:
 ```python
 result = ctx.engine.execute(entity="change_history", days=30, limit=100)

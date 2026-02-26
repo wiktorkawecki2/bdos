@@ -61,8 +61,25 @@ accs = Registry().all()
 import sys; sys.stdout.reconfigure(encoding='utf-8')
 from bdos import connect
 ctx = connect("alias-konta")
-# Sprawdź ctx.account.price_sheet_id — jeśli pusty, zapytaj o ID arkusza
+print('price_sheet_id:', ctx.account.price_sheet_id or 'BRAK')
 ```
+
+**Jeśli `price_sheet_id` jest zapisany** — użyj go, nie pytaj o URL.
+
+**Jeśli `price_sheet_id` jest pusty** — zapytaj użytkownika o URL arkusza Price Panda. Z URL wyciągnij ID:
+- URL: `https://docs.google.com/spreadsheets/d/ABC123/edit` → ID: `ABC123`
+
+Zapisz od razu:
+```python
+acc = ctx.account
+data = acc.model_dump(exclude={'alias'})
+data['price_sheet_id'] = 'ABC123'  # ← wyciągnięty z URL
+ctx.reg.save_account(acc.alias, data)
+```
+
+Po zakończeniu analizy **jeśli arkusz nie był wcześniej zapisany** — poinformuj:
+
+> Zapisałem arkusz Price Panda dla tego konta. Następnym razem nie będę pytać o URL.
 
 ### Krok 2 — Walidacja danych (OBOWIĄZKOWY)
 
