@@ -44,7 +44,10 @@ Engine automatycznie:
 - Konwertuje micros na walutę
 - Konwertuje enumy na stringi
 - Dodaje derived metrics (ROAS, CPA, CPC, Conv.Rate)
+- **Agreguje wiersze dzienne** — `_by_conversion_date` wymaga `segments.date`, co rozbija dane na wiersze per dzień. Engine automatycznie je sumuje i zwraca 1 wiersz per encję (chyba że `segment_by="date"`)
 - Cachuje wyniki
+
+**Agregacja:** Gdy `segment_by` NIE jest `"date"`, engine zwraca zagregowane wyniki. Metryki addytywne (clicks, cost, conv) są sumowane. CTR i avg_cpc przeliczane z sum. Search IS — impression-weighted average. Użyj `segment_by="date"` żeby dostać surowe wiersze dzienne.
 
 ### SCHEMA — encje QueryEngine
 

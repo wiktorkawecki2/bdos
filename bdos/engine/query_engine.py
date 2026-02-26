@@ -541,11 +541,30 @@ class QueryEngine:
                 date_to: str | None = None,
                 no_cache: bool = False,
                 ) -> QueryResult:
-        """build + query + cache."""
-        gaql = self.build(entity, fields, metrics, filters, segment_by,
-                          sort, limit, days, date_from, date_to)
+        """build + query + cache.
 
+        Automatycznie agreguje wiersze dzienne gdy segments.date został
+        dodany wyłącznie dla _by_conversion_date (użytkownik nie prosił
+        o segment_by='date'). Dzięki temu engine zwraca 1 wiersz per
+        encja zamiast N wierszy per dzień.
+        """
+        # Wykryj czy agregacja będzie potrzebna
+        # (_by_conversion_date wymusza segments.date → wiersze per dzień)
         schema = SCHEMA[entity]
+        chosen = metrics or ["impressions", "clicks", "cost", "conversions"]
+        avail = schema.get("metrics", {})
+        has_conv_date = any(
+            "by_conversion_date" in avail.get(m, "")
+            for m in chosen if m in avail
+        )
+        need_aggregate = has_conv_date and segment_by != "date"
+
+        # Gdy agregujemy, buduj bez LIMIT — limit zastosujemy po agregacji
+        build_limit = None if need_aggregate else limit
+
+        gaql = self.build(entity, fields, metrics, filters, segment_by,
+                          sort, build_limit, days, date_from, date_to)
+
         cache_ttl = schema.get("cache_ttl", 24)
         use_cache = self.store and not no_cache and cache_ttl > 0
 
@@ -561,7 +580,12 @@ class QueryEngine:
         if use_cache:
             cached = self.store.cache_get(self.client.account.id, gaql, dr[0], dr[1])
             if cached:
-                data = self._add_derived(cached.data)
+                data = cached.data
+                if need_aggregate:
+                    data = self._aggregate_daily_rows(data, entity)
+                data = self._add_derived(data)
+                if need_aggregate:
+                    data = self._post_aggregate_sort_limit(data, sort, entity, limit)
                 return QueryResult(
                     data=data, gaql=gaql, row_count=len(data),
                     from_cache=True, execution_ms=0,
@@ -574,13 +598,21 @@ class QueryEngine:
         data = self.client.query(gaql, field_map=field_map)
         execution_ms = int((time.time() - t0) * 1000)
 
-        # Cache put (surowe dane, derived kalkulowane przy odczycie)
+        # Cache put (surowe dane dzienne, agregacja przy odczycie)
         if use_cache:
             self.store.cache_put(self.client.account.id, gaql, dr[0], dr[1], data,
                                  ttl_hours=cache_ttl)
 
+        # Agreguj wiersze dzienne → 1 wiersz per encja
+        if need_aggregate:
+            data = self._aggregate_daily_rows(data, entity)
+
         # Calculate derived metrics
         data = self._add_derived(data)
+
+        # Sort i limit po agregacji (GAQL LIMIT był pominięty)
+        if need_aggregate:
+            data = self._post_aggregate_sort_limit(data, sort, entity, limit)
 
         return QueryResult(
             data=data, gaql=gaql, row_count=len(data),
@@ -772,6 +804,115 @@ class QueryEngine:
                 results.append(row)
 
         return results
+
+    # ------------------------------------------------------------------
+    # Agregacja wierszy dziennych
+    # ------------------------------------------------------------------
+
+    def _aggregate_daily_rows(self, data: list[dict], entity: str) -> list[dict]:
+        """Agreguj wiersze dzienne → 1 wiersz per encja.
+
+        Wywoływane gdy segments.date został auto-dodany dla
+        _by_conversion_date, a użytkownik NIE prosił o segment_by='date'.
+
+        - Metryki addytywne (impressions, clicks, cost, conv, conv_value): SUM
+        - Metryki rate (ctr, avg_cpc): recalculate z sum
+        - IS metryki (search_impr_share, lost_budget, lost_rank):
+          impression-weighted average (najlepsza aproksymacja)
+        - Pole 'date': usuwane z wyniku
+        """
+        if not data:
+            return data
+
+        schema = SCHEMA[entity]
+        schema_metric_keys = set(schema.get("metrics", {}).keys())
+        derived_keys = {"roas", "cpa", "cpc", "conv_rate", "budget_util_pct"}
+
+        # Metryki do sumowania
+        sum_keys = {"impressions", "clicks", "cost", "conversions", "conv_value"}
+
+        # Metryki IS — weighted average by impressions
+        is_keys = {"search_impr_share", "search_lost_is_budget", "search_lost_is_rank"}
+
+        # Klucze grupowania = wszystko co NIE jest metryką, datą, ani derived
+        skip = schema_metric_keys | derived_keys | {"date"}
+        sample_keys = list(data[0].keys())
+        group_key_names = [k for k in sample_keys if k not in skip]
+
+        groups: dict[tuple, dict] = {}
+        for row in data:
+            key = tuple(row.get(k) for k in group_key_names)
+            if key not in groups:
+                groups[key] = {
+                    **{k: row.get(k) for k in group_key_names},
+                    **{m: 0 for m in sum_keys if m in row},
+                    "_is_num": {m: 0.0 for m in is_keys},
+                    "_is_den": {m: 0.0 for m in is_keys},
+                }
+
+            g = groups[key]
+            impr = row.get("impressions") or 0
+
+            for m in sum_keys:
+                if m in row:
+                    g[m] += (row.get(m) or 0)
+
+            for m in is_keys:
+                val = row.get(m)
+                if val is not None and impr > 0:
+                    g["_is_num"][m] += val * impr
+                    g["_is_den"][m] += impr
+
+        result = []
+        for g in groups.values():
+            row = {k: v for k, v in g.items()
+                   if not k.startswith("_")}
+
+            # IS metrics — weighted average
+            for m in is_keys:
+                den = g["_is_den"][m]
+                if den > 0:
+                    row[m] = g["_is_num"][m] / den
+
+            # CTR i avg_cpc — recalculate z sum
+            impr = row.get("impressions") or 0
+            clicks = row.get("clicks") or 0
+            cost = row.get("cost") or 0
+            if impr > 0 and clicks > 0:
+                row["ctr"] = round((clicks / impr) * 100, 2)
+            if clicks > 0 and cost > 0:
+                row["avg_cpc"] = round(cost / clicks, 2)
+
+            result.append(row)
+
+        return result
+
+    def _post_aggregate_sort_limit(
+        self, data: list[dict], sort: str | None,
+        entity: str, limit: int | None,
+    ) -> list[dict]:
+        """Sort i limit po agregacji + _add_derived."""
+        if sort:
+            sort_key, sort_dir = self._parse_sort_params(sort)
+            if sort_key:
+                data.sort(
+                    key=lambda x: x.get(sort_key, 0) or 0,
+                    reverse=(sort_dir == "DESC"),
+                )
+        if limit:
+            data = data[:limit]
+        return data
+
+    @staticmethod
+    def _parse_sort_params(sort: str) -> tuple[str, str]:
+        """Parse 'cost desc' → ('cost', 'DESC')."""
+        parts = sort.rsplit(" ", 1)
+        if len(parts) == 2 and parts[1].lower() in ("asc", "desc"):
+            return parts[0], parts[1].upper()
+        parts = sort.rsplit("_", 1)
+        if len(parts) == 2 and parts[1] in ("asc", "desc"):
+            return parts[0], parts[1].upper()
+        return sort, "DESC"
 
     def _build_field_map(self, entity: str) -> dict[str, str]:
         """Buduje mapę gaql_field → alias SCHEMA dla encji.

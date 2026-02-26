@@ -116,7 +116,7 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - **Short keys**: `name`/`status`/`id`/`type` → BEZ prefixu TYLKO dla campaign. Inne zasoby: `ad_group_name`, `ad_group_status`, `label_id` itd.
 - **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3`
 - **RSA**: nagłówki max 30 znaków, opisy max 90 znaków — POLICZ przed wysłaniem
-- Preferuj `engine.execute()` zamiast surowego GAQL — engine obsługuje to automatycznie
+- **ZAWSZE `engine.execute()`** zamiast surowego GAQL — engine agreguje wiersze dzienne, obsługuje _by_conversion_date, cache. NIE pisz surowego GAQL z `metrics.conversions` jako obejście
 - **Bidding**: `maximize_clicks` NIE ISTNIEJE → użyj `target_spend`. Mask: subfields (`target_spend.target_spend_micros`), NIE top-level
 - **Puste proto = silent no-op**: samo dotknięcie pola proto bez ustawienia wartości → sukces ale brak zmiany
 

@@ -5,9 +5,11 @@
 ### Filtrowanie danych — dwa tryby
 
 **Diagnostyka bieżąca** (sprawdź konto, zdiagnozuj, zoptymalizuj):
-- **ZAWSZE filtruj po `campaign.status = 'ENABLED'`** — wyłączone kampanie nie mają sensu
-- **Pobieraj TYLKO dane z wydatkami > 0** w danym okresie
+- **ZAWSZE filtruj po `cost > 0`** w analizowanym okresie — to jedyny potrzebny warunek
+- Dotyczy WSZYSTKIEGO: metryk, ustawień (geo, bid strategy), search terms, rekomendacji
+- Kampania bez wydatków = nie działa w praktyce, nie diagnozuj jej
 - **Sortuj od największych wydatków** — najważniejsze na górze
+- **Wyjątek: nowe kampanie** — gdy użytkownik pyta o sprawdzenie ustawień, słów kluczowych lub reklam nowej kampanii (która jeszcze nie zdążyła wydać), diagnozuj po `status = ENABLED`
 
 **Analiza historyczna** (trendy, sezonowość, porównania okresów):
 - **NIE filtruj po statusie** — bierz wszystkie kampanie z kosztem > 0 w danym okresie

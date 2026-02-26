@@ -223,6 +223,102 @@ def test_build_field_map_proximity(engine):
     assert fm["campaign_criterion.proximity.address.city_name"] == "city"
 
 
+class TestAggregation:
+    """Testy agregacji wierszy dziennych (_aggregate_daily_rows)."""
+
+    @pytest.fixture
+    def engine(self):
+        client = MagicMock()
+        client.account = MagicMock()
+        client.account.id = "9999999999"
+        return QueryEngine(client=client, store=None)
+
+    def test_aggregate_sums_metrics(self, engine):
+        """Metryki addytywne (cost, clicks, etc.) sumują się."""
+        data = [
+            {"name": "Camp A", "status": "enabled", "cost": 100, "clicks": 50,
+             "impressions": 1000, "conversions": 2.0, "conv_value": 500.0,
+             "date": "2026-01-01"},
+            {"name": "Camp A", "status": "enabled", "cost": 150, "clicks": 70,
+             "impressions": 1200, "conversions": 3.0, "conv_value": 800.0,
+             "date": "2026-01-02"},
+            {"name": "Camp B", "status": "enabled", "cost": 50, "clicks": 30,
+             "impressions": 600, "conversions": 1.0, "conv_value": 200.0,
+             "date": "2026-01-01"},
+        ]
+        result = engine._aggregate_daily_rows(data, "campaigns")
+        assert len(result) == 2
+
+        camp_a = next(r for r in result if r["name"] == "Camp A")
+        assert camp_a["cost"] == 250
+        assert camp_a["clicks"] == 120
+        assert camp_a["impressions"] == 2200
+        assert camp_a["conversions"] == 5.0
+        assert camp_a["conv_value"] == 1300.0
+        assert "date" not in camp_a
+
+    def test_aggregate_recalculates_ctr(self, engine):
+        """CTR jest przeliczany z sum (clicks/impressions)."""
+        data = [
+            {"name": "C", "status": "enabled", "cost": 100, "clicks": 10,
+             "impressions": 1000, "conversions": 0, "conv_value": 0,
+             "ctr": 1.0, "date": "2026-01-01"},
+            {"name": "C", "status": "enabled", "cost": 100, "clicks": 30,
+             "impressions": 1000, "conversions": 0, "conv_value": 0,
+             "ctr": 3.0, "date": "2026-01-02"},
+        ]
+        result = engine._aggregate_daily_rows(data, "campaigns")
+        assert len(result) == 1
+        # CTR = 40/2000 * 100 = 2.0%
+        assert result[0]["ctr"] == 2.0
+
+    def test_aggregate_weighted_is(self, engine):
+        """Search IS jest impression-weighted average."""
+        data = [
+            {"name": "C", "status": "enabled", "cost": 100, "clicks": 10,
+             "impressions": 1000, "conversions": 0, "conv_value": 0,
+             "search_impr_share": 0.8, "date": "2026-01-01"},
+            {"name": "C", "status": "enabled", "cost": 100, "clicks": 10,
+             "impressions": 3000, "conversions": 0, "conv_value": 0,
+             "search_impr_share": 0.4, "date": "2026-01-02"},
+        ]
+        result = engine._aggregate_daily_rows(data, "campaigns")
+        # Weighted: (0.8*1000 + 0.4*3000) / (1000+3000) = 2000/4000 = 0.5
+        assert abs(result[0]["search_impr_share"] - 0.5) < 0.001
+
+    def test_aggregate_empty_data(self, engine):
+        assert engine._aggregate_daily_rows([], "campaigns") == []
+
+    def test_aggregate_preserves_non_metric_fields(self, engine):
+        """Pola nie-metryczne (status, bid_strategy) zachowane."""
+        data = [
+            {"name": "C", "status": "enabled", "bid_strategy": "maximize_conversion_value",
+             "cost": 50, "clicks": 10, "impressions": 500,
+             "conversions": 1, "conv_value": 100, "date": "2026-01-01"},
+        ]
+        result = engine._aggregate_daily_rows(data, "campaigns")
+        assert result[0]["status"] == "enabled"
+        assert result[0]["bid_strategy"] == "maximize_conversion_value"
+
+    def test_parse_sort_params(self):
+        """_parse_sort_params parsuje 'cost desc' poprawnie."""
+        assert QueryEngine._parse_sort_params("cost desc") == ("cost", "DESC")
+        assert QueryEngine._parse_sort_params("clicks asc") == ("clicks", "ASC")
+        assert QueryEngine._parse_sort_params("cost_desc") == ("cost", "DESC")
+        assert QueryEngine._parse_sort_params("cost") == ("cost", "DESC")
+
+    def test_post_aggregate_sort_limit(self, engine):
+        data = [
+            {"name": "A", "cost": 100, "roas": 200},
+            {"name": "B", "cost": 300, "roas": 500},
+            {"name": "C", "cost": 200, "roas": 100},
+        ]
+        result = engine._post_aggregate_sort_limit(data, "cost desc", "campaigns", 2)
+        assert len(result) == 2
+        assert result[0]["name"] == "B"
+        assert result[1]["name"] == "C"
+
+
 class TestParseSelectFields:
     """Testy parsowania SELECT z GAQL (client._parse_select_fields)."""
 
