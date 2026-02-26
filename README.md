@@ -16,7 +16,29 @@ System do zarządzania kampaniami Google Ads przez konwersację z AI. Piszesz po
 
 ---
 
-## Instalacja — Windows
+## Szybka instalacja (masz Git i Claude Code)
+
+Jeśli masz już zainstalowane **Git** i **Claude Code** — wystarczą 3 komendy:
+
+```
+git clone https://github.com/liveads-pl/BDOS-AI.git
+cd BDOS-AI
+claude
+```
+
+W Claude Code napisz:
+
+```
+Zainstaluj BDOS
+```
+
+System przeprowadzi Cię przez resztę: instalacja Pythona, pakietów, credentials i autoryzacja OAuth.
+
+> Nie masz Git lub Claude Code? Skorzystaj z pełnego instalatora poniżej — zainstaluje wszystko automatycznie.
+
+---
+
+## Pełna instalacja — Windows
 
 ### 1. Zainstaluj Git
 
@@ -95,7 +117,7 @@ System pamięta historię analiz i operacji na każdym koncie. Sugeruje co jeszc
 
 ---
 
-## Instalacja — Mac
+## Pełna instalacja — Mac
 
 ### 1. Zainstaluj Homebrew (jeśli nie masz)
 
