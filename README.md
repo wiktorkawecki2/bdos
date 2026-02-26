@@ -4,21 +4,49 @@
 
 System do zarządzania kampaniami Google Ads przez konwersację z AI. Piszesz po polsku, system analizuje konta, diagnozuje problemy i optymalizuje kampanie.
 
-> **Nie pobieraj jako ZIP.** Użyj `git clone` — tylko wtedy działa aktualizacja (`bdos update`). Szczegóły w sekcji Instalacja.
+> **Nie pobieraj jako ZIP.** Użyj `git clone` — tylko wtedy działa aktualizacja (`bdos update`).
 
 ---
 
-## Wymagania
+## Instalacja
 
-- **Python 3.12+** (instalator zainstaluje automatycznie, ale jeśli masz starszego — zaktualizuj: https://www.python.org/downloads/)
-- Konto Google Ads z dostępem do API (developer token)
-- Claude Code (instalowany automatycznie przez instalator)
+### 1. Zainstaluj Git
 
----
+**Windows** — otwórz **cmd** (wyszukaj "cmd" w menu Start):
 
-## Szybka instalacja (masz Git i Claude Code)
+```
+winget install Git.Git
+```
 
-Jeśli masz już zainstalowane **Git** i **Claude Code** — wystarczą 3 komendy:
+> Jeśli `winget` nie działa: pobierz z https://git-scm.com/downloads/win (domyślne opcje OK).
+
+**Mac** — otwórz **Terminal** (Cmd + Space → "Terminal"):
+
+```
+xcode-select --install
+```
+
+Po instalacji **zamknij terminal i otwórz nowy**.
+
+### 2. Zainstaluj Claude Code
+
+**Mac / Linux:**
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://claude.ai/install.ps1 | iex
+```
+
+> Windows (CMD): `curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd`
+
+Po instalacji **zamknij terminal i otwórz nowy**.
+
+### 3. Pobierz i uruchom BDOS
 
 ```
 git clone https://github.com/liveads-pl/BDOS-AI.git
@@ -32,177 +60,21 @@ W Claude Code napisz:
 Zainstaluj BDOS
 ```
 
-System przeprowadzi Cię przez resztę: instalacja Pythona, pakietów, credentials i autoryzacja OAuth.
-
-> Nie masz Git lub Claude Code? Skorzystaj z pełnego instalatora poniżej — zainstaluje wszystko automatycznie.
+System interaktywnie przeprowadzi Cię przez resztę: instalacja Pythona, pakietów, credentials i autoryzacja OAuth. Jeśli coś nie zadziała — Claude od razu to zdiagnozuje i naprawi.
 
 ---
 
-## Pełna instalacja — Windows
+<details>
+<summary><strong>Alternatywa: instalacja przez skrypt (bez Claude Code)</strong></summary>
 
-### 1. Zainstaluj Git
+Jeśli z jakiegoś powodu nie możesz użyć Claude Code do instalacji, w katalogu BDOS-AI uruchom skrypt:
 
-Otwórz **cmd** (wyszukaj "cmd" w menu Start) i wpisz:
+- **Windows:** kliknij dwukrotnie `INSTALUJ.bat`
+- **Mac:** `./instaluj.sh`
 
-```
-winget install Git.Git
-```
+Skrypt automatycznie zainstaluje Python, zależności, przygotuje przestrzeń użytkownika i uruchomi Claude Code.
 
-**Po instalacji zamknij terminal i otwórz nowy** — to ważne, żeby Git był dostępny.
-
-> Jeśli `winget` nie działa: wejdź na https://git-scm.com/download/win, pobierz i zainstaluj (domyślne opcje OK).
-
-### 2. Pobierz BDOS AI
-
-W nowym terminalu:
-
-```
-git clone https://github.com/liveads-pl/BDOS-AI.git
-cd BDOS-AI
-```
-
-### 3. Uruchom instalator
-
-Kliknij dwukrotnie plik `INSTALUJ.bat` w katalogu BDOS-AI.
-
-Instalator automatycznie:
-- Sprawdzi/zainstaluje Python 3.12+
-- Zainstaluje BDOS i zależności (2-3 minuty)
-- Przygotuje przestrzeń użytkownika (`my/`)
-- Sprawdzi/zainstaluje Claude Code
-- Uruchomi Claude Code
-
-### 4. Wpisz credentials
-
-Instalator automatycznie otworzy plik `credentials.yaml` w edytorze tekstu. Uzupełnij 3 dane:
-
-1. **Developer Token** — Google Ads → Narzędzia → Centrum API
-2. **Client ID + Client Secret** — Google Cloud Console → Credentials → OAuth 2.0 (typ: Desktop app)
-
-Zapisz plik i wróć do instalatora.
-
-> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `bdos config` — otworzy go ponownie.
-
-> Nie wiesz jak zdobyć te dane? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
-
-### 5. Wygeneruj refresh token
-
-Otwórz **nowe okno terminala** (cmd lub PowerShell) i wpisz:
-
-```
-bdos auth
-```
-
-Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
-
-### 6. Dodaj konta Google Ads
-
-Teraz uruchom Claude Code (w terminalu, w katalogu BDOS-AI):
-
-```
-claude
-```
-
-W Claude Code napisz:
-
-```
-Dodaj konto
-```
-
-Podaj **ID konta MCC** (jeśli zarządzasz wieloma kontami) lub **ID pojedynczego konta** (10 cyfr, bez myślników).
-
-Jeśli podasz MCC, system pokaże listę kont i zapyta, które chcesz dodać. **Wskazówka:** w Google Ads możesz oznaczyć konta etykietą (np. "BDOS") i powiedzieć systemowi, żeby dodał tylko konta z tą etykietą — albo dodaj wszystkie.
-
-System pamięta historię analiz i operacji na każdym koncie. Sugeruje co jeszcze sprawdzić i przypomina o analizach, które dawno nie były robione.
-
----
-
-## Pełna instalacja — Mac
-
-### 1. Zainstaluj Homebrew (jeśli nie masz)
-
-Otwórz **Terminal** (Applications → Utilities → Terminal) i wpisz:
-
-```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-
-Instalacja może potrwać kilka minut. Terminal poprosi o hasło do Maca — wpisz je i naciśnij Enter (hasło nie będzie widoczne podczas wpisywania, to normalne). W trakcie instalacji mogą być pobierane Xcode Command Line Tools (~1-2 GB) — to może trwać 10-15 minut.
-
-> Jeśli masz już Homebrew — pomiń ten krok. Sprawdź: `brew --version`
-
-### 2. Zainstaluj Git (jeśli nie masz)
-
-```
-git --version
-```
-
-Jeśli pojawi się okno instalacji Xcode tools — kliknij **Install** i poczekaj. Jeśli masz już Git — pomiń.
-
-### 3. Pobierz BDOS AI
-
-```
-git clone https://github.com/liveads-pl/BDOS-AI.git
-cd BDOS-AI
-```
-
-### 4. Uruchom instalator
-
-```
-./instaluj.sh
-```
-
-Instalator automatycznie:
-- Sprawdzi/zainstaluje Python 3.12+ (przez Homebrew)
-- Zainstaluje BDOS i zależności (2-3 minuty)
-- Przygotuje przestrzeń użytkownika (`my/`)
-
-### 5. Wpisz credentials
-
-Instalator automatycznie otworzy plik `credentials.yaml` w edytorze tekstu. Uzupełnij 3 dane:
-
-1. **Developer Token** — Google Ads → Narzędzia → Centrum API
-2. **Client ID + Client Secret** — Google Cloud Console → Credentials → OAuth 2.0 (typ: Desktop app)
-
-Zapisz plik i wróć do instalatora.
-
-> Zamknąłeś plik i nie możesz go znaleźć? W **terminalu** wpisz: `bdos config` — otworzy go ponownie.
-
-> Nie wiesz jak zdobyć te dane? Szczegółowa instrukcja: https://developers.google.com/google-ads/api/docs/first-call/overview
-
-### 6. Wygeneruj refresh token
-
-W **terminalu** wpisz:
-
-```
-bdos auth
-```
-
-Otworzy się przeglądarka → zaloguj się na konto Google → kliknij **Zezwól** → token zapisze się automatycznie.
-
-### 7. Uruchom Claude Code
-
-W **terminalu**, w katalogu BDOS-AI:
-
-```
-claude
-```
-
-> Jeśli terminal mówi `command not found: claude` — zamknij terminal, otwórz nowy i spróbuj ponownie.
-
-### 8. Dodaj konta Google Ads
-
-W **Claude Code** napisz:
-
-```
-Dodaj konto
-```
-
-Podaj **ID konta MCC** (jeśli zarządzasz wieloma kontami) lub **ID pojedynczego konta** (10 cyfr, bez myślników).
-
-Jeśli podasz MCC, system pokaże listę kont i zapyta, które chcesz dodać. **Wskazówka:** w Google Ads możesz oznaczyć konta etykietą (np. "BDOS") i powiedzieć systemowi, żeby dodał tylko konta z tą etykietą — albo dodaj wszystkie.
-
-System pamięta historię analiz i operacji na każdym koncie. Sugeruje co jeszcze sprawdzić i przypomina o analizach, które dawno nie były robione.
+</details>
 
 ---
 
