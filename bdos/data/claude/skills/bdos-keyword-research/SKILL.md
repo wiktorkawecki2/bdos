@@ -28,9 +28,9 @@ Zapytaj użytkownika **które konto**, a potem zaproponuj **4 ścieżki**:
 >
 > 2. **Pokrycie kampanii PMax / Shopping** — czy tytuły i opisy produktów są dobrze zoptymalizowane pod zapytania użytkowników? Sprawdzę search terms PMax, strony docelowe i porównam z KP. Wynik: rekomendacje zmian w tytułach/opisach produktów w feedzie.
 >
-> 3. **Indywidualny research** — szukasz fraz dla nowej usługi, produktu lub strony? Powiedz mi co planujesz, a ja zbiorę dane z Keyword Planner.
+> 3. **Rozpoznawalność marki vs konkurencja** — jak Twoja marka wypada na tle konkurencji? Porównam liczbę wyszukiwań Twojej marki z wybranymi konkurentami (12 miesięcy). Wynik: wykres + tabelka z udziałami i trendem.
 >
-> 4. **Rozpoznawalność marki vs konkurencja** — jak Twoja marka wypada na tle konkurencji? Porównam liczbę wyszukiwań Twojej marki z wybranymi konkurentami (12 miesięcy). Wynik: wykres + tabelka z udziałami i trendem.
+> 4. **Indywidualny research** — szukasz fraz dla nowej usługi, produktu lub strony? Powiedz mi co planujesz, a ja zbiorę dane z Keyword Planner.
 
 ---
 
@@ -209,67 +209,7 @@ Porównaj:
 
 ---
 
-## Ścieżka 3: Indywidualny research
-
-**Cel:** Użytkownik chce zbadać nowy obszar — nowa usługa, nowy produkt, nowa strona.
-
-### Procedura
-
-**Krok 1 — Zapytaj użytkownika:**
-
-> Co chcesz zbadać? Podaj jedno z:
-> - **URL strony** — przeskanuję stronę i zaproponuję frazy
-> - **Frazy seed** — 3-5 fraz opisujących usługę/produkt, a ja rozwinę listę
-> - **Opis usługi/produktu** — opowiedz co oferujesz, a ja dobiorę frazy
-
-Ustal też:
-- **Język** — w jakim języku szukają klienci?
-- **Geo** — jaki rynek? (Polska, konkretne miasto, inny kraj?)
-
-**Krok 2 — Keyword Planner:**
-
-W zależności od inputu użytkownika:
-
-| Input | Typ seeda | Uwagi |
-|-------|-----------|-------|
-| URL strony | `UrlSeed` | Najlepsza opcja dla istniejących stron |
-| Frazy seed | `KeywordSeed` | 3-10 fraz, im więcej tym lepsze propozycje |
-| URL + frazy | `KeywordAndUrlSeed` | Największa liczba propozycji |
-| Opis słowny | → zamień na frazy seed | Claude dobiera frazy z opisu |
-
-```python
-# Przykład: URL + frazy użytkownika
-from google.ads.googleads.v23.services.types.keyword_plan_idea_service import (
-    GenerateKeywordIdeasRequest, KeywordAndUrlSeed,
-)
-
-request = GenerateKeywordIdeasRequest(
-    customer_id=customer_id,
-    language='languageConstants/...',   # ← wg języka użytkownika
-    geo_target_constants=['geoTargetConstants/...'],  # ← wg rynku
-    keyword_plan_network=2,
-    page_size=100,
-    keyword_and_url_seed=KeywordAndUrlSeed(
-        url='https://strona-uzytkownika.pl/nowa-usluga',
-        keywords=['fraza1', 'fraza2', 'fraza3'],
-    ),
-)
-
-response = kp_service.generate_keyword_ideas(request=request)
-kp_results = response._response.results
-```
-
-**Krok 3 — Prezentacja:**
-
-Sortuj po wolumenie malejąco. Pogrupuj tematycznie. Zasugeruj:
-1. **Strukturę kampanii** — jakie grupy reklam / kampanie stworzyć
-2. **Typy dopasowania** — exact + phrase jako para (broad TYLKO po pytaniu!)
-3. **Estymację kosztów** — szacunkowy budżet dzienny na bazie CPC z KP
-4. **Priorytet** — które frazy dodać jako pierwsze (vol × intencja)
-
----
-
-## Ścieżka 4: Rozpoznawalność marki vs konkurencja
+## Ścieżka 3: Rozpoznawalność marki vs konkurencja
 
 **Cel:** Porównać liczbę wyszukiwań marki użytkownika z markami konkurentów — share of search jako proxy rozpoznawalności.
 
@@ -429,6 +369,66 @@ Podsumuj kluczowe wnioski:
 - Czy share of search jest stabilny czy się zmienia
 
 **UWAGA:** Keyword Planner zwraca **max 12 miesięcy** historii. Poinformuj użytkownika o tym ograniczeniu.
+
+---
+
+## Ścieżka 4: Indywidualny research
+
+**Cel:** Użytkownik chce zbadać nowy obszar — nowa usługa, nowy produkt, nowa strona.
+
+### Procedura
+
+**Krok 1 — Zapytaj użytkownika:**
+
+> Co chcesz zbadać? Podaj jedno z:
+> - **URL strony** — przeskanuję stronę i zaproponuję frazy
+> - **Frazy seed** — 3-5 fraz opisujących usługę/produkt, a ja rozwinę listę
+> - **Opis usługi/produktu** — opowiedz co oferujesz, a ja dobiorę frazy
+
+Ustal też:
+- **Język** — w jakim języku szukają klienci?
+- **Geo** — jaki rynek? (Polska, konkretne miasto, inny kraj?)
+
+**Krok 2 — Keyword Planner:**
+
+W zależności od inputu użytkownika:
+
+| Input | Typ seeda | Uwagi |
+|-------|-----------|-------|
+| URL strony | `UrlSeed` | Najlepsza opcja dla istniejących stron |
+| Frazy seed | `KeywordSeed` | 3-10 fraz, im więcej tym lepsze propozycje |
+| URL + frazy | `KeywordAndUrlSeed` | Największa liczba propozycji |
+| Opis słowny | → zamień na frazy seed | Claude dobiera frazy z opisu |
+
+```python
+# Przykład: URL + frazy użytkownika
+from google.ads.googleads.v23.services.types.keyword_plan_idea_service import (
+    GenerateKeywordIdeasRequest, KeywordAndUrlSeed,
+)
+
+request = GenerateKeywordIdeasRequest(
+    customer_id=customer_id,
+    language='languageConstants/...',   # ← wg języka użytkownika
+    geo_target_constants=['geoTargetConstants/...'],  # ← wg rynku
+    keyword_plan_network=2,
+    page_size=100,
+    keyword_and_url_seed=KeywordAndUrlSeed(
+        url='https://strona-uzytkownika.pl/nowa-usluga',
+        keywords=['fraza1', 'fraza2', 'fraza3'],
+    ),
+)
+
+response = kp_service.generate_keyword_ideas(request=request)
+kp_results = response._response.results
+```
+
+**Krok 3 — Prezentacja:**
+
+Sortuj po wolumenie malejąco. Pogrupuj tematycznie. Zasugeruj:
+1. **Strukturę kampanii** — jakie grupy reklam / kampanie stworzyć
+2. **Typy dopasowania** — exact + phrase jako para (broad TYLKO po pytaniu!)
+3. **Estymację kosztów** — szacunkowy budżet dzienny na bazie CPC z KP
+4. **Priorytet** — które frazy dodać jako pierwsze (vol × intencja)
 
 ---
 
