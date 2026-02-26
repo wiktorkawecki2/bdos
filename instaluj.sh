@@ -165,16 +165,20 @@ if ! grep -q "refresh_token" ~/.bdos/credentials.yaml 2>/dev/null; then
     echo ""
 fi
 
-# --- Git hook: auto-regenerate po git pull ---
+# --- Git hooks: auto-regenerate po git pull (merge i rebase) ---
 echo "  Konfiguruję auto-aktualizację po git pull..."
-HOOK_FILE=".git/hooks/post-merge"
-cat > "$HOOK_FILE" << 'HOOK'
-#!/bin/sh
-cd "$(git rev-parse --show-toplevel)" && python update.py regenerate > /dev/null 2>&1
-HOOK
-chmod +x "$HOOK_FILE"
-if [ -f "$HOOK_FILE" ]; then
-    echo "  [OK] Auto-aktualizacja skonfigurowana"
+REGEN_CMD='cd "$(git rev-parse --show-toplevel)" && (python3 -m bdos.updater regenerate 2>/dev/null || python -m bdos.updater regenerate) > /dev/null 2>&1'
+
+# post-merge — odpala się po git pull (domyślny merge)
+printf '#!/bin/sh\n%s\n' "$REGEN_CMD" > .git/hooks/post-merge
+chmod +x .git/hooks/post-merge
+
+# post-rewrite — odpala się po git pull --rebase
+printf '#!/bin/sh\n%s\n' "$REGEN_CMD" > .git/hooks/post-rewrite
+chmod +x .git/hooks/post-rewrite
+
+if [ -f ".git/hooks/post-merge" ]; then
+    echo "  [OK] Auto-aktualizacja skonfigurowana (merge + rebase)"
 else
     echo "  [!] Nie udało się — po git pull uruchamiaj ręcznie: bdos update --regenerate"
 fi
@@ -182,7 +186,7 @@ echo ""
 
 # --- Przestrzeń użytkownika (my/) ---
 echo "  Przygotowuję Twoją przestrzeń..."
-$PYTHON update.py regenerate > /dev/null 2>&1
+$PYTHON -m bdos.updater regenerate > /dev/null 2>&1
 if [ $? -eq 0 ]; then
     echo "  [OK] CLAUDE.md i komendy wygenerowane"
 else

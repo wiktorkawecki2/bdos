@@ -27,6 +27,10 @@ store.db
 # Claude local settings
 .claude/settings.local.json
 
+# settings.json jest generowany przez bdos update --regenerate (hooki BDOS)
+# Claude Code modyfikuje go lokalnie (permissions) → nie trackować w git
+.claude/settings.json
+
 # Generowane skille i komendy (bdos update --regenerate je tworzy)
 .claude/skills/
 .claude/commands/

@@ -5,6 +5,7 @@ Wywoływane z CLI: bdos update
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,7 @@ MY_DIR = PROJECT_ROOT / "my"
 CLAUDE_MD = PROJECT_ROOT / "CLAUDE.md"
 COMMANDS_DIR = PROJECT_ROOT / ".claude" / "commands"
 SKILLS_DIR = PROJECT_ROOT / ".claude" / "skills"
+SETTINGS_FILE = PROJECT_ROOT / ".claude" / "settings.json"
 BACKUP_DIR = PROJECT_ROOT / "_backup"
 CONFIG_FILE = PROJECT_ROOT / "bdos_config.yaml"
 INTENTS_FILE = MY_DIR / "intents.yaml"
@@ -322,6 +324,77 @@ def _extract_command_description(path: Path) -> str:
     return ""
 
 
+# --- Regeneracja .claude/settings.json ---
+
+# Hooki BDOS — stały zestaw, generowany przy regenerate.
+# Użytkownik nie powinien edytować tego pliku ręcznie.
+BDOS_HOOKS = {
+    "hooks": {
+        "SessionStart": [
+            {
+                "matcher": "",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 -m bdos.startup 2>/dev/null || python -m bdos.startup",
+                    }
+                ],
+            }
+        ],
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 -m bdos.intent_check 2>/dev/null || python -m bdos.intent_check",
+                    }
+                ],
+            }
+        ],
+        "UserPromptSubmit": [
+            {
+                "matcher": "",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 -m bdos.intent_remind 2>/dev/null || python -m bdos.intent_remind",
+                    }
+                ],
+            }
+        ],
+    }
+}
+
+
+def regenerate_settings() -> str:
+    """Generuj .claude/settings.json z hookami BDOS.
+
+    Zachowuje istniejące ustawienia użytkownika (permissions itp.),
+    nadpisuje tylko sekcję hooks.
+
+    Returns:
+        Ścieżka do wygenerowanego pliku.
+    """
+    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    existing: dict = {}
+    if SETTINGS_FILE.exists():
+        try:
+            existing = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            existing = {}
+
+    # Nadpisz tylko hooks, zachowaj resztę (permissions, allowedTools itp.)
+    existing["hooks"] = BDOS_HOOKS["hooks"]
+
+    SETTINGS_FILE.write_text(
+        json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return str(SETTINGS_FILE)
+
+
 # --- Sync skilli i komend ---
 
 def sync_commands() -> dict:
@@ -405,6 +478,9 @@ def sync_skills_and_commands() -> dict:
             dest = COMMANDS_DIR / f.name
             shutil.copy2(f, dest)
             report["user_commands"].append(f.name)
+
+    # 7. Regeneruj .claude/settings.json (hooki BDOS)
+    regenerate_settings()
 
     return report
 
@@ -687,3 +763,15 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
             )
 
     return report
+
+
+# --- Wywołanie modułowe (python -m bdos.updater regenerate) ---
+
+if __name__ == "__main__":
+    import sys as _sys
+
+    args = _sys.argv[1:]
+    if not args or args[0] == "regenerate":
+        create_my_skeleton()
+        regenerate_claude_md()
+        sync_skills_and_commands()

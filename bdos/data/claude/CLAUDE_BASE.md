@@ -64,7 +64,7 @@ Kont: {ilość} | Credentials: {status}
 Wypisz dokładnie to co zwrócił hook (z rzeczywistymi wartościami) — bez komentarza, bez dodatkowego tekstu. Po bannerze czekaj na wiadomość użytkownika.
 
 ### Pierwsze uruchomienie
-Sprawdź `~/.bdos/accounts.yaml`. Jeśli brak → zaproponuj `/bdos-add-account`.
+Jeśli brak kont → zaproponuj `/bdos-add-account`.
 
 ### "Pokaż konta"
 `Registry().all()` → tabelka: **Konto | ID | Reguły** (ustalone/brak). NIE pokazuj waluty.
@@ -81,6 +81,7 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 2. `RuleEngine(engine).run(account, days)` lub QueryEngine
 3. Wyniki: HIGH → MEDIUM → LOW
 
+### "Zainstaluj BDOS" → `/bdos-install`
 ### "Dodaj konto" → `/bdos-add-account`
 ### "Pokaż/zmień reguły" → `/bdos-setup`
 ### "Zmień budżet / wstrzymaj / wyklucz frazy" → `client.mutate()`, dry-run domyślnie

@@ -170,14 +170,24 @@ if %errorlevel% neq 0 (
     )
 )
 
-:: --- Git hook: auto-regenerate po git pull ---
+:: --- Git hooks: auto-regenerate po git pull (merge i rebase) ---
 echo  Konfiguruję auto-aktualizację po git pull...
+set "REGEN_CMD=cd "$(git rev-parse --show-toplevel)" ^&^& python -m bdos.updater regenerate ^> /dev/null 2^>^&1"
+
+:: post-merge — odpala sie po git pull (domyslny merge)
 (
     echo #!/bin/sh
-    echo cd "$(git rev-parse --show-toplevel)" ^&^& python update.py regenerate ^> /dev/null 2^>^&1
+    echo cd "$(git rev-parse --show-toplevel)" ^&^& python -m bdos.updater regenerate ^> /dev/null 2^>^&1
 ) > .git\hooks\post-merge
+
+:: post-rewrite — odpala sie po git pull --rebase
+(
+    echo #!/bin/sh
+    echo cd "$(git rev-parse --show-toplevel)" ^&^& python -m bdos.updater regenerate ^> /dev/null 2^>^&1
+) > .git\hooks\post-rewrite
+
 if exist .git\hooks\post-merge (
-    echo  [OK] Auto-aktualizacja skonfigurowana
+    echo  [OK] Auto-aktualizacja skonfigurowana (merge + rebase)
 ) else (
     echo  [!] Nie udalo sie — po git pull uruchamiaj recznie: bdos update --regenerate
 )
@@ -185,7 +195,7 @@ echo.
 
 :: --- Przestrzen uzytkownika (my/) ---
 echo  Przygotowuje Twoja przestrzen...
-python update.py regenerate >nul 2>&1
+python -m bdos.updater regenerate >nul 2>&1
 if %errorlevel% equ 0 (
     echo  [OK] CLAUDE.md i komendy wygenerowane
 ) else (
