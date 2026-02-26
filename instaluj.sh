@@ -136,7 +136,7 @@ mkdir -p ~/.bdos
 
 # Kopiuj szablon credentials jeśli jeszcze nie istnieje
 if [ ! -f ~/.bdos/credentials.yaml ]; then
-    cp examples/credentials.yaml ~/.bdos/credentials.yaml
+    cp bdos/data/templates/credentials.yaml ~/.bdos/credentials.yaml
     chmod 600 ~/.bdos/credentials.yaml
     echo "  [OK] Plik credentials.yaml utworzony"
 fi

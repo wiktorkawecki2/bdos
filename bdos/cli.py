@@ -177,7 +177,7 @@ def config():
 
     # Jeśli plik nie istnieje — skopiuj szablon
     if not cred_path.exists():
-        template = Path(__file__).parent.parent / "examples" / "credentials.yaml"
+        template = Path(__file__).parent / "data" / "templates" / "credentials.yaml"
         if template.exists():
             shutil.copy2(template, cred_path)
         else:

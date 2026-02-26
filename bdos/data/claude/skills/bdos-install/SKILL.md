@@ -39,7 +39,7 @@ Jeśli `pip install` się nie powiedzie — pokaż pełny output błędu i zapro
 Utwórz katalog i skopiuj szablon:
 
 ```bash
-mkdir -p ~/.bdos && cp examples/credentials.yaml ~/.bdos/credentials.yaml
+mkdir -p ~/.bdos && cp bdos/data/templates/credentials.yaml ~/.bdos/credentials.yaml
 ```
 
 Powiedz użytkownikowi:

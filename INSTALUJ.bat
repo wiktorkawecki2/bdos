@@ -142,7 +142,7 @@ if not exist "%USERPROFILE%\.bdos" mkdir "%USERPROFILE%\.bdos"
 
 :: Kopiuj szablon credentials jesli jeszcze nie istnieje
 if not exist "%USERPROFILE%\.bdos\credentials.yaml" (
-    copy examples\credentials.yaml "%USERPROFILE%\.bdos\credentials.yaml" >nul
+    copy bdos\data\templates\credentials.yaml "%USERPROFILE%\.bdos\credentials.yaml" >nul
     echo  [OK] Plik credentials.yaml utworzony
 )
 
