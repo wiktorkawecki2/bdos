@@ -2,11 +2,17 @@
 
 ## 1. Zasady analizy kampanii
 
-### Filtrowanie danych
+### Filtrowanie danych — dwa tryby
+
+**Diagnostyka bieżąca** (sprawdź konto, zdiagnozuj, zoptymalizuj):
 - **ZAWSZE filtruj po `campaign.status = 'ENABLED'`** — wyłączone kampanie nie mają sensu
-- Alternatywnie: kampanie z kliknięciami w ostatnim czasie
 - **Pobieraj TYLKO dane z wydatkami > 0** w danym okresie
 - **Sortuj od największych wydatków** — najważniejsze na górze
+
+**Analiza historyczna** (trendy, sezonowość, porównania okresów):
+- **NIE filtruj po statusie** — bierz wszystkie kampanie z kosztem > 0 w danym okresie
+- Kampania która wtedy działała, a dziś jest wstrzymana/usunięta — nadal generowała ruch i konwersje
+- Filtrowanie po ENABLED obcina historyczne dane i fałszuje obraz
 
 ### Zakres dat
 - **Zawsze do WCZORAJ** — dane z dzisiaj są niekompletne, pomijamy
