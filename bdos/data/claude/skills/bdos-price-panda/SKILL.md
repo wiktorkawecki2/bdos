@@ -125,18 +125,44 @@ Dla produktów ze znaczącymi zmianami cen (>= 5%) pobierz dzienne metryki z `sh
 - Min. koszt 10 w walucie konta, min. 5 kliknięć
 - NIE używaj "Historii dziennej" z Price Panda — to kumulaty 45-dniowe
 
-### Krok 5 — Prezentacja
+### Krok 5 — Kandydaci do testów cenowych
+
+Znajdź produkty z dużym ruchem/kosztem i zerowym lub niskim zwrotem — to kandydaci do obniżki cen lub wykluczenia.
+
+Z `prices` (read_current_prices) wyfiltruj:
+- **koszt > 50 w walucie konta** (sensowny wydatek)
+- **konwersje == 0 LUB ROAS < 200%**
+- Sortuj po koszcie malejąco
+
+Dla każdego kandydata sprawdź:
+1. **Czy jest na promocji?** Jeśli tak i nadal nie konwertuje — promo nie pomaga, rozważ wykluczenie
+2. **Czy miał niedawną podwyżkę?** Jeśli tak — cena mogła zabić konwersję, zaproponuj powrót do starej ceny
+3. **Ile kliknięć?** Dużo kliknięć + 0 konwersji = ludzie wchodzą ale cena odrzuca
+
+Prezentuj jako tabelkę **"Kandydaci do testów cenowych"** z kolumnami: Produkt, Cena, Koszt, Klik, Conv, Status, Sugestia.
+
+Kolumna **Status** — co się dzieje z ceną (np. "podwyżka +X%", "promo -X%", "bez zmian").
+
+Kolumna **Sugestia** — zaproponuj jedno z:
+- **test: obniż o X%** — produkt z potencjałem, cena za wysoka
+- **test: włącz promo** — nigdy nie był na promo, warto spróbować
+- **promo nie pomaga → wyklucz** — już na promo, nadal 0 konwersji
+- **po podwyżce → wróć do starej ceny** — konwersja spadła po zmianie ceny
+
+### Krok 6 — Prezentacja
 
 Tabelki:
 - **Podsumowanie** — ile produktów, ile na promo, ile z wydatkami
 - **Top performers** — najlepszy ROAS (sortuj po koszcie, tylko z sensownym wydatkiem)
 - **Na promocji** — rabat%, ROAS, konwersje
 - **Overpriced** — duży koszt, niski ROAS (poniżej targetu)
+- **Kandydaci do testów cenowych** — z kroku 5
 - **Ostatnie zmiany cen** (30 dni)
 
-### Krok 6 — Rekomendacje
+### Krok 7 — Rekomendacje
 
 - Które produkty wrzucić na promo (wysoki koszt, średni ROAS)
 - Które promocje zakończyć (niski ROAS mimo niskiej ceny)
 - Które wykluczyć z kampanii (duży koszt, brak konwersji)
 - Które ceny dostosować (wrażliwe na cenę)
+- **Które przetestować z niższą ceną** (duży ruch, zero konwersji, nie na promo)
