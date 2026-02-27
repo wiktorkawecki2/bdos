@@ -76,6 +76,53 @@ Skrypt automatycznie zainstaluje Python, zależności, przygotuje przestrzeń u�
 
 ---
 
+## Skąd wziąć credentials
+
+Żeby BDOS mógł łączyć się z Google Ads, potrzebujesz kilku rzeczy z Google. Poniżej krok po kroku skąd je wziąć.
+
+### 1. Developer Token (z konta MCC)
+
+Developer Token to klucz, który pozwala aplikacji komunikować się z Google Ads API.
+
+1. Zaloguj się na swoje **konto MCC** (Manager Account) w Google Ads
+2. Kliknij **Narzędzia i ustawienia** (ikona klucza) → **Centrum API**
+3. Skopiuj swój **Developer Token**
+
+> Nie masz konta MCC? Utwórz je na [ads.google.com/home/tools/manager-accounts](https://ads.google.com/home/tools/manager-accounts/). To darmowe konto do zarządzania innymi kontami.
+
+> Nowy token ma status **Test** — to wystarczy do pracy z własnymi kontami (do 5 kont). Status "Basic" możesz uzyskać później.
+
+### 2. Projekt w Google Cloud
+
+1. Wejdź na [console.cloud.google.com](https://console.cloud.google.com/)
+2. Na górze kliknij listę projektów → **Nowy projekt**
+3. Nazwa dowolna (np. "BDOS") → **Utwórz**
+
+### 3. Włącz Google Ads API
+
+1. W Google Cloud Console przejdź do **APIs & Services** → **Library**
+2. Wyszukaj **"Google Ads API"**
+3. Kliknij → **Enable**
+
+### 4. OAuth Credentials (Client ID i Client Secret)
+
+1. Przejdź do **APIs & Services** → **Credentials**
+2. Kliknij **Create Credentials** → **OAuth client ID**
+3. Jeśli pojawi się prośba o skonfigurowanie "OAuth consent screen" — zrób to najpierw (typ: External, wypełnij tylko wymagane pola)
+4. Typ aplikacji: **Desktop app** (nazwa dowolna)
+5. Kliknij **Create**
+6. Zapisz **Client ID** i **Client Secret** — będą potrzebne przy instalacji
+
+### 5. Refresh Token
+
+Tego nie musisz generować ręcznie. Przy instalacji BDOS (`bdos auth`) system otworzy przeglądarkę, zalogujesz się na konto Google i token zostanie wygenerowany automatycznie.
+
+---
+
+**Masz już Developer Token, Client ID i Client Secret?** Wróć do [Instalacji](#instalacja) — wpisz w Claude Code `Zainstaluj BDOS` i podaj te dane gdy system o nie poprosi.
+
+---
+
 ## Jak pracować z BDOS AI
 
 BDOS AI wykorzystuje Claude Code w połączeniu z Google Ads API, co daje możliwość analizy danych oraz wprowadzania zmian na skalę, która często nie jest osiągalna dla człowieka — lub zajęłaby wielokrotnie więcej czasu.
