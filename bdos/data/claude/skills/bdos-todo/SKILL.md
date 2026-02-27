@@ -116,9 +116,9 @@ Sformatuj output jako tabelki/listy w odpowiedzi do użytkownika.
 
 Gdy użytkownik mówi np. "Dodaj zadanie na konto X: sprawdzić CPA do piątku":
 
-1. Wyciągnij: **konto** (alias), **tytuł**, **termin** (due), **priorytet** (opcjonalnie)
+1. Wyciągnij: **konto** (alias), **tytuł**, **termin** (due)
 2. Jeśli użytkownik mówi "do piątku" / "na koniec miesiąca" — przelicz na datę ISO
-3. Domyślny priorytet: `normal`. Jeśli użytkownik mówi "pilne" / "ważne" → `high`
+3. **ZAWSZE zapytaj o priorytet** jeśli użytkownik go nie podał: "Normalny czy pilny?" Jeśli mówi "pilne" / "ważne" / "high" → `high`, inaczej `normal`
 
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')

@@ -88,7 +88,11 @@ def get_tasks(account: str | None = None, include_done: bool = False) -> list[di
         tasks = [t for t in tasks if not t.get("done")]
     if account:
         tasks = [t for t in tasks if t["account"] == account]
-    return sorted(tasks, key=lambda t: (t.get("due") or "9999-99-99", t["account"]))
+    return sorted(tasks, key=lambda t: (
+        t.get("due") or "9999-99-99",
+        0 if t.get("priority") == "high" else 1,
+        t["account"],
+    ))
 
 
 def get_overdue() -> list[dict]:
