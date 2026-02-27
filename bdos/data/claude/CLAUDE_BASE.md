@@ -109,6 +109,11 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - `Finding`: `.rule_name`, `.severity`, `.entity_type`, `.entity_name`, `.message`, `.raw_data` (NIE .data!)
 - `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`
 
+**Todo system**: `from bdos.tools.todos import get_tasks, get_overdue, get_due_today, add_task, complete_task, summary`
+- Dane w `my/todos.yaml` (plik YAML) — **NIE w Store/SQLite**
+- `get_tasks(account?)` → lista pending | `add_task(account, title, due?, priority?)` | `complete_task(account, title_fragment)`
+- Checklisty cykliczne: `get_checklist_status(period)`, `toggle_checklist_item(period, fragment)`
+
 **Top pułapki**:
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR i != | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time
