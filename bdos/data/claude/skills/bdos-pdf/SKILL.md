@@ -65,6 +65,12 @@ data = [r for r in result.data if r.get("cost", 0) > 0]
 ```python
 from bdos.integrations.pdf import generate_report
 
+def fmt(val):
+    """Formatuj liczbę: bez .0 dla całkowitych."""
+    if val == int(val):
+        return f"{int(val):,}".replace(",", " ")
+    return f"{val:,.1f}".replace(",", " ")
+
 # Przygotuj sekcje
 sections = [
     {"type": "text", "content": f"Raport za ostatnie 30 dni. Waluta: {currency}."},
@@ -73,9 +79,9 @@ sections = [
         "level": 2,
         "type": "bullets",
         "items": [
-            f"**Wydatki:** {total_cost:.2f} {currency}",
-            f"**Konwersje:** {total_conv:.0f}",
-            f"**Wartość konwersji:** {total_value:.2f} {currency}",
+            f"**Wydatki:** {total_cost:,.2f} {currency}",
+            f"**Konwersje:** {fmt(total_conv)}",
+            f"**Wartość konwersji:** {total_value:,.2f} {currency}",
             f"**ROAS:** {roas:.0f}%",
         ],
     },
@@ -83,10 +89,12 @@ sections = [
         "heading": "Kampanie",
         "level": 2,
         "type": "table",
-        "headers": ["Kampania", "Kliknięcia", "Koszt", "Konwersje", "Wartość", "ROAS"],
+        "headers": ["Kampania", "Kliknięcia", "Koszt", "Konwersje", "Wartość konwersji", "ROAS"],
         "rows": [
-            [r["name"], str(r.get("clicks",0)), f'{r.get("cost",0):.2f}',
-             f'{r.get("conversions",0):.1f}', f'{r.get("conv_value",0):.2f}',
+            [r["name"], fmt(r.get("clicks",0)),
+             f'{r.get("cost",0):,.2f} {currency}',
+             fmt(r.get("conversions",0)),
+             f'{r.get("conv_value",0):,.2f} {currency}',
              f'{r.get("roas",0):.0f}%']
             for r in data
         ],
@@ -120,15 +128,18 @@ pdf.paragraph(f"Okres: ostatnie 30 dni. Waluta: {currency}.")
 
 pdf.heading("Podsumowanie KPI", level=2)
 pdf.bullet_list([
-    f"**Wydatki:** {total_cost:.2f} {currency}",
-    f"**Konwersje:** {total_conv:.0f}",
+    f"**Wydatki:** {total_cost:,.2f} {currency}",
+    f"**Konwersje:** {fmt(total_conv)}",
     f"**ROAS:** {roas:.0f}%",
 ])
 
 pdf.heading("Kampanie", level=2)
 pdf.table(
-    headers=["Kampania", "Kliknięcia", "Koszt", "Konwersje", "Wartość", "ROAS"],
-    rows=[[r["name"], str(r["clicks"]), ...] for r in data],
+    headers=["Kampania", "Kliknięcia", "Koszt", "Konwersje", "Wartość konwersji", "ROAS"],
+    rows=[[r["name"], fmt(r["clicks"]),
+           f'{r["cost"]:,.2f} {currency}', fmt(r["conversions"]),
+           f'{r["conv_value"]:,.2f} {currency}', f'{r["roas"]:.0f}%']
+          for r in data],
 )
 
 pdf.heading("Rekomendacje", level=2)
@@ -164,6 +175,43 @@ else:
 7. **Conv.Rate** nie "CR" — pełne nazwy kolumn
 8. **Rekomendacje** na końcu w `note()` — kluczowe wnioski i sugerowane działania
 9. **Nazwa pliku** — `raport_{alias}_{YYYYMMDD}.pdf` lub custom od użytkownika
+
+### Polskie nazwy kolumn — OBOWIĄZKOWE
+
+**ZAWSZE pełne polskie nazwy** — bez skrótów, bez angielskiego:
+
+| Dobrze | Źle |
+|--------|-----|
+| Kliknięcia | Klik., Clicks |
+| Konwersje | Conv., Conv |
+| Wartość konwersji | Value, Wartość, Wartosc |
+| Koszt | Cost |
+| Wyświetlenia | Impr., Impressions |
+
+**Polskie znaki obowiązkowe** — `Wartość` nie `Wartosc`, `Wyświetlenia` nie `Wysw.`.
+
+### Formatowanie liczb — OBOWIĄZKOWE
+
+**Liczby całkowite bez `.0`:** Jeśli metryka jest liczbą całkowitą (np. 2, 15, 0) — wyświetlaj BEZ części dziesiętnej. Dotyczy: kliknięcia, konwersje (gdy całkowite), impressions.
+
+```python
+def fmt(val):
+    """Formatuj liczbę: 2 → '2', 2.5 → '2.5', 0.0 → '0'."""
+    if val == int(val):
+        return f"{int(val):,}".replace(",", " ")
+    return f"{val:,.1f}".replace(",", " ")
+```
+
+**Waluta przy kosztach i wartościach:** Koszt i wartość konwersji ZAWSZE z symbolem waluty. Pobierz walutę z `account.currency`.
+
+```python
+currency = account.currency  # np. "PLN", "EUR"
+# Koszt:    f"{cost:,.2f} {currency}"   → "3 584.65 PLN"
+# Wartość:  f"{value:,.2f} {currency}"  → "37 028.67 PLN"
+# ROAS:     f"{roas:.0f}%"              → "1033%" (bez waluty)
+# Kliknięcia: fmt(clicks)              → "2 923" (bez waluty)
+# Konwersje:  fmt(conv)                → "18" nie "18.0"
+```
 
 ## Sekcje per typ raportu
 
@@ -208,6 +256,69 @@ else:
 | `code_block(text)` | Blok kodu |
 | `from_markdown_string(text)` | Renderuj markdown jako PDF |
 | `save(path)` | Zapisz PDF |
+
+## Branding — logo i kolory agencji w PDF
+
+Raporty PDF mogą mieć branding agencji zamiast domyślnego stylu BDOS.
+
+### Ustawienie brandingu z URL
+
+Gdy użytkownik mówi **"Ustaw branding z https://agencja.pl"**:
+
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.integrations.branding import scrape_branding
+
+result = scrape_branding("https://agencja.pl")
+print("Branding ustawiony:")
+for k, v in result.items():
+    print(f"  {k}: {v}")
+```
+
+Scraper pobiera:
+- **Logo** — apple-touch-icon, favicon, og:image (w tej kolejności) → `my/assets/logo.png`
+- **Kolor** — theme-color, CSS --primary-color/--brand-color → hex
+- **Nazwa** — og:site_name, `<title>`
+
+Wynik zapisany w `my/branding.yaml`. Każdy kolejny PDF automatycznie go użyje.
+
+### Reset brandingu
+
+Gdy użytkownik mówi **"Zresetuj branding"** lub **"Domyślny styl PDF"**:
+
+```python
+from bdos.integrations.branding import reset_branding
+reset_branding()
+print("Branding zresetowany — PDF wraca do domyślnego stylu BDOS.")
+```
+
+### Ręczna konfiguracja
+
+Użytkownik może ręcznie edytować `my/branding.yaml`:
+
+```yaml
+company_name: "Nazwa Agencji"
+logo: my/assets/logo.png
+primary_color: "#FF5733"
+source_url: "https://agencja.pl"
+```
+
+- **company_name** — wyświetlana w nagłówku i stopce PDF (zamiast "BDOS AI")
+- **logo** — ścieżka względna od root projektu. Obsługiwane: PNG, JPG
+- **primary_color** — hex kolor → nagłówki tabel, pasek akcentowy, bullet points, linie H1
+
+### Co się zmienia w PDF z brandingiem
+
+| Element | Bez brandingu | Z brandingiem |
+|---------|---------------|---------------|
+| Pasek na górze | Niebieski (#00529B) | Kolor agencji |
+| Nagłówek | "BDOS AI \| tytuł" | "Nazwa Agencji \| tytuł" |
+| Logo | Brak | Logo agencji po lewej |
+| Nagłówki tabel | Niebieski | Kolor agencji |
+| Bullet points | Niebieski | Kolor agencji |
+| Linie H1 | Niebieskie | Kolor agencji |
+| Blockquote pasek | Niebieski | Kolor agencji |
+| Stopka | "BDOS AI \| strona N" | "Nazwa Agencji \| strona N" |
 
 ## Uwagi
 
