@@ -366,6 +366,11 @@ BDOS_HOOKS = {
     }
 }
 
+BDOS_STATUS_LINE = {
+    "type": "command",
+    "command": "python3 -m bdos.statusline 2>/dev/null || python -m bdos.statusline",
+}
+
 
 def regenerate_settings() -> str:
     """Generuj .claude/settings.json z hookami BDOS.
@@ -385,8 +390,9 @@ def regenerate_settings() -> str:
         except (json.JSONDecodeError, OSError):
             existing = {}
 
-    # Nadpisz tylko hooks, zachowaj resztę (permissions, allowedTools itp.)
+    # Nadpisz tylko hooks + statusLine, zachowaj resztę (permissions, allowedTools itp.)
     existing["hooks"] = BDOS_HOOKS["hooks"]
+    existing["statusLine"] = BDOS_STATUS_LINE
 
     SETTINGS_FILE.write_text(
         json.dumps(existing, indent=2, ensure_ascii=False) + "\n",

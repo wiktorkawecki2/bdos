@@ -97,6 +97,12 @@ def get_overdue() -> list[dict]:
     return [t for t in get_tasks() if t.get("due") and t["due"] < today]
 
 
+def get_due_today() -> list[dict]:
+    """Zadania z terminem na dziś."""
+    today = date.today().isoformat()
+    return [t for t in get_tasks() if t.get("due") == today]
+
+
 def get_due_this_week() -> list[dict]:
     """Zadania na ten tydzień (pon-niedz)."""
     today = date.today()

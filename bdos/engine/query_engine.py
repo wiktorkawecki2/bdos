@@ -443,8 +443,8 @@ class QueryEngine:
                 if m in available_metrics:
                     select_parts.append(available_metrics[m])
         else:
-            # Domyślne metryki: impressions, clicks, cost, conversions
-            for default in ["impressions", "clicks", "cost", "conversions"]:
+            # Domyślne metryki: impressions, clicks, cost, conversions, conv_value
+            for default in ["impressions", "clicks", "cost", "conversions", "conv_value"]:
                 if default in available_metrics:
                     select_parts.append(available_metrics[default])
 

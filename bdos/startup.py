@@ -52,6 +52,20 @@ def banner() -> str:
     except Exception:
         pass
 
+    # Zadania na dziś
+    try:
+        from bdos.tools.todos import get_overdue, get_due_today
+        overdue = get_overdue()
+        due_today = get_due_today()
+        total = len(overdue) + len(due_today)
+        if total > 0:
+            msg = f"Zadania: {total} na dziś"
+            if overdue:
+                msg += f" (w tym {len(overdue)} zaległych!)"
+            parts.append(msg)
+    except Exception:
+        pass
+
     return "\n".join(parts)
 
 
