@@ -508,6 +508,32 @@ def update(
     console.print()
 
 
+# --- PDF ---
+
+@app.command()
+def pdf(
+    template: str = typer.Argument(help="Szablon: onboarding"),
+    output: Optional[str] = typer.Option(None, "-o", "--output", help="Ścieżka do pliku PDF"),
+):
+    """Generuj PDF z szablonu BDOS."""
+    from bdos.integrations.pdf import generate_onboarding
+
+    templates_map = {
+        "onboarding": generate_onboarding,
+    }
+
+    if template not in templates_map:
+        console.print(f"[red]Nieznany szablon: {template}[/red]")
+        console.print(f"  Dostępne: {', '.join(templates_map.keys())}")
+        return
+
+    try:
+        path = templates_map[template](output_path=output)
+        console.print(f"\n  [green]PDF wygenerowany:[/green] [bold]{path}[/bold]\n")
+    except Exception as exc:
+        console.print(f"[red]Błąd: {exc}[/red]")
+
+
 def main():
     app()
 

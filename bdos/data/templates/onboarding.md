@@ -1,0 +1,163 @@
+# BDOS AI — Instrukcja instalacji
+
+Witaj! Ten dokument przeprowadzi Cię krok po kroku przez instalację i konfigurację systemu BDOS AI do zarządzania kampaniami Google Ads.
+
+---
+
+## 1. Skąd wziąć credentials
+
+Żeby BDOS mógł łączyć się z Google Ads, potrzebujesz **3 danych**, które sam pobierzesz z Google. Czwarta (Refresh Token) generuje się automatycznie.
+
+| # | Co | Skąd |
+|---|-----|------|
+| 1 | Developer Token | Google Ads — Centrum API |
+| 2 | Client ID | Google Cloud — Credentials |
+| 3 | Client Secret | Google Cloud — Credentials (razem z Client ID) |
+| 4 | Refresh Token | Automatycznie — przy instalacji BDOS |
+
+---
+
+### Developer Token
+
+Developer Token to klucz, który pozwala BDOS komunikować się z Google Ads API.
+
+1. Zaloguj się na konto MCC (Manager Account) w ads.google.com
+2. Kliknij **Narzędzia i ustawienia** (ikona klucza) i wybierz **Centrum API**
+3. Skopiuj **Developer Token**
+
+> Jeśli nie masz konta MCC — utwórz darmowe na ads.google.com/home/tools/manager-accounts i podłącz do niego swoje konto.
+
+> Nowy Developer Token ma status **Test** — wystarczy do przetestowania połączenia i wyciągania raportów. Żeby wprowadzać zmiany na kontach (budżety, kampanie, wykluczenia), trzeba aplikować o **Basic Access** w Centrum API. Google zazwyczaj przyznaje go w ciągu kilku dni roboczych.
+
+---
+
+### Projekt w Google Cloud
+
+Google Cloud to platforma, w której włączysz dostęp do API. Nie kosztuje.
+
+1. Wejdź na console.cloud.google.com
+2. Na samej górze kliknij listę projektów i wybierz **Nowy projekt**
+3. Wpisz dowolną nazwę (np. "BDOS") i kliknij **Utwórz**
+4. Upewnij się, że nowy projekt jest wybrany na górze strony
+
+---
+
+### Włącz Google Ads API
+
+1. W menu po lewej kliknij **APIs & Services** i potem **Library**
+2. W wyszukiwarce wpisz **Google Ads API**
+3. Kliknij wynik i wciśnij **Enable**
+
+---
+
+### Client ID i Client Secret
+
+1. W menu po lewej: **APIs & Services** i potem **Credentials**
+2. Kliknij **Create Credentials** i wybierz **OAuth client ID**
+3. Jeśli Google poprosi o skonfigurowanie OAuth consent screen:
+   - Typ: **External**
+   - Wypełnij tylko wymagane pola (nazwa aplikacji, email)
+   - Resztę pomiń i zapisz
+   - Wróć do **Credentials** i kliknij **Create Credentials** ponownie
+4. Typ aplikacji: **Desktop app** (nazwa dowolna)
+5. Kliknij **Create**
+6. Pojawi się okno z **Client ID** i **Client Secret** — zapisz oba!
+
+---
+
+## 2. Instalacja BDOS
+
+### Zainstaluj Git
+
+**Windows** — otwórz cmd (wyszukaj "cmd" w menu Start):
+
+```
+winget install Git.Git
+```
+
+**Mac** — otwórz Terminal (Cmd + Space, wpisz "Terminal"):
+
+```
+xcode-select --install
+```
+
+> Po instalacji zamknij terminal i otwórz nowy.
+
+---
+
+### Zainstaluj Claude Code
+
+**Mac / Linux:**
+
+```
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+**Windows** — otwórz cmd lub PowerShell:
+
+```
+curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
+```
+
+> Po instalacji zamknij terminal i otwórz nowy.
+
+---
+
+### Pobierz i uruchom BDOS
+
+Otwórz terminal i wpisz poniższe komendy. Link do repozytorium otrzymasz razem z tym dokumentem.
+
+```
+git clone <LINK_OD_BDOS>
+cd BDOS-AI
+claude
+```
+
+W Claude Code napisz:
+
+```
+Zainstaluj BDOS
+```
+
+System interaktywnie przeprowadzi Cię przez resztę: instalacja Pythona, pakietów, credentials i autoryzacja OAuth. Jeśli coś nie zadziała — Claude od razu to zdiagnozuje i naprawi.
+
+---
+
+## 3. Jak zacząć pracę
+
+Po zainstalowaniu — otwierasz terminal, wchodzisz do katalogu BDOS-AI i piszesz **claude**. To uruchamia Claude Code z BDOS.
+
+Przykładowe komendy (piszesz po polsku):
+
+- **"Pokaż moje konta"** — lista podpiętych kont Google Ads
+- **"Zdiagnozuj konto"** — analiza kondycji kampanii, wyniki, problemy
+- **"Jakie frazy marnują budżet?"** — analiza wyszukiwanych haseł
+- **"Porównaj wyniki tego tygodnia z poprzednim"** — porównanie okresów
+- **"Podnieś budżet kampanii Brand o 20%"** — zmiana budżetu
+- **"Wyklucz frazy: darmowe, torrent"** — negatywne słowa kluczowe
+
+---
+
+## 4. Bezpieczeństwo i odpowiedzialność
+
+BDOS AI to narzędzie wspomagające — nie autonomiczny system. Traktuj go jak bardzo zdolnego asystenta.
+
+- **Weryfikuj zmiany przed zatwierdzeniem** — system domyślnie pokazuje co zamierza zrobić i pyta o zgodę, ale Twoją odpowiedzialnością jest sprawdzenie, czy zmiana jest prawidłowa
+- **Chroń plik credentials.yaml** — zawiera Twoje klucze dostępu do Google Ads. Nie udostępniaj go nikomu i nie wklejaj jego zawartości w czaty ani maile
+- **Credentials przechowywane są lokalnie** — plik credentials.yaml znajduje się na Twoim komputerze w katalogu ~/.bdos/ i jest chroniony uprawnieniami systemowymi
+
+---
+
+## 5. Aktualizacja
+
+W Claude Code napisz:
+
+```
+Zaktualizuj BDOS
+```
+
+System pobierze najnowszą wersję i przeregeneruje pliki. Aktualizacja dotyczy tylko plików systemowych — Twoje ustawienia i konfiguracja (katalog my/) pozostają bez zmian.
+
+---
+
+> BDOS AI by Krzysztof Bycina & Karol Dziedzic. Wszelkie zmiany na kontach Google Ads wymagają potwierdzenia użytkownika. Autorzy nie ponoszą odpowiedzialności za decyzje podjęte na podstawie danych i sugestii systemu.

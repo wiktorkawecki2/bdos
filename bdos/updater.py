@@ -326,50 +326,64 @@ def _extract_command_description(path: Path) -> str:
 
 # --- Regeneracja .claude/settings.json ---
 
-# Hooki BDOS — stały zestaw, generowany przy regenerate.
-# Użytkownik nie powinien edytować tego pliku ręcznie.
-BDOS_HOOKS = {
-    "hooks": {
-        "SessionStart": [
-            {
-                "matcher": "",
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "python3 -m bdos.startup 2>/dev/null || python -m bdos.startup",
-                    }
-                ],
-            }
-        ],
-        "PostToolUse": [
-            {
-                "matcher": "Edit|Write",
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "python3 -m bdos.intent_check 2>/dev/null || python -m bdos.intent_check",
-                    }
-                ],
-            }
-        ],
-        "UserPromptSubmit": [
-            {
-                "matcher": "",
-                "hooks": [
-                    {
-                        "type": "command",
-                        "command": "python3 -m bdos.intent_remind 2>/dev/null || python -m bdos.intent_remind",
-                    }
-                ],
-            }
-        ],
-    }
-}
 
-BDOS_STATUS_LINE = {
-    "type": "command",
-    "command": "python3 -m bdos.statusline 2>/dev/null || python -m bdos.statusline",
-}
+def _python_cmd(module: str) -> str:
+    """Komenda do uruchomienia modułu Pythona z aktualnego interpretera.
+
+    Używa sys.executable (pełna ścieżka do Pythona z venv),
+    żeby hooki nie trafiały na systemowy Python.
+    """
+    exe = sys.executable.replace("\\", "/")
+    return f'"{exe}" -m {module}'
+
+
+def _build_hooks() -> dict:
+    """Zbuduj hooki BDOS z pełną ścieżką do interpretera."""
+    return {
+        "hooks": {
+            "SessionStart": [
+                {
+                    "matcher": "",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": _python_cmd("bdos.startup"),
+                        }
+                    ],
+                }
+            ],
+            "PostToolUse": [
+                {
+                    "matcher": "Edit|Write",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": _python_cmd("bdos.intent_check"),
+                        }
+                    ],
+                }
+            ],
+            "UserPromptSubmit": [
+                {
+                    "matcher": "",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": _python_cmd("bdos.intent_remind"),
+                        }
+                    ],
+                }
+            ],
+        }
+    }
+
+
+def _build_status_line() -> dict:
+    """Zbuduj statusLine z pełną ścieżką do interpretera."""
+    return {
+        "type": "command",
+        "command": _python_cmd("bdos.statusline"),
+    }
 
 
 def regenerate_settings() -> str:
@@ -391,8 +405,8 @@ def regenerate_settings() -> str:
             existing = {}
 
     # Nadpisz tylko hooks + statusLine, zachowaj resztę (permissions, allowedTools itp.)
-    existing["hooks"] = BDOS_HOOKS["hooks"]
-    existing["statusLine"] = BDOS_STATUS_LINE
+    existing["hooks"] = _build_hooks()["hooks"]
+    existing["statusLine"] = _build_status_line()
 
     SETTINGS_FILE.write_text(
         json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
