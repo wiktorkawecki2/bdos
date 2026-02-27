@@ -44,17 +44,22 @@ def _accounts_section() -> str | None:
 
 
 def _todo_section() -> str | None:
-    """Zadania na dziś + zaległe."""
+    """Zadania: zaległe/dziś (czerwone) lub nadchodzące."""
     try:
-        from bdos.tools.todos import get_overdue, get_due_today
+        from bdos.tools.todos import get_overdue, get_due_today, get_tasks
         overdue = get_overdue()
         due_today = get_due_today()
-        total = len(overdue) + len(due_today)
-        if total == 0:
-            return None
-        if overdue:
-            return _red(f"\u26a0 {len(overdue)} zaleg\u0142e") + f" + {len(due_today)} dzi\u015b" if due_today else _red(f"\u26a0 {len(overdue)} zaleg\u0142e")
-        return f"{total} zada\u0144 dzi\u015b"
+        urgent = len(overdue) + len(due_today)
+        if urgent > 0:
+            if overdue:
+                return _red(f"\u26a0 {urgent} dzi\u015b")
+            return f"{urgent} dzi\u015b"
+        # Nadchodzące (pending, nie-overdue, nie-dziś)
+        all_pending = get_tasks()
+        upcoming = len(all_pending) - urgent
+        if upcoming > 0:
+            return f"{upcoming} zadanie wkr\u00f3tce" if upcoming == 1 else f"{upcoming} zada\u0144 wkr\u00f3tce"
+        return None
     except Exception:
         return None
 
