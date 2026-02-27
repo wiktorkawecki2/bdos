@@ -143,7 +143,7 @@ Tego nie musisz nigdzie szukać. Przy instalacji BDOS system otworzy przeglądar
 
 ---
 
-**Masz Developer Token, Client ID i Client Secret?** Wróć do [Instalacji](#instalacja) — napisz `Zainstaluj BDOS` i podaj te dane gdy system o nie poprosi.
+**Masz Developer Token, Client ID i Client Secret?** Podczas instalacji BDOS podasz je w terminalu. Trafiają do pliku `~/.bdos/credentials.yaml` — to zwykły plik tekstowy, który w każdej chwili możesz otworzyć i bezpiecznie edytować w Notatniku.
 
 ---
 
