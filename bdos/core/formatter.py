@@ -13,6 +13,7 @@ class QueryResult:
     execution_ms: int
     account_id: str
     date_range: tuple[str, str]
+    cache_age_minutes: int | None = None
 
 
 @dataclass

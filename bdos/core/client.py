@@ -329,6 +329,10 @@ class AdsClient:
         customer_id = self.account.id.replace("-", "")
         response = service.mutate(customer_id=customer_id, mutate_operations=operations)
 
+        # Auto-clear cache konta po mutacji
+        if self.store:
+            self.store.cache_clear(account_id=self.account.id)
+
         # Auto-label: dodaj BDOS:DD.MM do zmienionych kampanii
         if not self.account.skip_labels:
             self._auto_label_campaigns(operations)

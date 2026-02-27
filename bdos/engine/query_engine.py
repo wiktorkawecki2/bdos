@@ -580,6 +580,8 @@ class QueryEngine:
         if use_cache:
             cached = self.store.cache_get(self.client.account.id, gaql, dr[0], dr[1])
             if cached:
+                created = datetime.fromisoformat(cached.created_at)
+                age_min = int((datetime.now() - created).total_seconds() / 60)
                 data = cached.data
                 if need_aggregate:
                     data = self._aggregate_daily_rows(data, entity)
@@ -589,7 +591,8 @@ class QueryEngine:
                 return QueryResult(
                     data=data, gaql=gaql, row_count=len(data),
                     from_cache=True, execution_ms=0,
-                    account_id=self.client.account.id, date_range=dr
+                    account_id=self.client.account.id, date_range=dr,
+                    cache_age_minutes=age_min,
                 )
 
         # Execute — z mapowaniem pól SCHEMA
