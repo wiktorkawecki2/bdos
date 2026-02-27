@@ -78,48 +78,72 @@ Skrypt automatycznie zainstaluje Python, zależności, przygotuje przestrzeń u�
 
 ## Skąd wziąć credentials
 
-Żeby BDOS mógł łączyć się z Google Ads, potrzebujesz kilku rzeczy z Google. Poniżej krok po kroku skąd je wziąć.
+Żeby BDOS mógł łączyć się z Google Ads, potrzebujesz **3 rzeczy**, które sam pobierzesz z Google. Czwarta (Refresh Token) generuje się automatycznie podczas instalacji.
 
-### 1. Developer Token (z konta MCC)
+| # | Co | Skąd |
+|---|-----|------|
+| 1 | Developer Token | Google Ads → Centrum API |
+| 2 | Client ID | Google Cloud → Credentials |
+| 3 | Client Secret | Google Cloud → Credentials (razem z Client ID) |
+| 4 | Refresh Token | **Automatycznie** — przy instalacji BDOS |
 
-Developer Token to klucz, który pozwala aplikacji komunikować się z Google Ads API.
+Poniżej krok po kroku jak to zrobić. Jeśli nigdy tego nie robiłeś — spokojnie, to jednorazowa konfiguracja.
 
-1. Zaloguj się na swoje **konto MCC** (Manager Account) w Google Ads
-2. Kliknij **Narzędzia i ustawienia** (ikona klucza) → **Centrum API**
-3. Skopiuj swój **Developer Token**
+### 1. Developer Token
 
-> Nie masz konta MCC? Utwórz je na [ads.google.com/home/tools/manager-accounts](https://ads.google.com/home/tools/manager-accounts/). To darmowe konto do zarządzania innymi kontami.
+Developer Token to klucz, który pozwala BDOS komunikować się z Google Ads.
 
-> Nowy token ma status **Test** — to wystarczy do pracy z własnymi kontami (do 5 kont). Status "Basic" możesz uzyskać później.
+**Jeśli masz konto MCC (Manager Account):**
+1. Zaloguj się na konto MCC w [ads.google.com](https://ads.google.com/)
+2. Kliknij **Narzędzia i ustawienia** (ikona klucza u góry) → **Centrum API**
+3. Skopiuj **Developer Token**
+
+**Jeśli masz zwykłe konto Google Ads (bez MCC):**
+1. Zaloguj się w [ads.google.com](https://ads.google.com/)
+2. Kliknij **Narzędzia i ustawienia** → **Centrum API**
+3. Jeśli nie widzisz "Centrum API" — musisz najpierw złożyć wniosek o dostęp do API (Google wymaga konta MCC do wydania Developer Token). Utwórz darmowe konto MCC na [ads.google.com/home/tools/manager-accounts](https://ads.google.com/home/tools/manager-accounts/) i podłącz do niego swoje konto
+
+> Nowy Developer Token ma status **Test** — to wystarczy do pracy z własnymi kontami (do 5). Status "Basic" możesz uzyskać później.
 
 ### 2. Projekt w Google Cloud
 
+Google Cloud to platforma, w której włączysz dostęp do API. Nie kosztuje — potrzebujesz tylko konta Google.
+
 1. Wejdź na [console.cloud.google.com](https://console.cloud.google.com/)
-2. Na górze kliknij listę projektów → **Nowy projekt**
-3. Nazwa dowolna (np. "BDOS") → **Utwórz**
+2. Na samej górze kliknij listę projektów → **Nowy projekt**
+3. Wpisz dowolną nazwę (np. "BDOS") → **Utwórz**
+4. Upewnij się, że nowy projekt jest wybrany na górze strony
 
 ### 3. Włącz Google Ads API
 
-1. W Google Cloud Console przejdź do **APIs & Services** → **Library**
-2. Wyszukaj **"Google Ads API"**
-3. Kliknij → **Enable**
+Teraz musisz powiedzieć Google Cloud, że Twój projekt będzie korzystał z Google Ads API.
 
-### 4. OAuth Credentials (Client ID i Client Secret)
+1. W menu po lewej kliknij **APIs & Services** → **Library**
+2. W wyszukiwarce wpisz **"Google Ads API"**
+3. Kliknij wynik → **Enable**
 
-1. Przejdź do **APIs & Services** → **Credentials**
+### 4. Client ID i Client Secret
+
+To dane, które pozwalają BDOS logować się w Twoim imieniu.
+
+1. W menu po lewej: **APIs & Services** → **Credentials**
 2. Kliknij **Create Credentials** → **OAuth client ID**
-3. Jeśli pojawi się prośba o skonfigurowanie "OAuth consent screen" — zrób to najpierw (typ: External, wypełnij tylko wymagane pola)
+3. Jeśli Google poprosi o skonfigurowanie **"OAuth consent screen"** — zrób to najpierw:
+   - Typ: **External**
+   - Wypełnij tylko wymagane pola (nazwa aplikacji, email)
+   - Resztę pomiń → **Save**
+   - Wróć do **Credentials** → **Create Credentials** → **OAuth client ID**
 4. Typ aplikacji: **Desktop app** (nazwa dowolna)
 5. Kliknij **Create**
-6. Zapisz **Client ID** i **Client Secret** — będą potrzebne przy instalacji
+6. Pojawi się okno z **Client ID** i **Client Secret** — zapisz oba
 
 ### 5. Refresh Token
 
-Tego nie musisz generować ręcznie. Przy instalacji BDOS (`bdos auth`) system otworzy przeglądarkę, zalogujesz się na konto Google i token zostanie wygenerowany automatycznie.
+Tego nie musisz nigdzie szukać. Przy instalacji BDOS system otworzy przeglądarkę, zalogujesz się na swoje konto Google i token wygeneruje się automatycznie.
 
 ---
 
-**Masz już Developer Token, Client ID i Client Secret?** Wróć do [Instalacji](#instalacja) — wpisz w Claude Code `Zainstaluj BDOS` i podaj te dane gdy system o nie poprosi.
+**Masz Developer Token, Client ID i Client Secret?** Wróć do [Instalacji](#instalacja) — wpisz w Claude Code `Zainstaluj BDOS` i podaj te dane gdy system o nie poprosi.
 
 ---
 
