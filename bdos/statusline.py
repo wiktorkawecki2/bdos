@@ -20,11 +20,6 @@ def _green(text: str) -> str:
     return _ansi("32", text)
 
 
-def _logo() -> str:
-    """BDOS.ai jako ANSI badge — zielony bold na czarnym tle, jak logo."""
-    return "\033[1;92;40m BDOS\033[0;32;40m.ai \033[0m"
-
-
 def _yellow(text: str) -> str:
     return _ansi("33", text)
 
@@ -35,6 +30,11 @@ def _red(text: str) -> str:
 
 def _dim(text: str) -> str:
     return _ansi("2", text)
+
+
+def _logo() -> str:
+    """BDOS.ai — zielony badge jak logo."""
+    return "\033[1;92;40m BDOS\033[0;32;40m.ai \033[0m"
 
 
 def _accounts_section() -> str | None:
