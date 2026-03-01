@@ -20,6 +20,11 @@ def _green(text: str) -> str:
     return _ansi("32", text)
 
 
+def _logo() -> str:
+    """BDOS.ai jako ANSI badge — zielony bold na czarnym tle, jak logo."""
+    return "\033[1;92;40m BDOS\033[0;32;40m.ai \033[0m"
+
+
 def _yellow(text: str) -> str:
     return _ansi("33", text)
 
@@ -94,7 +99,7 @@ def main() -> None:
     except Exception:
         data = {}
 
-    parts: list[str] = [_bold("BDOS AI")]
+    parts: list[str] = [_logo()]
 
     # Todo
     todo = _todo_section()

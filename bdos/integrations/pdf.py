@@ -17,16 +17,16 @@ from fpdf import FPDF
 logging.getLogger("fontTools.subset").setLevel(logging.ERROR)
 
 
-# --- Kolory ---
-COLOR_ACCENT = (0, 82, 155)        # #00529B — akcent (niebieski)
-COLOR_DARK = (26, 26, 46)          # #1a1a2e — nagłówki
-COLOR_TEXT = (40, 40, 40)          # tekst główny
-COLOR_GRAY = (120, 120, 120)      # stopka, drobne
-COLOR_TABLE_HDR = (0, 82, 155)    # tło nagłówka tabeli — niebieski
-COLOR_TABLE_ALT = (232, 240, 250) # co drugi wiersz tabeli — jasny niebieski
-COLOR_NOTE_BG = (230, 230, 235)   # tło blockquote — widoczne szare
-COLOR_NOTE_BAR = (0, 82, 155)     # pasek blockquote — niebieski
-COLOR_CODE_BG = (240, 240, 240)   # tło kodu
+# --- Kolory BDOS (domyślne — zielony neon jak logo) ---
+COLOR_ACCENT = (0, 180, 60)         # #00B43C — akcent BDOS (zielony neon, czytelny na białym)
+COLOR_DARK = (26, 26, 46)           # #1a1a2e — nagłówki
+COLOR_TEXT = (40, 40, 40)           # tekst główny
+COLOR_GRAY = (120, 120, 120)       # stopka, drobne
+COLOR_TABLE_HDR = (0, 180, 60)     # tło nagłówka tabeli — zielony BDOS
+COLOR_TABLE_ALT = (230, 247, 235)  # co drugi wiersz tabeli — jasny zielony
+COLOR_NOTE_BG = (230, 230, 235)    # tło blockquote — widoczne szare
+COLOR_NOTE_BAR = (0, 180, 60)      # pasek blockquote — zielony BDOS
+COLOR_CODE_BG = (240, 240, 240)    # tło kodu
 COLOR_WHITE = (255, 255, 255)
 
 
@@ -201,8 +201,22 @@ class BdosPdf(FPDF):
         self._brand_color: tuple[int, int, int] | None = None
         self._load_branding()
 
+        # Page map — śledzi co trafia na którą stronę (heading → page)
+        self._page_map: list[tuple[int, int, str, float]] = []  # (page, level, text, y_pos)
+        self._content_map: list[tuple[int, str, str, float]] = []  # (page, type, preview, y_pos)
+
     def _load_branding(self):
-        """Wczytaj branding z my/branding.yaml (jeśli istnieje)."""
+        """Wczytaj branding z my/branding.yaml (jeśli istnieje).
+
+        Gdy brak brandingu klienta → domyślne logo BDOS z bdos/data/assets/.
+        Gdy klient ustawił branding → jego logo/kolory nadpisują domyślne.
+        """
+        # Domyślne logo BDOS — zawsze dostępne
+        bdos_logo = Path(__file__).resolve().parent.parent / "data" / "assets" / "bdos-logo.png"
+        if bdos_logo.exists():
+            self._brand_logo = bdos_logo
+
+        # Branding klienta nadpisuje domyślne
         try:
             from bdos.integrations.branding import load_branding, hex_to_rgb
         except ImportError:
@@ -223,7 +237,7 @@ class BdosPdf(FPDF):
             except ValueError:
                 pass
 
-        # Logo — rozwiąż ścieżkę względną od project root
+        # Logo klienta — nadpisuje logo BDOS
         if branding.get("logo"):
             project_root = Path(__file__).resolve().parent.parent.parent
             logo = project_root / branding["logo"]
@@ -236,39 +250,50 @@ class BdosPdf(FPDF):
         return self._brand_color or COLOR_ACCENT
 
     @property
+    def _accent_light(self) -> tuple[int, int, int]:
+        """Jasny wariant akcentu — tło naprzemiennych wierszy tabeli."""
+        r, g, b = self._accent
+        # Mieszaj z białym (90% biały, 10% akcent)
+        return (230 + r // 10, 230 + g // 10, 230 + b // 10)
+
+    @property
     def _header_label(self) -> str:
         """Nazwa w nagłówku — firma z brandingu lub BDOS AI."""
         return self._brand_name or "BDOS AI"
 
     def header(self):
         accent = self._accent
+        bar_h = 18  # mm — wysokość czarnego paska nagłówka
 
-        # Kolorowy pasek na górze
+        # Czarny pasek na pełną szerokość — czysta czerń jak tło logo BDOS
+        self.set_fill_color(0, 0, 0)
+        self.rect(0, 0, self.w, bar_h, style="F")
+
+        # Cienka linia akcentowa pod paskiem
         self.set_fill_color(*accent)
-        self.rect(0, 0, self.w, 3, style="F")
+        self.rect(0, bar_h, self.w, 0.8, style="F")
 
-        self.set_y(6)
-
-        # Logo (jeśli jest) — oblicz szerokość proporcjonalnie do h=8mm
+        # Logo (jeśli jest) — wycentrowane pionowo w pasku
+        logo_h = 12  # mm — większe logo, widać "Bycina Dziedzic"
+        logo_y = (bar_h - logo_h) / 2
         x_after_logo = self.l_margin
         if self._brand_logo:
             try:
-                logo_h = 8  # mm
-                info = self.image(str(self._brand_logo), x=self.l_margin, y=5, h=logo_h)
-                # fpdf2 image() zwraca rendered width
-                logo_w = info["rendered_width"] if isinstance(info, dict) else logo_h * 2
-                x_after_logo = self.l_margin + logo_w + 3  # logo + 3mm margines
+                info = self.image(str(self._brand_logo), x=self.l_margin, y=logo_y, h=logo_h)
+                logo_w = info["rendered_width"] if isinstance(info, dict) else logo_h * 2.6
+                x_after_logo = self.l_margin + logo_w + 3
             except Exception:
-                pass  # uszkodzony plik → pomijaj logo
+                pass
 
+        # Tytuł dokumentu obok logo — zielony jak czcionka logo
+        self.set_y(logo_y)
         self.set_x(x_after_logo)
         self.set_font(self._font_name, style="B", size=9)
         self.set_text_color(*accent)
-        self.cell(0, 8, f"{self._header_label}  |  {self._doc_title}", align="L",
+        self.cell(0, logo_h, self._doc_title, align="L",
                   new_x="LMARGIN", new_y="NEXT")
-        self.set_draw_color(*COLOR_TABLE_ALT)
-        self.line(self.l_margin, self.get_y(), self.w - self.r_margin, self.get_y())
-        self.ln(4)
+
+        self.set_y(bar_h + 3)  # treść zaczyna się pod paskiem
 
     def footer(self):
         self.set_y(-15)
@@ -278,6 +303,11 @@ class BdosPdf(FPDF):
         self.cell(0, 10, f"{label}  |  strona {self.page_no()}", align="C")
 
     # --- Metody pomocnicze ---
+
+    def _track(self, elem_type: str, preview: str):
+        """Rejestruj element na mapie stron (do weryfikacji layoutu)."""
+        text = preview[:60].replace("\n", " ")
+        self._content_map.append((self.page, elem_type, text, round(self.get_y(), 1)))
 
     def _ensure_space(self, min_mm: float):
         """Jeśli na stronie zostało mniej niż min_mm mm, przejdź na nową stronę.
@@ -295,11 +325,14 @@ class BdosPdf(FPDF):
         spacing_before = {1: 10, 2: 8, 3: 5}.get(level, 5)
 
         # Wymagaj min. miejsca: nagłówek + trochę treści pod spodem
-        min_space = {1: 45, 2: 35, 3: 30}.get(level, 30)
+        min_space = {1: 45, 2: 35, 3: 22}.get(level, 22)
         self._ensure_space(min_space)
 
         if self.get_y() > 20:
             self.ln(spacing_before)
+
+        # Tracking — zapisz na której stronie i pozycji Y wylądował nagłówek
+        self._page_map.append((self.page, level, text, round(self.get_y(), 1)))
 
         if level == 1:
             # H1 — duży, z kolorową linią pod spodem
@@ -330,7 +363,16 @@ class BdosPdf(FPDF):
 
     def paragraph(self, text: str):
         """Akapit tekstu z obsługą **bold** (markdown=True w fpdf2)."""
+        self._track("para", text)
         self._reset_font()
+        # Oszacuj wysokość: ~6mm na linię, ~90 znaków na linię
+        usable_w = self.w - self.l_margin - self.r_margin
+        chars_per_line = max(usable_w / 2.2, 40)  # przybliżenie
+        n_lines = max(1, len(text) / chars_per_line)
+        est_h = n_lines * 6 + 3
+        # Jeśli akapit jest krótki (<50mm) i nie mieści się — przenieś w całości
+        if est_h < 50:
+            self._ensure_space(est_h)
         self.multi_cell(w=0, h=6, text=text, markdown=True,
                         new_x="LMARGIN", new_y="NEXT")
         self.ln(3)
@@ -365,6 +407,10 @@ class BdosPdf(FPDF):
     def numbered_list(self, items: list[str]):
         """Lista numerowana z obsługą **bold**."""
         self._reset_font()
+        # Jeśli cała lista jest krótka — sprawdź czy mieści się na stronie
+        est_h = len(items) * 8 + 4  # ~8mm per item + padding
+        if est_h < 60:
+            self._ensure_space(est_h)
         for i, item in enumerate(items, 1):
             self.set_x(self.l_margin + 4)
             prefix = f"{i}. "
@@ -380,6 +426,10 @@ class BdosPdf(FPDF):
     def bullet_list(self, items: list[str]):
         """Lista z bulletami z obsługą **bold**."""
         self._reset_font()
+        # Jeśli cała lista jest krótka — sprawdź czy mieści się na stronie
+        est_h = len(items) * 8 + 4
+        if est_h < 60:
+            self._ensure_space(est_h)
         for item in items:
             self.set_x(self.l_margin + 4)
             self.set_text_color(*self._accent)
@@ -459,7 +509,7 @@ class BdosPdf(FPDF):
         self.set_text_color(*COLOR_TEXT)
         for row_idx, row in enumerate(rows):
             if row_idx % 2 == 0:
-                self.set_fill_color(*COLOR_TABLE_ALT)
+                self.set_fill_color(*self._accent_light)
                 fill = True
             else:
                 fill = False
@@ -474,13 +524,18 @@ class BdosPdf(FPDF):
 
     def code_block(self, text: str):
         """Blok kodu — monospace na szarym tle."""
-        self._ensure_space(20)
+        self._track("code", text)
+        lines = text.split("\n")
+        est_h = len(lines) * 5 + 8  # 5mm per line + padding
+        # Jeśli blok mieści się na jednej stronie — nie dziel go
+        if est_h < 120:
+            self._ensure_space(est_h)
         self.ln(2)
         self.set_fill_color(*COLOR_CODE_BG)
         self.set_font(self._font_name, size=8)
         self.set_text_color(60, 60, 60)
 
-        for line in text.split("\n"):
+        for line in lines:
             self.set_x(self.l_margin + 4)
             self.cell(w=self.w - self.l_margin - self.r_margin - 8, h=5,
                       text=line, fill=True, new_x="LMARGIN", new_y="NEXT")
@@ -506,6 +561,88 @@ class BdosPdf(FPDF):
         self._parse_md(text)
         return self
 
+    def _estimate_section_height(self, lines: list[str], start: int) -> float:
+        """Oszacuj wysokość sekcji od start do następnego nagłówka (w mm).
+
+        Liczy: akapity, code blocki, listy, blockquote, tabele, separatory.
+        Używane do look-ahead przy page break decisions.
+        """
+        h = 0.0
+        i = start
+        while i < len(lines):
+            line = lines[i]
+            if not line.strip():
+                i += 1
+                continue
+            # Następny nagłówek = koniec sekcji
+            if re.match(r"^#{1,3}\s+", line):
+                break
+            # Separator
+            if re.match(r"^-{3,}\s*$", line):
+                h += 8
+                i += 1
+                continue
+            # Code block
+            if line.strip().startswith("```"):
+                i += 1
+                code_lines = 0
+                while i < len(lines) and not lines[i].strip().startswith("```"):
+                    code_lines += 1
+                    i += 1
+                i += 1
+                h += code_lines * 5 + 8
+                continue
+            # Tabela
+            if "|" in line and line.strip().startswith("|"):
+                table_rows = 0
+                while i < len(lines) and "|" in lines[i] and lines[i].strip().startswith("|"):
+                    table_rows += 1
+                    i += 1
+                h += table_rows * 8 + 8
+                continue
+            # Blockquote
+            if line.strip().startswith(">"):
+                quote_len = 0
+                while i < len(lines) and lines[i].strip().startswith(">"):
+                    quote_len += len(lines[i])
+                    i += 1
+                h += max(15, quote_len / 12)
+                continue
+            # Lista numerowana
+            if re.match(r"^\d+\.\s+", line):
+                while i < len(lines) and re.match(r"^\d+\.\s+", lines[i]):
+                    h += 8
+                    i += 1
+                h += 4
+                continue
+            # Sub-lista
+            if re.match(r"^\s{2,}[-*]\s+", line):
+                while i < len(lines) and re.match(r"^\s{2,}[-*]\s+", lines[i]):
+                    h += 7
+                    i += 1
+                continue
+            # Lista z - lub *
+            if re.match(r"^\s*[-*]\s+", line):
+                while i < len(lines) and re.match(r"^\s*[-*]\s+", lines[i]):
+                    h += 8
+                    i += 1
+                h += 4
+                continue
+            # Akapit
+            para_len = 0
+            while (i < len(lines) and lines[i].strip()
+                   and not re.match(r"^#{1,3}\s+", lines[i])
+                   and not re.match(r"^-{3,}\s*$", lines[i])
+                   and not lines[i].strip().startswith("```")
+                   and not lines[i].strip().startswith(">")
+                   and not re.match(r"^\d+\.\s+", lines[i])
+                   and not re.match(r"^\s*[-*]\s+", lines[i])
+                   and not ("|" in lines[i] and lines[i].strip().startswith("|"))):
+                para_len += len(lines[i])
+                i += 1
+            h += max(9, para_len / 12)
+        return h
+
     def _parse_md(self, text: str):
         """Parsuj markdown i renderuj elementy."""
         lines = text.split("\n")
@@ -519,10 +656,17 @@ class BdosPdf(FPDF):
                 i += 1
                 continue
 
-            # Nagłówek
+            # Nagłówek — z look-ahead: oszacuj wysokość sekcji po nagłówku
             m = re.match(r"^(#{1,3})\s+(.+)", line)
             if m:
                 level = len(m.group(1))
+                # Look-ahead: ile zajmie treść po nagłówku (do następnego nagłówka)?
+                section_h = self._estimate_section_height(lines, i + 1)
+                # Nagłówek + treść: jeśli sekcja jest krótka, trzymaj razem
+                heading_h = {1: 20, 2: 16, 3: 12}.get(level, 12)
+                total = heading_h + section_h
+                if total < 120:  # sekcja mieści się na stronie → nie dziel
+                    self._ensure_space(total)
                 self.heading(self._strip_md(m.group(2)), level=level)
                 i += 1
                 continue
@@ -530,7 +674,7 @@ class BdosPdf(FPDF):
             # Separator ---
             if re.match(r"^-{3,}\s*$", line):
                 self.ln(2)
-                self.set_draw_color(*COLOR_TABLE_ALT)
+                self.set_draw_color(*self._accent_light)
                 y = self.get_y()
                 self.line(self.l_margin, y, self.w - self.r_margin, y)
                 self.ln(4)
@@ -656,6 +800,68 @@ class BdosPdf(FPDF):
         self.set_font(self._font_name, size=10)
         self.set_text_color(*COLOR_TEXT)
 
+    def verify_layout(self, expected: dict[int, list[str]] | None = None,
+                       verbose: bool = False) -> str:
+        """Pokaż mapę stron — które nagłówki i treści trafiły na którą stronę.
+
+        Args:
+            expected: Opcjonalny dict {nr_strony: [fragmenty tekstu — nagłówki lub treść]}.
+                      Weryfikuje czy fragmenty są na właściwych stronach.
+            verbose: Jeśli True, pokazuj też paragrafy i code blocki (nie tylko nagłówki).
+
+        Returns:
+            Czytelna mapa stron. Przy weryfikacji rzuca ValueError gdy layout się nie zgadza.
+        """
+        # Zbierz wszystkie elementy w jedną listę, sortowaną po (page, y)
+        all_items: list[tuple[int, float, str, str]] = []  # (page, y, type, text)
+        for page, level, text, y in self._page_map:
+            all_items.append((page, y, f"h{level}", text))
+        for page, elem_type, preview, y in self._content_map:
+            all_items.append((page, y, elem_type, preview))
+        all_items.sort(key=lambda x: (x[0], x[1]))
+
+        lines = []
+        current_page = 0
+        for page, y, etype, text in all_items:
+            if not verbose and etype in ("para", "code"):
+                continue
+            if page != current_page:
+                current_page = page
+                lines.append(f"--- Strona {page} ---")
+            indent = "    " if etype in ("para", "code") else "  "
+            lines.append(f"{indent}{etype}: {text}  (y={y}mm)")
+
+        result = "\n".join(lines)
+
+        if expected:
+            # Zbierz WSZYSTKIE teksty per strona (nagłówki + treść)
+            page_texts: dict[int, list[str]] = {}
+            for page, _, _, text in all_items:
+                page_texts.setdefault(page, []).append(text)
+
+            errors = []
+            for page_num, fragments in expected.items():
+                actual_joined = " ".join(page_texts.get(page_num, [])).lower()
+                for frag in fragments:
+                    if frag.lower() not in actual_joined:
+                        found_on = None
+                        for p, texts in page_texts.items():
+                            if any(frag.lower() in t.lower() for t in texts):
+                                found_on = p
+                                break
+                        errors.append(
+                            f'"{frag}" — oczekiwano strona {page_num}, '
+                            f'{"jest na stronie " + str(found_on) if found_on else "nie znaleziono"}'
+                        )
+            if errors:
+                raise ValueError(
+                    f"Layout PDF nie zgadza się z oczekiwaniami:\n"
+                    + "\n".join(f"  - {e}" for e in errors)
+                    + f"\n\nAktualna mapa:\n{result}"
+                )
+
+        return result
+
     def save(self, path: str | Path):
         """Zapisz PDF do pliku."""
         path = Path(path)
@@ -742,7 +948,9 @@ def generate_report(
 
 
 def generate_onboarding(output_path: Optional[str | Path] = None) -> Path:
-    """Generuj PDF onboardingowy z szablonu.
+    """Generuj PDF onboardingowy z szablonu — w kolorystyce BDOS.
+
+    Używa logo i kolorów BDOS (zielony neon + ciemne tło) zamiast brandingu agencji.
 
     Args:
         output_path: Ścieżka docelowa. Domyślnie: onboarding.pdf w bieżącym katalogu.
@@ -760,6 +968,29 @@ def generate_onboarding(output_path: Optional[str | Path] = None) -> Path:
         raise FileNotFoundError(f"Brak szablonu: {template}")
 
     pdf = BdosPdf(title="Instrukcja instalacji")
+
+    # Onboarding = dokument systemu → ZAWSZE branding BDOS, ignoruj branding klienta
+    pdf._brand_name = None          # → "BDOS AI"
+    pdf._brand_color = None         # → domyślny zielony COLOR_ACCENT
+    bdos_logo = Path(__file__).resolve().parent.parent / "data" / "assets" / "bdos-logo.png"
+    if bdos_logo.exists():
+        pdf._brand_logo = bdos_logo
+
     pdf.from_markdown(template)
+
+    # Weryfikacja layoutu — sprawdź że kluczowe sekcje są na właściwych stronach
+    # i żadna treść nie jest odcięta od nagłówka
+    expected = {
+        1: ["Instrukcja instalacji", "credentials", "Developer Token", "Projekt w Google Cloud"],
+        2: ["Client ID", "Instalacja BDOS", "Zainstaluj Git"],
+        3: ["Zainstaluj Claude Code", "curl -fsSL", "Pobierz i uruchom", "Jak zacząć"],
+        4: ["Bezpieczeństwo", "Aktualizacja"],
+    }
+    import logging as _log
+    try:
+        pdf.verify_layout(expected)
+    except ValueError as e:
+        _log.getLogger("bdos.pdf").warning("Onboarding layout shifted: %s", e)
+
     pdf.save(output_path)
     return output_path

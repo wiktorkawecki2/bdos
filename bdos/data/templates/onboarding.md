@@ -1,6 +1,6 @@
 # BDOS AI — Instrukcja instalacji
 
-Witaj! Ten dokument przeprowadzi Cię krok po kroku przez instalację i konfigurację systemu BDOS AI do zarządzania kampaniami Google Ads.
+Cześć! Ten dokument przeprowadzi Cię krok po kroku przez instalację i konfigurację systemu BDOS AI do zarządzania kampaniami Google Ads.
 
 ---
 
@@ -15,8 +15,6 @@ Witaj! Ten dokument przeprowadzi Cię krok po kroku przez instalację i konfigur
 | 3 | Client Secret | Google Cloud — Credentials (razem z Client ID) |
 | 4 | Refresh Token | Automatycznie — przy instalacji BDOS |
 
----
-
 ### Developer Token
 
 Developer Token to klucz, który pozwala BDOS komunikować się z Google Ads API.
@@ -25,11 +23,7 @@ Developer Token to klucz, który pozwala BDOS komunikować się z Google Ads API
 2. Kliknij **Narzędzia i ustawienia** (ikona klucza) i wybierz **Centrum API**
 3. Skopiuj **Developer Token**
 
-> Jeśli nie masz konta MCC — utwórz darmowe na ads.google.com/home/tools/manager-accounts i podłącz do niego swoje konto.
-
-> Nowy Developer Token ma status **Test** — wystarczy do przetestowania połączenia i wyciągania raportów. Żeby wprowadzać zmiany na kontach (budżety, kampanie, wykluczenia), trzeba aplikować o **Basic Access** w Centrum API. Google zazwyczaj przyznaje go w ciągu kilku dni roboczych.
-
----
+> Nie masz konta MCC? Utwórz darmowe na ads.google.com/home/tools/manager-accounts. Nowy Developer Token ma status **Test** — wystarczy do raportów. Do zmian na kontach (budżety, kampanie) potrzebny **Basic Access** — aplikujesz w Centrum API, Google przyznaje go w kilka dni.
 
 ### Projekt w Google Cloud
 
@@ -40,15 +34,11 @@ Google Cloud to platforma, w której włączysz dostęp do API. Nie kosztuje.
 3. Wpisz dowolną nazwę (np. "BDOS") i kliknij **Utwórz**
 4. Upewnij się, że nowy projekt jest wybrany na górze strony
 
----
-
 ### Włącz Google Ads API
 
 1. W menu po lewej kliknij **APIs & Services** i potem **Library**
 2. W wyszukiwarce wpisz **Google Ads API**
 3. Kliknij wynik i wciśnij **Enable**
-
----
 
 ### Client ID i Client Secret
 
@@ -83,8 +73,6 @@ xcode-select --install
 
 > Po instalacji zamknij terminal i otwórz nowy.
 
----
-
 ### Zainstaluj Claude Code
 
 **Mac / Linux:**
@@ -100,8 +88,6 @@ curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del in
 ```
 
 > Po instalacji zamknij terminal i otwórz nowy.
-
----
 
 ### Pobierz i uruchom BDOS
 
