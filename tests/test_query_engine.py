@@ -290,7 +290,7 @@ class TestAggregation:
         assert engine._aggregate_daily_rows([], "campaigns") == []
 
     def test_aggregate_preserves_non_metric_fields(self, engine):
-        """Pola nie-metryczne (status, bid_strategy) zachowane."""
+        """Stabilne pola (name, status) zachowane, niestabilne (bid_strategy) skipowane."""
         data = [
             {"name": "C", "status": "enabled", "bid_strategy": "maximize_conversion_value",
              "cost": 50, "clicks": 10, "impressions": 500,
@@ -298,7 +298,8 @@ class TestAggregation:
         ]
         result = engine._aggregate_daily_rows(data, "campaigns")
         assert result[0]["status"] == "enabled"
-        assert result[0]["bid_strategy"] == "maximize_conversion_value"
+        # bid_strategy jest niestabilne (zmienia się w trakcie okresu) — nie jest kluczem grupowania
+        assert "bid_strategy" not in result[0]
 
     def test_parse_sort_params(self):
         """_parse_sort_params parsuje 'cost desc' poprawnie."""

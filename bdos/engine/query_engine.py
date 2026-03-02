@@ -259,6 +259,7 @@ SCHEMA: dict[str, dict] = {
             "clicks": "metrics.clicks",
             "cost": "metrics.cost_micros",
             "conversions": "metrics.conversions_by_conversion_date",
+            "conv_value": "metrics.conversions_value_by_conversion_date",
             "ctr": "metrics.ctr",
         },
         "segments": ["date"],
@@ -480,7 +481,7 @@ class QueryEngine:
                 elif days == 30:
                     where_parts.append("segments.date DURING LAST_30_DAYS")
                 else:
-                    end = datetime.now().strftime("%Y-%m-%d")
+                    end = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
                     start = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
                     where_parts.append(f'segments.date BETWEEN "{start}" AND "{end}"')
 
@@ -663,6 +664,17 @@ class QueryEngine:
 
             # Konwertuj wartość jeśli pole w micros
             if key in MICROS_METRIC_KEYS:
+                # BETWEEN: cost BETWEEN 100 AND 500
+                between_pattern = rf'\b{re.escape(key)}\s+BETWEEN\s+(\d+\.?\d*)\s+AND\s+(\d+\.?\d*)'
+                between_match = re.search(between_pattern, result, re.IGNORECASE)
+                if between_match:
+                    lo = int(float(between_match.group(1)) * 1_000_000)
+                    hi = int(float(between_match.group(2)) * 1_000_000)
+                    placeholders[placeholder] = f"{gaql_name} BETWEEN {lo} AND {hi}"
+                    result = result.replace(between_match.group(0), placeholder)
+                    continue
+
+                # Standardowe operatory: cost > 100
                 pattern = rf'\b{re.escape(key)}\s*([><=!]+)\s*(\d+\.?\d*)'
                 match = re.search(pattern, result)
                 if match:
@@ -850,8 +862,14 @@ class QueryEngine:
         # Metryki IS — weighted average by impressions
         is_keys = {"search_impr_share", "search_lost_is_budget", "search_lost_is_rank"}
 
-        # Klucze grupowania = wszystko co NIE jest metryką, datą, ani derived
-        skip = schema_metric_keys | derived_keys | {"date"}
+        # Pola niestabilne — mogą się zmieniać w trakcie okresu, nie identyfikują encji
+        unstable_keys = {
+            "budget", "target_cpa", "target_roas", "bid_strategy",
+            "portfolio_strategy", "quality_score", "strength",
+        }
+
+        # Klucze grupowania = wszystko co NIE jest metryką, datą, derived, ani niestabilne
+        skip = schema_metric_keys | derived_keys | {"date"} | unstable_keys
         sample_keys = list(data[0].keys())
         group_key_names = [k for k in sample_keys if k not in skip]
 

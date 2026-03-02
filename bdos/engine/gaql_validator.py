@@ -103,10 +103,14 @@ class GaqlValidator:
             return []
 
         where_clause = where_match.group(1)
+        # Usuń wartości w cudzysłowach żeby nie matchować operatorów w stringach
+        # np. campaign.name = 'Brand OR Competitor' nie powinno triggerować UNSUPPORTED_OR
+        clean_where = re.sub(r"'[^']*'", "''", where_clause)
+        clean_where = re.sub(r'"[^"]*"', '""', clean_where)
         issues: list[GaqlIssue] = []
 
         # != operator
-        if re.search(r'!=', where_clause):
+        if re.search(r'!=', clean_where):
             issues.append(GaqlIssue(
                 level="error",
                 code="UNSUPPORTED_NE",
@@ -117,7 +121,7 @@ class GaqlValidator:
             ))
 
         # OR operator
-        if re.search(r'\bOR\b', where_clause, re.IGNORECASE):
+        if re.search(r'\bOR\b', clean_where, re.IGNORECASE):
             issues.append(GaqlIssue(
                 level="error",
                 code="UNSUPPORTED_OR",
