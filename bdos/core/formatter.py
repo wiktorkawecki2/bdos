@@ -58,6 +58,36 @@ class DiagnosticReport:
         }
 
 
+def _fmt(v: float, decimals: int = 2) -> str:
+    """Formatuje liczbę w polskim stylu: 1 234,56 (spacja + przecinek)."""
+    formatted = f"{v:,.{decimals}f}"
+    return formatted.replace(",", " ").replace(".", ",")
+
+
+# Kolejność kolumn wg CLAUDE.md: nazwa → kliknięcia → koszt → conv → wartość → ROAS
+PREFERRED_ORDER = [
+    # Identyfikacja
+    "name", "campaign", "adgroup", "keyword", "term", "ad_id",
+    # Metryki wg CLAUDE.md
+    "clicks", "impressions", "cost", "conversions", "conv_value",
+    "roas", "cpa", "cpc", "ctr", "conv_rate",
+    # IS metryki
+    "search_impr_share", "search_lost_is_budget", "search_lost_is_rank",
+]
+
+# Metryki gdzie wzrost = zły (koszt rośnie = źle)
+BAD_WHEN_UP = {"cost", "cpa", "cpc", "avg_cpc", "search_lost_is_budget", "search_lost_is_rank"}
+# Metryki gdzie wzrost = dobry
+GOOD_WHEN_UP = {"roas", "conv_value", "conversions", "clicks", "conv_rate", "ctr", "search_impr_share"}
+
+
+def _sort_keys(keys: list[str]) -> list[str]:
+    """Sortuje kolumny wg preferowanej kolejności."""
+    preferred = [k for k in PREFERRED_ORDER if k in keys]
+    rest = [k for k in keys if k not in PREFERRED_ORDER]
+    return preferred + rest
+
+
 class Formatter:
     """Formatuje wyniki do tekstu."""
 
@@ -74,9 +104,9 @@ class Formatter:
             lines.append("Brak danych.")
             return "\n".join(lines)
 
-        # Nagłówki z pierwszego wiersza
+        # Nagłówki — preferowana kolejność wg CLAUDE.md
         keys = list(result.data[0].keys())
-        display_keys = keys[:8]  # max 8 kolumn
+        display_keys = _sort_keys(keys)[:8]  # max 8 kolumn
 
         # Dane
         for row in result.data[:max_rows]:
@@ -84,7 +114,9 @@ class Formatter:
             for k in display_keys:
                 v = row.get(k)
                 if isinstance(v, float):
-                    v = f"{v:,.2f}"
+                    v = _fmt(v)
+                elif isinstance(v, int):
+                    v = _fmt(v, 0)
                 parts.append(f"{k}={v}")
             lines.append("  ".join(parts))
 
@@ -105,7 +137,7 @@ class Formatter:
             return "Brak danych."
 
         keys = list(result.data[0].keys())
-        display_keys = keys[:10]
+        display_keys = _sort_keys(keys)[:10]
 
         # Oblicz szerokości kolumn
         widths = {k: len(k) for k in display_keys}
@@ -183,9 +215,16 @@ class Formatter:
                 if prev != 0:
                     change_pct = (cur - prev) / prev * 100
                     arrow = "▲" if change_pct > 0 else "▼" if change_pct < 0 else "="
+                    # Semantyka kierunku: wzrost kosztu = źle, wzrost ROAS = dobrze
+                    if key in BAD_WHEN_UP:
+                        mark = " ❌" if change_pct > 5 else " ✅" if change_pct < -5 else ""
+                    elif key in GOOD_WHEN_UP:
+                        mark = " ✅" if change_pct > 5 else " ❌" if change_pct < -5 else ""
+                    else:
+                        mark = ""
                     lines.append(
                         f"  {key}: {self._format_value(cur)} "
-                        f"{arrow} {change_pct:+.1f}% (było: {self._format_value(prev)})"
+                        f"{arrow} {change_pct:+.1f}%{mark} (było: {self._format_value(prev)})"
                     )
                 else:
                     lines.append(f"  {key}: {self._format_value(cur)} (brak danych porównawczych)")
@@ -246,23 +285,23 @@ class Formatter:
         parts = [f"PODSUMOWANIE ({agg.get('rows', 0)} wierszy):"]
 
         if "total_cost" in agg:
-            parts.append(f"  Koszt: {agg['total_cost']:,.2f}")
+            parts.append(f"  Koszt: {_fmt(agg['total_cost'])}")
         if "total_clicks" in agg:
-            parts.append(f"  Kliknięcia: {agg['total_clicks']:,}")
+            parts.append(f"  Kliknięcia: {_fmt(agg['total_clicks'], 0)}")
         if "total_conversions" in agg:
-            parts.append(f"  Konwersje: {agg['total_conversions']:,.1f}")
+            parts.append(f"  Konwersje: {_fmt(agg['total_conversions'], 1)}")
         if "total_conv_value" in agg:
-            parts.append(f"  Wartość konwersji: {agg['total_conv_value']:,.2f}")
+            parts.append(f"  Wartość konwersji: {_fmt(agg['total_conv_value'])}")
         if "total_roas" in agg:
             parts.append(f"  ROAS: {agg['total_roas']}%")
         if "weighted_cpa" in agg:
-            parts.append(f"  CPA (ważone): {agg['weighted_cpa']:,.2f}")
+            parts.append(f"  CPA (ważone): {_fmt(agg['weighted_cpa'])}")
         if "avg_cpc" in agg:
-            parts.append(f"  CPC (śr.): {agg['avg_cpc']:,.2f}")
+            parts.append(f"  CPC (śr.): {_fmt(agg['avg_cpc'])}")
         if "avg_ctr" in agg:
-            parts.append(f"  CTR (śr.): {agg['avg_ctr']:.2f}%")
+            parts.append(f"  CTR (śr.): {_fmt(agg['avg_ctr'])}%")
         if "avg_conv_rate" in agg:
-            parts.append(f"  Conv.Rate (śr.): {agg['avg_conv_rate']:.2f}%")
+            parts.append(f"  Conv.Rate (śr.): {_fmt(agg['avg_conv_rate'])}%")
         if "budget_constrained" in agg:
             parts.append(f"  Ograniczone budżetem: {agg['budget_constrained']}")
 
@@ -272,7 +311,7 @@ class Formatter:
         if v is None:
             return "-"
         if isinstance(v, float):
-            return f"{v:,.2f}"
+            return _fmt(v)
         if isinstance(v, int):
-            return f"{v:,}"
+            return _fmt(v, 0)
         return str(v)

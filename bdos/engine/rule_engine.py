@@ -214,12 +214,15 @@ class RuleEngine:
 
     def _format_message(self, template: str, row: dict) -> str:
         """Wypełnia {placeholdery} danymi z wiersza."""
+        from bdos.core.formatter import _fmt
         result = template
         for key, value in row.items():
             placeholder = f"{{{key}}}"
             if placeholder in result:
                 if isinstance(value, float):
-                    result = result.replace(placeholder, f"{value:,.2f}")
+                    result = result.replace(placeholder, _fmt(value))
+                elif isinstance(value, int) and key not in ("roas",):
+                    result = result.replace(placeholder, _fmt(value, 0))
                 else:
                     result = result.replace(placeholder, str(value))
 
