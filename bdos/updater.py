@@ -9,7 +9,7 @@ import json
 import shutil
 import subprocess
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import yaml
@@ -1203,44 +1203,84 @@ def create_my_skeleton() -> bool:
 
 # --- Backup / Rollback ---
 
+MAX_BACKUPS = 3
+
+
+def _rotate_backups() -> None:
+    """Usuń najstarsze backupy, zachowaj MAX_BACKUPS - 1 (robimy miejsce na nowy)."""
+    if not BACKUP_DIR.exists():
+        return
+    # Foldery z datami sortują się naturalnie (YYYY-MM-DD_HH-MM)
+    dirs = sorted(
+        [d for d in BACKUP_DIR.iterdir() if d.is_dir()],
+        key=lambda d: d.name,
+    )
+    # Zostaw MAX_BACKUPS - 1 (zaraz dodamy nowy)
+    while len(dirs) >= MAX_BACKUPS:
+        shutil.rmtree(dirs.pop(0))
+
+
 def backup() -> str:
-    """Backup core do _backup/. Zwraca ścieżkę."""
-    if BACKUP_DIR.exists():
-        shutil.rmtree(BACKUP_DIR)
-    BACKUP_DIR.mkdir()
+    """Backup core do _backup/<data>/. Rotacja — max 3 ostatnie. Zwraca ścieżkę."""
+    BACKUP_DIR.mkdir(exist_ok=True)
+    _rotate_backups()
+
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
+    target = BACKUP_DIR / stamp
+    target.mkdir()
 
     # bdos/
-    shutil.copytree(BDOS_PKG, BACKUP_DIR / "bdos")
+    shutil.copytree(BDOS_PKG, target / "bdos")
     # pyproject.toml
     pyproject = PROJECT_ROOT / "pyproject.toml"
     if pyproject.exists():
-        shutil.copy2(pyproject, BACKUP_DIR / "pyproject.toml")
+        shutil.copy2(pyproject, target / "pyproject.toml")
     # CLAUDE.md
     if CLAUDE_MD.exists():
-        shutil.copy2(CLAUDE_MD, BACKUP_DIR / "CLAUDE.md")
+        shutil.copy2(CLAUDE_MD, target / "CLAUDE.md")
 
-    return str(BACKUP_DIR)
+    return str(target)
+
+
+def _latest_backup() -> Path | None:
+    """Znajdź najnowszy backup (ostatni folder w _backup/)."""
+    if not BACKUP_DIR.exists():
+        return None
+    dirs = sorted(
+        [d for d in BACKUP_DIR.iterdir() if d.is_dir()],
+        key=lambda d: d.name,
+    )
+    return dirs[-1] if dirs else None
 
 
 def rollback() -> bool:
-    """Przywróć z _backup/. Zwraca True jeśli sukces."""
-    if not BACKUP_DIR.exists():
+    """Przywróć z najnowszego backupu. W fork mode — git revert."""
+    if is_fork_mode():
+        # Fork: cofnij ostatni merge commit
+        r = subprocess.run(
+            ["git", "revert", "--no-edit", "HEAD"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        return r.returncode == 0
+
+    latest = _latest_backup()
+    if not latest:
         return False
 
     # bdos/
-    backup_bdos = BACKUP_DIR / "bdos"
+    backup_bdos = latest / "bdos"
     if backup_bdos.exists():
         if BDOS_PKG.exists():
             shutil.rmtree(BDOS_PKG)
         shutil.copytree(backup_bdos, BDOS_PKG)
 
     # pyproject.toml
-    backup_pyproject = BACKUP_DIR / "pyproject.toml"
+    backup_pyproject = latest / "pyproject.toml"
     if backup_pyproject.exists():
         shutil.copy2(backup_pyproject, PROJECT_ROOT / "pyproject.toml")
 
     # CLAUDE.md
-    backup_claude = BACKUP_DIR / "CLAUDE.md"
+    backup_claude = latest / "CLAUDE.md"
     if backup_claude.exists():
         shutil.copy2(backup_claude, CLAUDE_MD)
 
@@ -1323,7 +1363,7 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         "git_pull": None,
         "pip_install": None,
         "regenerate": None,
-        "sync_commands": None,
+        "tests": None,
         "config_updated": False,
         "up_to_date": False,
     }
@@ -1364,6 +1404,13 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         report["git_pull"] = "OK"
     else:
         report["git_pull"] = f"Błąd: {r.stderr.strip()}"
+        # Git pull się nie powiódł — nie kontynuuj z regenerate na starym kodzie
+        if stashed:
+            subprocess.run(
+                ["git", "stash", "pop"],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+            )
+        return report
 
     # 4.5 SHA po pull
     sha_after = _get_head_sha()
@@ -1377,14 +1424,34 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         [sys.executable, "-m", "pip", "install", "-e", ".[all]", "--quiet"],
         capture_output=True, text=True, cwd=PROJECT_ROOT,
     )
-    report["pip_install"] = "OK" if r.returncode == 0 else f"Błąd: {r.stderr.strip()[:200]}"
+    if r.returncode == 0:
+        report["pip_install"] = "OK"
+    else:
+        report["pip_install"] = f"Błąd: {r.stderr.strip()[:200]}"
+        # pip fail — ostrzeż ale kontynuuj regenerate (kod jest już nowy po pull)
+        report["pip_warning"] = (
+            "pip install się nie powiódł. Środowisko może być niespójne. "
+            "Uruchom ręcznie: pip install -e .[all]"
+        )
 
     # 6. Regeneruj
     regenerate_claude_md()
+    sync_skills_and_commands()
     report["regenerate"] = "OK"
 
-    # 7. Sync komend
-    report["sync_commands"] = sync_commands()
+    # 7. Testy (best-effort)
+    try:
+        r = subprocess.run(
+            [sys.executable, "-m", "pytest", "tests/", "-q", "--tb=short"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+            timeout=120,
+        )
+        if r.returncode == 0:
+            report["tests"] = "OK"
+        else:
+            report["tests"] = f"Błędy: {r.stdout.strip()[-300:]}"
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        report["tests"] = "pominięte"
 
     # 8. Config
     cfg = load_config()

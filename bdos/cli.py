@@ -492,7 +492,10 @@ def update(
     if do_rollback:
         ok = updater.rollback()
         if ok:
-            console.print("  [green]OK: Przywrócono z backupu.[/green]")
+            if updater.is_fork_mode():
+                console.print("  [green]OK: Cofnięto ostatni merge (git revert).[/green]")
+            else:
+                console.print("  [green]OK: Przywrócono z backupu.[/green]")
         else:
             console.print("  [red]Brak backupu — nie ma czego przywracać.[/red]")
         return
