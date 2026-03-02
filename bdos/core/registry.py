@@ -29,7 +29,6 @@ class DiagnosticRule(BaseModel):
     condition: str  # "cpa > 150 AND cost > 500"
     severity: str = "medium"  # high, medium, low
     message: str = ""
-    compare: str | None = None  # "previous_period"
 
 
 class SafetyLimits(BaseModel):

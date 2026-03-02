@@ -40,10 +40,18 @@ class RuleEngine:
         for rule in account.rules:
             rules_by_entity[rule.entity].append(rule)
 
+        min_spend = account.diagnostics.min_spend_threshold
+        ignore_paused = account.diagnostics.ignore_paused
+
         # Per entity — jedno zapytanie, wiele reguł
         for entity, rules in rules_by_entity.items():
             # Zbierz potrzebne metryki ze wszystkich reguł
             needed_metrics = self._extract_metrics(rules, entity)
+
+            # Filtry: pomiń wstrzymane kampanie jeśli ignore_paused
+            filters = []
+            if ignore_paused:
+                filters.append("status = enabled")
 
             # Wykonaj zapytanie
             try:
@@ -51,20 +59,26 @@ class RuleEngine:
                     entity=entity,
                     metrics=needed_metrics,
                     days=days,
+                    filters=filters or None,
                 )
                 queries_executed += 1
             except Exception as e:
                 log.warning("Query failed for entity '%s': %s", entity, e)
                 continue
 
+            # Filtruj dane poniżej progu wydatków
+            data = result.data
+            if min_spend > 0:
+                data = [row for row in data if (row.get("cost") or 0) >= min_spend]
+
             # Ewaluuj reguły na danych
             for rule in rules:
-                rule_findings = self._evaluate_rule(rule, result.data)
+                rule_findings = self._evaluate_rule(rule, data)
                 findings.extend(rule_findings)
 
         # Sortuj: high → medium → low
         severity_order = {"high": 0, "medium": 1, "low": 2}
-        findings.sort(key=lambda f: severity_order.get(f.severity, 3))
+        findings.sort(key=lambda f: severity_order.get(f.severity.lower(), 3))
 
         execution_ms = int((time.time() - t0) * 1000)
         end = time.strftime("%Y-%m-%d")
@@ -80,6 +94,15 @@ class RuleEngine:
             period=period,
         )
 
+    # Derived metrics → raw dependencies needed from SCHEMA
+    DERIVED_DEPS: dict[str, list[str]] = {
+        "roas": ["conv_value", "cost"],
+        "cpa": ["cost", "conversions"],
+        "cpc": ["cost", "clicks"],
+        "conv_rate": ["clicks", "conversions"],
+        "budget_util_pct": [],  # budget is a field, not a metric
+    }
+
     def _extract_metrics(self, rules: list[DiagnosticRule], entity: str) -> list[str]:
         """Wyciąga nazwy metryk potrzebnych przez reguły."""
         from bdos.engine.query_engine import SCHEMA
@@ -92,6 +115,11 @@ class RuleEngine:
             for token in tokens:
                 if token in available:
                     needed.add(token)
+                # Derived metrics — dodaj surowe zależności
+                if token in self.DERIVED_DEPS:
+                    for dep in self.DERIVED_DEPS[token]:
+                        if dep in available:
+                            needed.add(dep)
                 # Obsługa _change_pct — potrzebuje bazowej metryki
                 if token.endswith("_change_pct"):
                     base = token.replace("_change_pct", "")

@@ -318,9 +318,9 @@ def _aggregate(data: list[dict]) -> dict:
     # CPA
     if agg.get("conversions", 0) > 0:
         agg["cpa"] = round(agg.get("cost", 0) / agg["conversions"], 2)
-    # ROAS
+    # ROAS (procent — spójne z _add_derived: 367 = 367%)
     if agg.get("cost", 0) > 0:
-        agg["roas"] = round(agg.get("conv_value", 0) / agg["cost"], 2)
+        agg["roas"] = int(round((agg.get("conv_value", 0) / agg["cost"]) * 100))
     return agg
 
 

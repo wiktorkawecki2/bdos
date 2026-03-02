@@ -255,10 +255,15 @@ class AdsClient:
             if field_name in MICROS_FIELDS or last_part in MICROS_FIELDS:
                 return round(value / 1_000_000, 2)
 
-        # CTR i inne ułamki → procenty (4.21 = 4.21%)
+        # CTR, IS i inne ułamki → procenty (0.0421 → 4.21%)
         # Konwencja: wartość JUŻ jest procentem. Formatuj :.2f%, NIE :.2%
         # (:.2% mnoży ×100 ponownie → 421%)
-        if field_name in ("metrics.ctr", "metrics.conversion_rate"):
+        if field_name in (
+            "metrics.ctr", "metrics.conversion_rate",
+            "metrics.search_impression_share",
+            "metrics.search_budget_lost_impression_share",
+            "metrics.search_rank_lost_impression_share",
+        ):
             if isinstance(value, (int, float)):
                 return round(value * 100, 2)
 
