@@ -124,32 +124,25 @@ def test_generate_rules_requires_goal(sample_metrics):
 
 # --- calculate_safety_limits ---
 
-def test_calculate_safety_limits_liberal():
-    """< 200 PLN/d → liberalne."""
-    limits = calculate_safety_limits(100, "PLN")
-    assert limits["max_budget_change_pct"] == 50
-    assert limits["require_confirm_above"] == 300
-
-
-def test_calculate_safety_limits_moderate():
-    """200–1000 PLN/d → umiarkowane."""
+def test_calculate_safety_limits_normal():
+    """require_confirm = 1.5x dziennych wydatków."""
     limits = calculate_safety_limits(500, "PLN")
-    assert limits["max_budget_change_pct"] == 40
+    assert limits["block_remove"] is True
     assert limits["require_confirm_above"] == 750  # 500 * 1.5
 
 
-def test_calculate_safety_limits_strict():
-    """1000–5000 PLN/d → ścisłe."""
-    limits = calculate_safety_limits(3000, "PLN")
-    assert limits["max_budget_change_pct"] == 30
-    assert limits["require_confirm_above"] == 3000  # 3000 * 1.0
+def test_calculate_safety_limits_zero_cost():
+    """Brak wydatków → domyślny limit 500."""
+    limits = calculate_safety_limits(0, "PLN")
+    assert limits["block_remove"] is True
+    assert limits["require_confirm_above"] == 500
 
 
-def test_calculate_safety_limits_very_strict():
-    """> 5000 PLN/d → bardzo ścisłe."""
-    limits = calculate_safety_limits(10000, "PLN")
-    assert limits["max_budget_change_pct"] == 20
-    assert limits["require_confirm_above"] == 5000  # 10000 * 0.5
+def test_calculate_safety_limits_any_currency():
+    """Waluta nie wpływa na mnożnik — zawsze 1.5x."""
+    limits_pln = calculate_safety_limits(1000, "PLN")
+    limits_eur = calculate_safety_limits(1000, "EUR")
+    assert limits_pln["require_confirm_above"] == limits_eur["require_confirm_above"] == 1500
 
 
 # --- build_account_data_light ---

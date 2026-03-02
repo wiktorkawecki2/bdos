@@ -240,8 +240,8 @@ class BdosPdf(FPDF):
         # Logo klienta — nadpisuje logo BDOS
         if branding.get("logo"):
             project_root = Path(__file__).resolve().parent.parent.parent
-            logo = project_root / branding["logo"]
-            if logo.exists():
+            logo = (project_root / branding["logo"]).resolve()
+            if logo.is_relative_to(project_root) and logo.exists():
                 self._brand_logo = logo
 
     @property

@@ -693,7 +693,7 @@ class QueryEngine:
                     op = in_match.group(1).upper()
                     raw_vals = in_match.group(2)
                     converted = ", ".join(
-                        f"'{v.strip().upper()}'" for v in raw_vals.split(",")
+                        f"'{self._sanitize_enum(v.strip())}'" for v in raw_vals.split(",")
                     )
                     placeholders[placeholder] = f"{gaql_name} {op} ({converted})"
                     result = result.replace(in_match.group(0), placeholder)
@@ -704,7 +704,7 @@ class QueryEngine:
                 match = re.search(pattern, result, re.IGNORECASE)
                 if match:
                     op = match.group(1)
-                    val = match.group(2).upper()
+                    val = self._sanitize_enum(match.group(2))
                     if not val.startswith("'"):
                         val = f"'{val}'"
                     placeholders[placeholder] = f"{gaql_name} {op} {val}"
@@ -719,6 +719,11 @@ class QueryEngine:
             result = result.replace(placeholder, value)
 
         return result
+
+    @staticmethod
+    def _sanitize_enum(value: str) -> str:
+        """Oczyść wartość enuma — tylko litery, cyfry i podkreślniki."""
+        return re.sub(r'[^A-Za-z0-9_]', '', value).upper()
 
     def _translate_sort(self, sort: str, entity: str) -> str:
         """Tłumaczy sort użytkownika na GAQL ORDER BY."""

@@ -34,5 +34,5 @@ def test_cache_stats(store):
 
 def test_sql(store):
     store.cache_put("111", "Q1", "2025-01-01", "2025-01-31", [{"a": 1}])
-    rows = store.sql("SELECT COUNT(*) as cnt FROM query_cache")
+    rows = store._sql("SELECT COUNT(*) as cnt FROM query_cache")
     assert rows[0]["cnt"] == 1

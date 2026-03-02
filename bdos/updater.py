@@ -37,7 +37,11 @@ UPDATE_SHA_FILE = MY_DIR / ".last_update_sha"
 BASE_PREFIX = "bdos-"
 
 UPSTREAM_ORGS = ("liveads-pl", "KrzysztofBycina")
-CREDENTIALS_PATTERNS = ("credentials", ".secret", "refresh_token")
+CREDENTIALS_PATTERNS = (
+    "credentials", ".secret", "refresh_token",
+    "config.yaml", "intents.yaml", ".overwritten_changes.diff",
+    ".token", ".pem", ".key", "token.json",
+)
 
 
 # --- Konfiguracja ---

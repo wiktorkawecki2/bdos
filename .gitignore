@@ -20,6 +20,10 @@ Thumbs.db
 credentials.yaml
 !bdos/data/templates/credentials.yaml
 *.secret
+*.token
+*.pem
+*.key
+token.json
 
 # SQLite database
 store.db
@@ -40,6 +44,14 @@ todo_before_publish.md
 
 # Skrypty ad-hoc z danymi klientów — NIGDY nie commituj
 scripts/
+
+# Wrażliwe pliki w my/ — NIGDY nie commituj, nawet w fork mode
+my/config.yaml
+my/intents.yaml
+my/.overwritten_changes.diff
+my/todos.yaml
+my/branding.yaml
+my/assets/
 
 # Przestrzeń użytkownika — nie commitować do core repo.
 # Jeśli masz forka i chcesz wersjonować swoje pliki, usuń tę linię:

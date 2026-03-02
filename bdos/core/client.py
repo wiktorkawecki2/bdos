@@ -22,6 +22,11 @@ class GaqlValidationError(Exception):
         self.issues = issues or []
 
 
+class SafetyViolation(Exception):
+    """Naruszenie limitów bezpieczeństwa konta (SafetyLimits)."""
+    pass
+
+
 # Pola w micros (dziel przez 1_000_000)
 MICROS_FIELDS = {
     "cost_micros", "average_cpc", "cost_per_conversion",
@@ -315,17 +320,40 @@ class AdsClient:
             if pattern in raw:
                 msg = (f"{fix_info['message']}\n"
                        f"  → {fix_info['fix']}\n\n"
-                       f"Szczegóły: {raw[:300]}")
+                       f"Szczegóły: {self._sanitize_error(raw[:300])}")
                 return RuntimeError(msg)
 
-        return RuntimeError(f"Błąd Google Ads API:\n  {raw[:500]}")
+        return RuntimeError(f"Błąd Google Ads API:\n  {self._sanitize_error(raw[:500])}")
 
-    def mutate(self, operations: list[dict], dry_run: bool = True) -> dict:
+    @staticmethod
+    def _sanitize_error(text: str) -> str:
+        """Usuń wrażliwe dane (developer_token, account ID) z komunikatu błędu."""
+        text = re.sub(r'developer[_-]?token["\s:=]+\S+', 'developer_token: [REDACTED]', text, flags=re.IGNORECASE)
+        text = re.sub(r'\b\d{3}[-]?\d{3}[-]?\d{4}\b', '***-***-****', text)
+        return text
+
+    def mutate(self, operations: list[dict], dry_run: bool = True,
+               allow_remove: bool = False,
+               allow_over_budget: bool = False) -> dict:
         """Wykonaj mutacje. dry_run=True domyślnie.
 
         Po udanej mutacji automatycznie dodaje etykietę BDOS:DD.MM
         do zmienionych kampanii (chyba że account.skip_labels=True).
+
+        Args:
+            allow_remove: jawne pozwolenie na REMOVE (użytkownik potwierdził).
+            allow_over_budget: jawne pozwolenie na budżet powyżej limitu
+                (np. sezon, promocja — użytkownik potwierdził).
+
+        Raises:
+            SafetyViolation: gdy operacja narusza SafetyLimits konta.
         """
+        # Egzekwuj SafetyLimits ZAWSZE (dry_run i real)
+        self._check_safety_limits(
+            operations, allow_remove=allow_remove,
+            allow_over_budget=allow_over_budget,
+        )
+
         if dry_run:
             return {"executed": False, "operations": len(operations),
                     "preview": [str(op) for op in operations]}
@@ -346,6 +374,80 @@ class AdsClient:
             "executed": True,
             "results": [str(r) for r in response.mutate_operation_responses]
         }
+
+    # ── Safety limits enforcement ─────────────────────────────────────
+
+    # Operacje REMOVE na tych zasobach = hardblock (chyba że block_remove=False)
+    _PROTECTED_REMOVE_PATTERNS = (
+        "campaign_operation",
+        "ad_group_operation",
+        "ad_group_ad_operation",
+        "ad_group_criterion_operation",
+    )
+
+    def _check_safety_limits(self, operations: list, *,
+                             allow_remove: bool = False,
+                             allow_over_budget: bool = False):
+        """Sprawdź SafetyLimits konta przed mutacją. Raises SafetyViolation."""
+        safety = self.account.safety
+
+        # 1. Blokada usuwania kampanii/grup/keywords/reklam
+        if safety.block_remove and not allow_remove:
+            removed = self._find_remove_operations(operations)
+            if removed:
+                raise SafetyViolation(
+                    f"Usuwanie zablokowane (block_remove=true). "
+                    f"Zamiast usuwać — wstrzymaj (PAUSED). "
+                    f"Wykryto REMOVE na: {', '.join(removed)}"
+                )
+
+        # 2. Budżet powyżej limitu
+        if safety.require_confirm_above and not allow_over_budget:
+            over = self._check_budget_bounds(operations, max_amount=safety.require_confirm_above)
+            if over:
+                raise SafetyViolation(
+                    f"Budżet przekracza limit {safety.require_confirm_above} "
+                    f"{self.account.currency}: " + "; ".join(over)
+                )
+
+        # 3. Budżet poniżej minimum
+        if safety.min_budget > 0:
+            under = self._check_budget_bounds(operations, min_amount=safety.min_budget)
+            if under:
+                raise SafetyViolation(
+                    f"Budżet poniżej minimum {safety.min_budget} "
+                    f"{self.account.currency}: " + "; ".join(under)
+                )
+
+    def _find_remove_operations(self, operations: list) -> list[str]:
+        """Wykryj operacje REMOVE na chronionych zasobach."""
+        removed = []
+        for op in operations:
+            op_str = str(op)
+            for pattern in self._PROTECTED_REMOVE_PATTERNS:
+                # Protobuf: "campaign_operation { remove: \"customers/X/campaigns/Y\" }"
+                if re.search(rf'{pattern}\s*\{{\s*remove:', op_str):
+                    resource = re.search(r'remove:\s*"([^"]+)"', op_str)
+                    label = pattern.replace("_operation", "").replace("_", " ")
+                    removed.append(resource.group(1) if resource else label)
+                    break
+        return removed
+
+    def _check_budget_bounds(self, operations: list, *,
+                              max_amount: float = 0, min_amount: float = 0) -> list[str]:
+        """Sprawdź czy budżet mieści się w granicach."""
+        violations = []
+        for op in operations:
+            op_str = str(op)
+            budget_match = re.search(r'customers/\d+/campaignBudgets/(\d+)', op_str)
+            amount_match = re.search(r'amount_micros:\s*(\d+)', op_str)
+            if budget_match and amount_match:
+                new_amount = int(amount_match.group(1)) / 1_000_000
+                if max_amount and new_amount > max_amount:
+                    violations.append(f"Budget #{budget_match.group(1)}: {new_amount:.0f}")
+                if min_amount and new_amount < min_amount:
+                    violations.append(f"Budget #{budget_match.group(1)}: {new_amount:.0f}")
+        return violations
 
     # ── Auto-labeling ───────────────────────────────────────────────
 

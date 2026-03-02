@@ -66,6 +66,13 @@ def banner() -> str:
     except Exception:
         pass
 
+    # Cache vacuum — czyść orfany starsze niż 7 dni
+    try:
+        from bdos.core.store import Store
+        Store().cache_vacuum()
+    except Exception:
+        pass
+
     # Zadania na dziś
     try:
         from bdos.tools.todos import get_overdue, get_due_today

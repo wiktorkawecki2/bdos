@@ -52,7 +52,8 @@ def accounts():
         console.print("[yellow]Brak kont. Dodaj: bdos init <alias>[/yellow]")
         return
     for a in accs:
-        console.print(f"  [bold]{a.alias}[/bold]  {a.name}  ({a.id})  {a.currency}  "
+        masked_id = f"***-***-{a.id[-4:]}" if len(a.id) >= 4 else "***"
+        console.print(f"  [bold]{a.alias}[/bold]  {a.name}  ({masked_id})  "
                        f"reguł: {len(a.rules)}")
 
 
@@ -183,6 +184,7 @@ def config():
         else:
             # Minimalny szablon
             cred_path.write_text(
+                '# UWAGA: Ten plik zawiera dane dostępowe. Nie udostępniaj, nie commituj.\n'
                 'client_id: "YOUR_CLIENT_ID.apps.googleusercontent.com"\n'
                 'client_secret: "YOUR_CLIENT_SECRET"\n'
                 'developer_token: "YOUR_DEVELOPER_TOKEN"\n'
@@ -199,7 +201,10 @@ def config():
     elif system == "Windows":
         subprocess.Popen(["notepad", str(cred_path)])
     else:
-        editor = os.environ.get("EDITOR", "nano")
+        import shutil as _shutil
+        editor = os.environ.get("EDITOR", "nano").strip()
+        if not _shutil.which(editor):
+            editor = "nano"
         subprocess.Popen([editor, str(cred_path)])
 
     console.print(f"\n  Otwieram: [bold]{cred_path}[/bold]")

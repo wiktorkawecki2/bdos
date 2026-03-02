@@ -107,9 +107,19 @@ class Store:
         ).fetchone()
         return {"entries": row["cnt"], "total_rows": row["total_rows"]}
 
-    # --- SQL ---
+    def cache_vacuum(self, max_age_days: int = 7):
+        """Usuń wpisy starsze niż max_age_days (orfany z LAST_X_DAYS itp.)."""
+        self.conn.execute(
+            "DELETE FROM query_cache WHERE created_at < datetime('now', ?)",
+            (f"-{max_age_days} days",),
+        )
+        self.conn.execute("VACUUM")
+        self.conn.commit()
 
-    def sql(self, query: str, params: tuple = ()) -> list[dict]:
+    # --- SQL (internal only) ---
+
+    def _sql(self, query: str, params: tuple = ()) -> list[dict]:
+        """Wykonaj surowe zapytanie SQL — tylko do użytku wewnętrznego."""
         rows = self.conn.execute(query, params).fetchall()
         return [dict(r) for r in rows][:50]
 

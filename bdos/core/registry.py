@@ -32,10 +32,11 @@ class DiagnosticRule(BaseModel):
 
 
 class SafetyLimits(BaseModel):
-    max_budget_change_pct: float = 50.0
-    max_mutations_per_hour: int = 20
-    blocked_campaigns: list[str] = Field(default_factory=list)
-    require_confirm_above: float = 500.0
+    model_config = {"extra": "ignore"}  # stare pola z YAML nie crashują
+
+    block_remove: bool = True             # blokuj usuwanie kampanii/grup/keywords/reklam
+    require_confirm_above: float = 500.0  # budżet dzienny > X = SafetyViolation
+    min_budget: float = 0.0               # budżet dzienny < X = SafetyViolation
 
 
 class DiagnosticsConfig(BaseModel):

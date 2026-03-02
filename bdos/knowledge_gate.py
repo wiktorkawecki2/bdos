@@ -9,10 +9,9 @@ Mechanizm:
 
 import json
 import sys
-import tempfile
 from pathlib import Path
 
-FLAG_FILE = Path(tempfile.gettempdir()) / ".bdos_knowledge_read"
+FLAG_FILE = Path.home() / ".bdos" / ".knowledge_read_flag"
 
 API_PATTERNS = [
     "connect(",

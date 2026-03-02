@@ -589,44 +589,20 @@ def _rules_brand(metrics: AccountMetrics, cur: str,
 def calculate_safety_limits(daily_avg_cost: float, currency: str = "PLN") -> dict:
     """Limity bezpieczeństwa skalowane do wielkości konta.
 
-    Progi oparte o średnie dzienne wydatki (30 dni):
-    - < 200 PLN/d → liberalne
-    - 200–1000 PLN/d → umiarkowane
-    - 1000–5000 PLN/d → ścisłe
-    - > 5000 PLN/d → bardzo ścisłe
+    require_confirm_above = mnożnik × średni dzienny koszt.
+    Większe konto → niższy mnożnik (mniej tolerancji na duże budżety).
+    Waluta nie ma znaczenia — mnożnik jest bezwymiarowy.
     """
-    # Progi w PLN (EUR ≈ 4.5x)
-    multiplier = 4.5 if currency == "EUR" else 1.0
-    cost = daily_avg_cost * multiplier if currency != "PLN" else daily_avg_cost
-
-    if cost < 200:
-        return {
-            "max_budget_change_pct": 50,
-            "max_mutations_per_hour": 25,
-            "blocked_campaigns": [],
-            "require_confirm_above": round(300 / multiplier, 2),
-        }
-    elif cost < 1000:
-        return {
-            "max_budget_change_pct": 40,
-            "max_mutations_per_hour": 20,
-            "blocked_campaigns": [],
-            "require_confirm_above": round(daily_avg_cost * 1.5, 2),
-        }
-    elif cost < 5000:
-        return {
-            "max_budget_change_pct": 30,
-            "max_mutations_per_hour": 15,
-            "blocked_campaigns": [],
-            "require_confirm_above": round(daily_avg_cost * 1.0, 2),
-        }
+    if daily_avg_cost <= 0:
+        confirm = 500.0
     else:
-        return {
-            "max_budget_change_pct": 20,
-            "max_mutations_per_hour": 10,
-            "blocked_campaigns": [],
-            "require_confirm_above": round(daily_avg_cost * 0.5, 2),
-        }
+        confirm = round(daily_avg_cost * 1.5, 2)
+
+    return {
+        "block_remove": True,
+        "require_confirm_above": confirm,
+        "min_budget": 0,
+    }
 
 
 def build_account_data_light(
@@ -676,10 +652,9 @@ def build_account_data(
         "min_spend_threshold": 10,
     }
     data["safety"] = safety or {
-        "max_budget_change_pct": 50,
-        "max_mutations_per_hour": 20,
-        "blocked_campaigns": [],
+        "block_remove": True,
         "require_confirm_above": 500,
+        "min_budget": 0,
     }
     return data
 

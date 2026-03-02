@@ -13,6 +13,7 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 import yaml
 
@@ -263,6 +264,10 @@ def _fetch_css_colors(css_urls: list[str], base_url: str) -> list[str]:
             continue
         full_url = _resolve_url(base_url, css_url)
         try:
+            _validate_url(full_url)
+        except ValueError:
+            continue
+        try:
             result = subprocess.run(
                 ["curl", "-sL", "--max-time", "10",
                  "-H", f"User-Agent: {_UA}", full_url],
@@ -369,8 +374,22 @@ def hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
     )
 
 
+def _validate_url(url: str) -> str:
+    """Waliduj URL — tylko http/https, publiczny host. Zwraca znormalizowany URL."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"Niedozwolony schemat URL: {parsed.scheme!r} (dozwolone: http, https)")
+    if not parsed.netloc:
+        raise ValueError(f"Brak hosta w URL: {url}")
+    host = parsed.hostname or ""
+    if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.startswith("169.254."):
+        raise ValueError(f"Niedozwolony host: {host}")
+    return url
+
+
 def _fetch_html(url: str) -> str:
     """Pobierz HTML — urllib, a jak 403/timeout → curl jako fallback."""
+    url = _validate_url(url)
     try:
         req = urllib.request.Request(url, headers={"User-Agent": _UA})
         with urllib.request.urlopen(req, timeout=15) as resp:

@@ -7,6 +7,7 @@ Ten hook sprawdza my/.intent_pending vs my/intents.yaml:
 - Auto-cleanup: pliki z intentami usuwane z .intent_pending
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -90,7 +91,10 @@ def main() -> None:
         return
 
     # Stdout → kontekst Claude (UserPromptSubmit to umożliwia)
-    files_list = ", ".join(sorted(unmatched))
+    # Sanityzacja — nazwy plików nie mogą zawierać tagów XML (prompt injection)
+    files_list = ", ".join(
+        re.sub(r'[<>]', '', f) for f in sorted(unmatched)
+    )
     print(
         f"<system-reminder>INTENT REMINDER: Edytowales pliki core bez intentu: "
         f"{files_list}. "
