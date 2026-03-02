@@ -47,6 +47,13 @@ def main() -> None:
     # Sprawdź czy plik jest w bdos/ (relatywna lub absolutna ścieżka)
     is_bdos = relative.startswith("bdos/") or "/bdos/" in normalized
     if is_bdos:
+        # Fork mode — git śledzi zmiany, intenty niepotrzebne
+        try:
+            from bdos.updater import is_fork_mode
+            if is_fork_mode():
+                return
+        except Exception:
+            pass
         if "intent_check.py" in relative or "intent_remind.py" in relative:
             return
         # Użyj relatywnej ścieżki jeśli zaczyna się od bdos/, inaczej wyciągnij z absolutnej

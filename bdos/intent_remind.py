@@ -55,9 +55,18 @@ def _is_developer() -> bool:
         return False
 
 
+def _is_fork_mode() -> bool:
+    """Sprawdź czy system działa w fork mode."""
+    try:
+        from bdos.updater import is_fork_mode
+        return is_fork_mode()
+    except Exception:
+        return False
+
+
 def main() -> None:
-    if _is_developer():
-        # Developer nie potrzebuje intentów — zmiany core idą w git
+    if _is_developer() or _is_fork_mode():
+        # Developer / fork mode — zmiany core idą w git, intenty niepotrzebne
         PENDING_FILE.unlink(missing_ok=True)
         return
 

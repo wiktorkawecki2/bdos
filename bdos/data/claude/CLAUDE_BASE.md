@@ -44,6 +44,7 @@ Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komuni
 - **knowledge-domain.md** — Jak analizować kampanie: zasady, brand, bid strategy, skalowanie, prezentacja danych
 - **knowledge-pmax-shopping.md** — Kompendium PLA & PMax: kolejność startowa, feed-only, struktura, bidding, feed, wykluczenia, checklist
 - **knowledge-scripts.md** — Jak rozmawiać z API: enumy, GAQL, SCHEMA, mutacje, pułapki
+- **knowledge-copywriting.md** — Jak pisać reklamy: AIDA, tone of voice, benefit-heavy, Demand Gen hooks, PMax modularność
 
 Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z plików powyżej.
 
@@ -119,7 +120,9 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - GAQL: brak OR i != | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time
 - `_by_conversion_date` NIE DZIAŁA z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, `segments.ad_using_product_data`
 - **Short keys**: `name`/`status`/`id`/`type` → BEZ prefixu TYLKO dla campaign. Inne zasoby: `ad_group_name`, `ad_group_status`, `label_id` itd.
-- **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3`
+- **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3` | `advertising_channel_type`: **10=PERFORMANCE_MAX** (NIE 9 — to SMART!)
+- **Usuwanie kampanii**: `CampaignOperation.remove` — NIE `update` z `status=REMOVED`
+- **Limit PMax**: max 100 kampanii/konto (enabled+paused, nie removed). Gdy limit blokuje tworzenie nowej → poinformuj użytkownika, pokaż kandydatów do usunięcia (najstarsze paused bez wydatków) i **czekaj na zgodę** przed usunięciem
 - **RSA**: nagłówki max 30 znaków, opisy max 90 znaków — POLICZ przed wysłaniem
 - **ZAWSZE `engine.execute()`** zamiast surowego GAQL — engine agreguje wiersze dzienne, obsługuje _by_conversion_date, cache. NIE pisz surowego GAQL z `metrics.conversions` jako obejście
 - **Bidding**: `maximize_clicks` NIE ISTNIEJE → użyj `target_spend`. Mask: subfields (`target_spend.target_spend_micros`), NIE top-level
@@ -148,8 +151,15 @@ Pliki użytkownika **ZAWSZE** zapisuj w `my/`:
 |----|-------|---------|
 | Nowy skill (auto-wywoływany) | `my/skills/nazwa/SKILL.md` | `my/skills/weekly-report/SKILL.md` |
 | Nowa komenda (ręczna) | `my/commands/nazwa.md` | `my/commands/audit-checklist.md` |
+| Nowa integracja (API, MCP, itp.) | `my/integrations/nazwa.py` | `my/integrations/merchant_center.py` |
 | Nowy moduł Python | `my/extensions/nazwa.py` | `my/extensions/custom_report.py` |
 | Dodatkowe instrukcje | `my/CLAUDE.md` | edytuj istniejący plik |
+
+**Integracje użytkownika — NIGDY w `bdos/integrations/`:**
+- Nowe integracje (Merchant Center, MCP, inne API) zapisuj w `my/integrations/`, nie w `bdos/integrations/`
+- `bdos/integrations/` to core — nadpisywane przy aktualizacji
+- `my/integrations/` przeżywa update i jest wersjonowane w fork mode
+- Importuj: `from my.integrations.merchant_center import get_products`
 
 Po dodaniu/zmianie pliku w `my/` uruchom: `bdos update --regenerate`.
 

@@ -76,14 +76,14 @@ def auth(
         console.print(f"[red]Nieznany scope: {add}. Dostępne: sheets[/red]")
         return
 
-    # Scope'y — zawsze Ads, Sheets gdy --add sheets lub pełna autoryzacja
+    # Scope'y — Ads zawsze, Sheets tylko gdy --add sheets
     if add == "sheets":
         scopes = [SCOPE_ADS, SCOPE_SHEETS]
         console.print("\n[bold]Dodaję uprawnienie Google Sheets[/bold]")
         console.print("Nowy token będzie miał dostęp do Google Ads + Google Sheets\n")
     else:
-        scopes = [SCOPE_ADS, SCOPE_SHEETS]
-        console.print("\n[bold]Autoryzacja Google Ads + Google Sheets[/bold]\n")
+        scopes = [SCOPE_ADS]
+        console.print("\n[bold]Autoryzacja Google Ads[/bold]\n")
 
     # Credentials — TYLKO z pliku, nigdy nie pytamy w terminalu
     if not cred_path.exists():
@@ -399,6 +399,47 @@ def commands():
     console.print()
 
 
+# --- Fork ---
+
+@app.command("fork-init")
+def fork_init_cmd(
+    url: str = typer.Argument(..., help="URL Twojego repozytorium GitHub"),
+):
+    """Podłącz własne repozytorium GitHub do BDOS."""
+    from bdos.updater import fork_init
+
+    console.print()
+    console.print("  [bold]Podłączanie Twojego repozytorium...[/bold]")
+    console.print()
+
+    report = fork_init(url)
+
+    if report["errors"]:
+        for err in report["errors"]:
+            console.print(f"  [red]✗ {err}[/red]")
+        console.print()
+        return
+
+    for step in report["steps"]:
+        console.print(f"  [green]✓[/green] {step}")
+
+    if report["warnings"]:
+        console.print()
+        for warn in report["warnings"]:
+            console.print(f"  [yellow]⚠ {warn}[/yellow]")
+
+    if report["success"]:
+        console.print()
+        console.print("  [bold green]Własne repo podłączone![/bold green]")
+        console.print()
+        console.print("  [bold]Następne kroki — wklej w terminal:[/bold]")
+        console.print("    git add -A && git commit -m \"BDOS setup\" && git push -u origin master")
+        console.print()
+        console.print("  [bold]Aktualizacja BDOS:[/bold]")
+        console.print("    bdos update")
+        console.print()
+
+
 # --- Update ---
 
 @app.command()
@@ -413,6 +454,10 @@ def update(
     from bdos import updater
 
     console.print()
+
+    # Fork mode → sprawdzaj upstream, nie origin
+    if updater.is_fork_mode():
+        remote = "upstream"
 
     if check:
         from bdos import __version__
@@ -464,20 +509,82 @@ def update(
     console.print(f"  [yellow]● Dostępna aktualizacja![/yellow]")
     console.print()
 
-    # Sprawdź lokalne zmiany
-    local_changes = updater.check_local_changes()
-    if local_changes and not force:
-        console.print("  [yellow]Masz lokalne zmiany w plikach core:[/yellow]")
-        for f in local_changes:
-            console.print(f"       {f}")
-        console.print()
-        console.print("  Aktualizacja nadpisze te pliki. Kopia zapasowa w _backup/.")
-        console.print("  Kontynuować? Uruchom: [bold]bdos update --force[/bold]")
-        return
+    # Sprawdź lokalne zmiany (nie w fork mode — fork_update ma własną logikę)
+    if not updater.is_fork_mode():
+        local_changes = updater.check_local_changes()
+        if local_changes and not force:
+            console.print("  [yellow]Masz lokalne zmiany w plikach core:[/yellow]")
+            for f in local_changes:
+                console.print(f"       {f}")
+            console.print()
+            console.print("  Aktualizacja nadpisze te pliki. Kopia zapasowa w _backup/.")
+            console.print("  Kontynuować? Uruchom: [bold]bdos update --force[/bold]")
+            return
 
     # Pełny update
     report = updater.full_update(remote=remote, force=force)
 
+    # Fork-specific output
+    if report.get("uncommitted_block"):
+        console.print("  [red]✗ Masz niezapisane zmiany.[/red]")
+        console.print()
+        console.print("  Przed aktualizacją zapisz zmiany — wklej w terminal:")
+        console.print("    [bold]git add -A && git commit -m \"Moje zmiany\"[/bold]")
+        console.print()
+        return
+
+    if report.get("merge_status") == "wrong_branch":
+        console.print("  [red]✗ Aktualizacja działa tylko na głównej gałęzi.[/red]")
+        console.print()
+        console.print("  Wklej w terminal:")
+        console.print("    [bold]git checkout master[/bold]")
+        console.print()
+        return
+
+    if report.get("merge_status") in ("blocked_credentials", "fetch_failed", "commit_failed"):
+        for err in report.get("errors", []):
+            console.print(f"  [red]✗ {err}[/red]")
+        console.print()
+        return
+
+    if report.get("merge_status") == "up_to_date":
+        console.print(f"  [green]● Wszystko aktualne — brak nowej wersji BDOS.[/green]")
+        console.print()
+        return
+
+    if report.get("merge_status"):
+        # Raport z aktualizacji
+        ms = report["merge_status"]
+        if ms == "clean":
+            console.print(f"  [green]OK: Zaktualizowano bez problemów[/green]")
+        elif ms == "conflicts":
+            console.print(f"  [yellow]OK: Zaktualizowano — Twoje zmiany w core zostały nadpisane[/yellow]")
+
+        if report.get("client_changes_overwritten"):
+            n = len(report["client_changes_overwritten"])
+            console.print()
+            console.print(f"  [yellow]Nadpisano {n} Twoich plików w core nową wersją BDOS.[/yellow]")
+            console.print("  [yellow]Szczegóły zapisane w: my/.overwritten_changes.diff[/yellow]")
+            console.print("  [dim]Napisz do Claude'a: 'co zostało nadpisane w ostatnim update?'[/dim]")
+
+        n_files = len(report.get("files_changed", []))
+        if n_files:
+            console.print(f"  [green]OK: {n_files} plików zaktualizowanych[/green]")
+
+        if report.get("pip_install"):
+            console.print(f"  [green]OK: Zależności: {report['pip_install']}[/green]")
+        if report.get("regenerate"):
+            console.print("  [green]OK: CLAUDE.md + skille przeregenerowane[/green]")
+        if report.get("tests"):
+            if report["tests"] == "OK":
+                console.print("  [green]OK: Testy przeszły[/green]")
+            else:
+                console.print(f"  [yellow]Testy: {report['tests']}[/yellow]")
+
+        console.print()
+        return
+
+    # Standard (non-fork) update report
     if report.get("backup"):
         console.print(f"  [green]OK: Backup → _backup/[/green]")
     if report.get("git_pull"):

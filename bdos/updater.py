@@ -30,9 +30,14 @@ SKILLS_DIR = PROJECT_ROOT / ".claude" / "skills"
 SETTINGS_FILE = PROJECT_ROOT / ".claude" / "settings.json"
 BACKUP_DIR = PROJECT_ROOT / "_backup"
 CONFIG_FILE = PROJECT_ROOT / "bdos_config.yaml"
+GITIGNORE_FILE = PROJECT_ROOT / ".gitignore"
+OVERWRITTEN_CHANGES_FILE = MY_DIR / ".overwritten_changes.diff"
 INTENTS_FILE = MY_DIR / "intents.yaml"
 UPDATE_SHA_FILE = MY_DIR / ".last_update_sha"
 BASE_PREFIX = "bdos-"
+
+UPSTREAM_ORGS = ("liveads-pl", "KrzysztofBycina")
+CREDENTIALS_PATTERNS = ("credentials", ".secret", "refresh_token")
 
 
 # --- Konfiguracja ---
@@ -76,6 +81,541 @@ def _read_version() -> str:
             if line.startswith("__version__"):
                 return line.split("=")[1].strip().strip('"').strip("'")
     return "0.1.0"
+
+
+# --- Fork mode ---
+
+def is_fork_mode() -> bool:
+    """Czy system działa w trybie fork (klient ma własne repo)."""
+    cfg = load_config()
+    return bool(cfg.get("fork", {}).get("enabled", False))
+
+
+def _check_uncommitted_changes() -> list[str]:
+    """Sprawdź WSZYSTKIE niezacommitowane zmiany (staged + unstaged + untracked).
+
+    W odróżnieniu od check_local_changes() — nie filtruje do core.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if result.returncode != 0:
+            return []
+        lines = result.stdout.strip().splitlines()
+        return [line.strip() for line in lines if line.strip()]
+    except FileNotFoundError:
+        return []
+
+
+def _modify_gitignore_for_fork() -> bool:
+    """Odkomentuj my/ i bdos_config.yaml w .gitignore (żeby fork mógł je commitować).
+
+    Idempotentna — kolejne wywołania nie zmieniają pliku.
+
+    Returns:
+        True jeśli plik zmieniony, False jeśli bez zmian.
+    """
+    if not GITIGNORE_FILE.exists():
+        return False
+
+    content = GITIGNORE_FILE.read_text(encoding="utf-8")
+    original = content
+
+    # Komentuj linie "my/" i "bdos_config.yaml"
+    new_lines = []
+    for line in content.splitlines():
+        stripped = line.strip()
+        if stripped == "my/":
+            new_lines.append(f"# {line}  # uncommented by fork-init — fork tracks my/")
+        elif stripped == "bdos_config.yaml":
+            new_lines.append(f"# {line}  # uncommented by fork-init — fork tracks config")
+        else:
+            new_lines.append(line)
+
+    new_content = "\n".join(new_lines)
+    # Zachowaj trailing newline
+    if content.endswith("\n") and not new_content.endswith("\n"):
+        new_content += "\n"
+
+    if new_content == original:
+        return False
+
+    GITIGNORE_FILE.write_text(new_content, encoding="utf-8")
+    return True
+
+
+def _is_upstream_url(url: str) -> bool:
+    """Czy URL wskazuje na oficjalne repo BDOS (upstream)."""
+    for org in UPSTREAM_ORGS:
+        if org.lower() in url.lower():
+            return True
+    return False
+
+
+def _get_remote_branch(remote: str = "upstream") -> str:
+    """Wykryj główną gałąź remote (master lub main)."""
+    try:
+        # Spróbuj symbolic-ref
+        result = subprocess.run(
+            ["git", "symbolic-ref", f"refs/remotes/{remote}/HEAD"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if result.returncode == 0:
+            ref = result.stdout.strip()
+            # refs/remotes/<remote>/master → master
+            return ref.split("/")[-1]
+    except FileNotFoundError:
+        pass
+
+    # Fallback — sprawdź czy istnieje <remote>/master lub <remote>/main
+    for branch in ("master", "main"):
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", f"{remote}/{branch}"],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+            )
+            if result.returncode == 0:
+                return branch
+        except FileNotFoundError:
+            pass
+
+    return "master"  # domyślnie
+
+
+def _get_upstream_branch() -> str:
+    """Wykryj główną gałąź upstream (master lub main)."""
+    return _get_remote_branch("upstream")
+
+
+def _has_credentials_in_files(files: list[str]) -> list[str]:
+    """Sprawdź czy lista plików zawiera credentials/secret patterns."""
+    suspicious = []
+    for f in files:
+        fname = f.lower().replace("\\", "/").split("/")[-1]
+        for pattern in CREDENTIALS_PATTERNS:
+            if pattern in fname:
+                suspicious.append(f)
+                break
+    return suspicious
+
+
+def _save_overwritten_changes(changes: list[dict]) -> Path:
+    """Zapisz nadpisane zmiany klienta do my/.overwritten_changes.diff.
+
+    Args:
+        changes: lista dict z kluczami 'file' i 'diff'
+
+    Returns:
+        Ścieżka do zapisanego pliku.
+    """
+    MY_DIR.mkdir(parents=True, exist_ok=True)
+    lines = [
+        f"# Nadpisane zmiany klienta — {date.today().isoformat()}",
+        "#",
+        "# Te pliki w bdos/ miały Twoje zmiany, które zostały nadpisane przez upstream.",
+        "# Claude Code może przeanalizować te diffy i zaproponować re-aplikację",
+        "# na nowym kodzie. Zapytaj: 'przeanalizuj moje nadpisane zmiany'",
+        "#",
+        f"# Plików: {len(changes)}",
+        "",
+    ]
+    for change in changes:
+        lines.append(f"# === {change['file']} ===")
+        lines.append(change.get("diff", "# (brak diffa)"))
+        lines.append("")
+
+    OVERWRITTEN_CHANGES_FILE.write_text("\n".join(lines), encoding="utf-8")
+    return OVERWRITTEN_CHANGES_FILE
+
+
+def get_overwritten_changes() -> list[str] | None:
+    """Odczytaj listę nadpisanych plików z ostatniego fork update.
+
+    Returns:
+        Lista nazw plików lub None jeśli brak.
+    """
+    if not OVERWRITTEN_CHANGES_FILE.exists():
+        return None
+    try:
+        content = OVERWRITTEN_CHANGES_FILE.read_text(encoding="utf-8")
+        files = []
+        for line in content.splitlines():
+            if line.startswith("# === ") and line.endswith(" ==="):
+                files.append(line[6:-4])
+        return files if files else None
+    except Exception:
+        return None
+
+
+def fork_init(fork_url: str) -> dict:
+    """Inicjalizuj fork mode — ustaw remoty, .gitignore, config.
+
+    Args:
+        fork_url: URL repozytorium klienta (np. https://github.com/klient/my-bdos.git)
+
+    Returns:
+        dict z raportem (steps, warnings, errors)
+    """
+    report: dict = {
+        "success": False,
+        "steps": [],
+        "warnings": [],
+        "errors": [],
+    }
+
+    # 1. Walidacja — jesteśmy w git repo?
+    try:
+        r = subprocess.run(
+            ["git", "rev-parse", "--git-dir"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode != 0:
+            report["errors"].append("BDOS nie jest w repozytorium git. Uruchom najpierw: bdos install")
+            return report
+    except FileNotFoundError:
+        report["errors"].append("Git nie jest zainstalowany. Zainstaluj git i spróbuj ponownie.")
+        return report
+
+    # 2. Walidacja — nie jesteśmy już w fork mode?
+    if is_fork_mode():
+        report["errors"].append("Własne repo jest już podłączone. Nie trzeba tego robić ponownie.")
+        return report
+
+    # 3. Walidacja URL
+    if not fork_url or not fork_url.startswith(("https://", "git@")):
+        report["errors"].append(f"Nieprawidłowy adres repozytorium: {fork_url}")
+        return report
+
+    # 4. Sprawdź istniejące remoty i ustaw upstream + origin
+    r = subprocess.run(
+        ["git", "remote", "-v"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    remotes_output = r.stdout.strip() if r.returncode == 0 else ""
+
+    # Parsuj remoty: {name: url}
+    remotes: dict[str, str] = {}
+    for line in remotes_output.splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            remotes[parts[0]] = parts[1]
+
+    # Szukaj remote wskazujący na BDOS upstream
+    upstream_set = False
+    for name, url in remotes.items():
+        if _is_upstream_url(url):
+            if name != "upstream":
+                # Rename na upstream
+                r = subprocess.run(
+                    ["git", "remote", "rename", name, "upstream"],
+                    capture_output=True, text=True, cwd=PROJECT_ROOT,
+                )
+                if r.returncode != 0:
+                    report["errors"].append(f"git remote rename {name} upstream failed: {r.stderr.strip()}")
+                    return report
+                report["steps"].append(f"Remote '{name}' → 'upstream' ({url})")
+            else:
+                report["steps"].append(f"Remote 'upstream' już istnieje ({url})")
+            upstream_set = True
+            break
+
+    if not upstream_set:
+        # Dodaj upstream ręcznie z domyślnym URL
+        cfg = load_config()
+        upstream_url = cfg.get("upstream_url", "https://github.com/liveads-pl/BDOS-AI.git")
+        r = subprocess.run(
+            ["git", "remote", "add", "upstream", upstream_url],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode != 0:
+            report["errors"].append(f"git remote add upstream failed: {r.stderr.strip()}")
+            return report
+        report["steps"].append(f"Dodano remote 'upstream' → {upstream_url}")
+
+    # Ustaw origin → fork klienta
+    if "origin" in remotes:
+        # Jeśli origin wskazuje na upstream — zamień na fork
+        if _is_upstream_url(remotes.get("origin", "")):
+            r = subprocess.run(
+                ["git", "remote", "set-url", "origin", fork_url],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+            )
+            if r.returncode != 0:
+                report["errors"].append(f"git remote set-url origin failed: {r.stderr.strip()}")
+                return report
+            report["steps"].append(f"Remote 'origin' zmieniony → {fork_url}")
+        elif remotes.get("origin") == fork_url:
+            report["steps"].append(f"Remote 'origin' już wskazuje na {fork_url}")
+        else:
+            r = subprocess.run(
+                ["git", "remote", "set-url", "origin", fork_url],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+            )
+            if r.returncode != 0:
+                report["errors"].append(f"git remote set-url origin failed: {r.stderr.strip()}")
+                return report
+            report["steps"].append(f"Remote 'origin' zmieniony → {fork_url}")
+    else:
+        r = subprocess.run(
+            ["git", "remote", "add", "origin", fork_url],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode != 0:
+            report["errors"].append(f"git remote add origin failed: {r.stderr.strip()}")
+            return report
+        report["steps"].append(f"Dodano remote 'origin' → {fork_url}")
+
+    # 5. .gitignore — odkomentuj my/ i bdos_config.yaml
+    if _modify_gitignore_for_fork():
+        report["steps"].append(".gitignore: my/ i bdos_config.yaml odkomentowane (fork je śledzi)")
+    else:
+        report["steps"].append(".gitignore: już skonfigurowany dla forka")
+
+    # 6. Upewnij się że credentials safety net jest w .gitignore
+    gitignore_content = GITIGNORE_FILE.read_text(encoding="utf-8") if GITIGNORE_FILE.exists() else ""
+    if "**/credentials*" not in gitignore_content:
+        with open(GITIGNORE_FILE, "a", encoding="utf-8") as f:
+            f.write("\n# Safety net — fork mode\n**/credentials*\n")
+        report["steps"].append(".gitignore: dodano safety net **/credentials*")
+
+    # 7. Config — zapisz fork settings
+    cfg = load_config()
+    cfg["fork"] = {
+        "enabled": True,
+        "origin_url": fork_url,
+        "initialized_at": date.today().isoformat(),
+    }
+    save_config(cfg)
+    report["steps"].append("Config: fork mode aktywny")
+
+    # 8. Upewnij się że my/ istnieje
+    created = create_my_skeleton()
+    if created:
+        report["steps"].append("Utworzono katalog my/ ze szkieletem")
+
+    # 9. Ostrzeżenie o credentials
+    report["warnings"].append(
+        "NIGDY nie commituj pliku credentials.yaml ani tokenów. "
+        "Credentials są w ~/.bdos/ (poza repo) — tam powinny zostać."
+    )
+
+    report["success"] = True
+    return report
+
+
+def fork_update() -> dict:
+    """Update w fork mode: fetch upstream → merge → resolve conflicts → regenerate.
+
+    Returns:
+        dict z raportem (merge_status, conflicts, files_changed, etc.)
+    """
+    report: dict = {
+        "success": False,
+        "merge_status": None,
+        "conflicts_resolved": [],
+        "client_changes_overwritten": [],
+        "files_changed": [],
+        "pip_install": None,
+        "regenerate": None,
+        "tests": None,
+        "sha_before": None,
+        "sha_after": None,
+    }
+
+    # 0. Sprawdź na jakim branchu jest klient
+    r = subprocess.run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    current_branch = r.stdout.strip() if r.returncode == 0 else None
+    if current_branch and current_branch not in ("master", "main"):
+        report["merge_status"] = "wrong_branch"
+        report["errors"] = [
+            f"Aktualizacja działa tylko na głównej gałęzi (master), "
+            f"a Ty jesteś na '{current_branch}'."
+        ]
+        return report
+
+    # 1. Blokuj na uncommitted changes
+    uncommitted = _check_uncommitted_changes()
+    if uncommitted:
+        report["uncommitted_block"] = uncommitted
+        report["merge_status"] = "blocked"
+        return report
+
+    # 2. Sprawdź czy nie ma credentials w staged
+    staged_result = subprocess.run(
+        ["git", "diff", "--cached", "--name-only"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    if staged_result.returncode == 0:
+        suspicious = _has_credentials_in_files(staged_result.stdout.strip().splitlines())
+        if suspicious:
+            report["merge_status"] = "blocked_credentials"
+            report["errors"] = [
+                f"STOP: wykryto pliki z danymi logowania: {', '.join(suspicious)}. "
+                "Te pliki NIE powinny być w repozytorium. "
+                "Napisz do Claude'a: 'mam credentials w git, pomóż usunąć'"
+            ]
+            return report
+
+    # 3. Backup
+    report["backup"] = backup()
+
+    # 4. SHA before
+    report["sha_before"] = _get_head_sha()
+
+    # 5. Fetch upstream
+    r = subprocess.run(
+        ["git", "fetch", "upstream"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    if r.returncode != 0:
+        report["merge_status"] = "fetch_failed"
+        report["errors"] = [
+            "Nie udało się połączyć z serwerem BDOS. "
+            "Sprawdź połączenie z internetem i spróbuj ponownie."
+        ]
+        return report
+
+    # 6. Wykryj branch upstream
+    upstream_branch = _get_upstream_branch()
+
+    # 7. Sprawdź co się zmieniło
+    r = subprocess.run(
+        ["git", "diff", "--name-only", f"HEAD...upstream/{upstream_branch}"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    if r.returncode == 0:
+        report["files_changed"] = [f for f in r.stdout.strip().splitlines() if f.strip()]
+
+    if not report["files_changed"]:
+        report["merge_status"] = "up_to_date"
+        report["success"] = True
+        return report
+
+    # 8. Merge
+    r = subprocess.run(
+        ["git", "merge", f"upstream/{upstream_branch}", "--no-edit"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+
+    if r.returncode == 0:
+        # Clean merge
+        report["merge_status"] = "clean"
+    else:
+        # Konflikty — resolve
+        report["merge_status"] = "conflicts"
+
+        # Znajdź pliki z konfliktem
+        r_status = subprocess.run(
+            ["git", "diff", "--name-only", "--diff-filter=U"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        conflict_files = r_status.stdout.strip().splitlines() if r_status.returncode == 0 else []
+
+        for cf in conflict_files:
+            cf = cf.strip()
+            if not cf:
+                continue
+
+            if cf.startswith("bdos/") or cf == "pyproject.toml":
+                # Upstream wygrywa dla core
+                # Zachowaj pełny diff klienta vs upstream w raporcie
+                try:
+                    client_diff = subprocess.run(
+                        ["git", "diff", f"upstream/{upstream_branch}...HEAD", "--", cf],
+                        capture_output=True, text=True, cwd=PROJECT_ROOT,
+                    )
+                    if client_diff.returncode == 0 and client_diff.stdout.strip():
+                        report["client_changes_overwritten"].append({
+                            "file": cf,
+                            "diff": client_diff.stdout,
+                        })
+                except Exception:
+                    pass
+
+                subprocess.run(
+                    ["git", "checkout", "--theirs", cf],
+                    capture_output=True, text=True, cwd=PROJECT_ROOT,
+                )
+                subprocess.run(
+                    ["git", "add", cf],
+                    capture_output=True, text=True, cwd=PROJECT_ROOT,
+                )
+                report["conflicts_resolved"].append(cf)
+            else:
+                # Pliki użytkownika (my/, .gitignore, etc.) — klient wygrywa
+                subprocess.run(
+                    ["git", "checkout", "--ours", cf],
+                    capture_output=True, text=True, cwd=PROJECT_ROOT,
+                )
+                subprocess.run(
+                    ["git", "add", cf],
+                    capture_output=True, text=True, cwd=PROJECT_ROOT,
+                )
+
+        # Commit merge resolution
+        r_commit = subprocess.run(
+            ["git", "commit", "--no-edit"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r_commit.returncode != 0:
+            report["merge_status"] = "commit_failed"
+            report["errors"] = [
+                "Aktualizacja nie mogła się zakończyć — są nierozwiązane konflikty. "
+                "Napisz do Claude'a: 'pomóż dokończyć aktualizację'"
+            ]
+            return report
+
+    # 8.5 Zapisz nadpisane zmiany klienta do pliku
+    if report["client_changes_overwritten"]:
+        _save_overwritten_changes(report["client_changes_overwritten"])
+    elif OVERWRITTEN_CHANGES_FILE.exists():
+        # Czyste merge — usuń stary plik jeśli istnieje
+        OVERWRITTEN_CHANGES_FILE.unlink()
+
+    # 9. pip install
+    r = subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-e", ".[all]", "--quiet"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    report["pip_install"] = "OK" if r.returncode == 0 else f"Błąd: {r.stderr.strip()[:200]}"
+
+    # 10. Regenerate
+    regenerate_claude_md()
+    sync_skills_and_commands()
+    report["regenerate"] = "OK"
+
+    # 11. SHA after
+    report["sha_after"] = _get_head_sha()
+    if report["sha_before"] or report["sha_after"]:
+        save_update_sha(report["sha_before"], report["sha_after"])
+
+    # 12. Config update
+    cfg = load_config()
+    cfg["version"] = _read_version()
+    cfg["updated_at"] = date.today().isoformat()
+    save_config(cfg)
+
+    # 13. Testy (best-effort)
+    try:
+        r = subprocess.run(
+            [sys.executable, "-m", "pytest", "tests/", "-q", "--tb=short"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+            timeout=120,
+        )
+        if r.returncode == 0:
+            report["tests"] = "OK"
+        else:
+            report["tests"] = f"Błędy: {r.stdout.strip()[-300:]}"
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        report["tests"] = "pominięte"
+
+    report["success"] = True
+    return report
 
 
 # --- Intenty — śledzenie zmian w core ---
@@ -404,8 +944,25 @@ def regenerate_settings() -> str:
         except (json.JSONDecodeError, OSError):
             existing = {}
 
-    # Nadpisz tylko hooks + statusLine, zachowaj resztę (permissions, allowedTools itp.)
-    existing["hooks"] = _build_hooks()["hooks"]
+    # Merge hooks — zachowaj hooki użytkownika, dodaj/aktualizuj hooki BDOS
+    bdos_hooks = _build_hooks()["hooks"]
+    existing_hooks = existing.get("hooks", {})
+
+    # Identyfikuj hooki BDOS po komendzie zawierającej "bdos."
+    def _is_bdos_hook(entry: dict) -> bool:
+        for h in entry.get("hooks", []):
+            if "bdos." in h.get("command", ""):
+                return True
+        return False
+
+    for event, bdos_entries in bdos_hooks.items():
+        current = existing_hooks.get(event, [])
+        # Usuń stare hooki BDOS (mogły zmienić się komendy/matchery)
+        user_entries = [e for e in current if not _is_bdos_hook(e)]
+        # Dodaj nowe hooki BDOS + zachowaj hooki użytkownika
+        existing_hooks[event] = bdos_entries + user_entries
+
+    existing["hooks"] = existing_hooks
     existing["statusLine"] = _build_status_line()
 
     SETTINGS_FILE.write_text(
@@ -515,8 +1072,12 @@ def create_my_skeleton() -> bool:
     """
     if MY_DIR.exists():
         # Upewnij się że podkatalogi istnieją
-        for sub in ["commands", "skills", "extensions"]:
+        for sub in ["commands", "skills", "extensions", "integrations"]:
             (MY_DIR / sub).mkdir(exist_ok=True)
+        # __init__.py żeby my/ i my/integrations/ były importowalne
+        for init in [MY_DIR / "__init__.py", MY_DIR / "integrations" / "__init__.py"]:
+            if not init.exists():
+                init.write_text("", encoding="utf-8")
         return False
 
     MY_DIR.mkdir()
@@ -571,6 +1132,26 @@ def create_my_skeleton() -> bool:
         "from my.extensions import moj_modul\n"
         "```\n\n"
         "Folder na przyszłość — na razie brak automatycznego ładowania.\n",
+        encoding="utf-8",
+    )
+
+    # integrations/
+    integrations_dir = MY_DIR / "integrations"
+    integrations_dir.mkdir()
+    (integrations_dir / "__init__.py").write_text("", encoding="utf-8")
+    (integrations_dir / "README.md").write_text(
+        "# Integracje użytkownika\n\n"
+        "Miejsce na Twoje integracje z zewnętrznymi API (Merchant Center, MCP, inne).\n\n"
+        "## Jak dodać integrację\n\n"
+        "1. Utwórz plik `.py` w tym katalogu, np. `merchant_center.py`\n"
+        "2. Importuj w skillach lub skryptach:\n\n"
+        "```python\n"
+        "from my.integrations.merchant_center import get_products\n"
+        "```\n\n"
+        "3. Stwórz skill do integracji: `my/skills/merchant-center/SKILL.md`\n\n"
+        "## Dlaczego tu, nie w `bdos/integrations/`?\n\n"
+        "`bdos/integrations/` to core systemu — nadpisywane przy aktualizacji.\n"
+        "Pliki w `my/integrations/` przeżywają każdy update i są wersjonowane w fork mode.\n",
         encoding="utf-8",
     )
 
@@ -665,20 +1246,30 @@ def check_local_changes() -> list[str]:
 
 
 def check_for_updates(remote: str = "origin") -> str | None:
-    """Sprawdź czy jest nowsza wersja (git fetch --dry-run).
+    """Sprawdź czy jest nowsza wersja (git fetch + rev-list).
 
     Returns:
         Informacja o aktualizacji lub None jeśli aktualne.
     """
     try:
-        result = subprocess.run(
-            ["git", "fetch", "--dry-run", remote],
+        # Pobierz najnowsze info z remote
+        r = subprocess.run(
+            ["git", "fetch", remote],
             capture_output=True, text=True, cwd=PROJECT_ROOT,
         )
-        if result.stderr.strip():
-            return f"Dostępna aktualizacja z {remote}"
+        if r.returncode != 0:
+            return None
+
+        # Porównaj HEAD z remote — ile commitów do przodu?
+        branch = _get_remote_branch(remote)
+        r = subprocess.run(
+            ["git", "rev-list", f"HEAD..{remote}/{branch}", "--count"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode == 0 and int(r.stdout.strip()) > 0:
+            return f"Dostępna aktualizacja z {remote} ({r.stdout.strip()} commitów)"
         return None
-    except FileNotFoundError:
+    except (FileNotFoundError, ValueError):
         return None
 
 
@@ -694,6 +1285,10 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     Returns:
         dict z krokami i statusami
     """
+    # Fork mode — delegacja do fork_update()
+    if is_fork_mode():
+        return fork_update()
+
     report: dict = {
         "backup": None,
         "local_changes": [],
@@ -731,9 +1326,10 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         )
         stashed = r.returncode == 0 and "No local changes" not in r.stdout
 
-    # 4. Git pull
+    # 4. Git pull (wykryj master/main dynamicznie)
+    branch = _get_remote_branch(remote)
     r = subprocess.run(
-        ["git", "pull", remote, "master"],
+        ["git", "pull", remote, branch],
         capture_output=True, text=True, cwd=PROJECT_ROOT,
     )
     if r.returncode == 0:

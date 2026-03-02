@@ -43,6 +43,20 @@ def banner() -> str:
 
     parts.append(" | ".join(status))
 
+    # Własne repo
+    try:
+        from bdos.updater import is_fork_mode, get_overwritten_changes
+        if is_fork_mode():
+            parts.append("Repo: własne")
+            overwritten = get_overwritten_changes()
+            if overwritten:
+                parts.append(
+                    f"Ostatni update nadpisał {len(overwritten)} Twoich plików "
+                    f"— zapytaj co się zmieniło"
+                )
+    except Exception:
+        pass
+
     # Pending intenty
     try:
         from bdos.updater import get_pending_intents

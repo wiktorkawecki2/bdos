@@ -87,6 +87,18 @@ rows = ctx.client.query(gaql)
 
 **Zwraca krótkie klucze**: `cost` (nie `metrics.cost_micros`), `name` (nie `campaign.name`). Micros i enumy konwertowane automatycznie.
 
+**Mapowanie kluczy po konwersji** — najczęstsze pułapki:
+
+| Zapytanie GAQL | Klucz w wyniku | Uwagi |
+|----------------|---------------|-------|
+| `metrics.cost_micros` | `cost` | /1M + strip `_micros` |
+| `campaign_budget.amount_micros` | `budget` | /1M + strip `_micros` + rename `amount`→`budget` |
+| `campaign.name` | `name` | strip prefix campaign |
+| `campaign.maximize_conversion_value.target_roas` | `target_roas` | |
+| `campaign_budget.explicitly_shared` | `explicitly_shared` | strip prefix |
+
+**NIE używaj**: `r.get('budget_amount_micros')`, `r.get('amount_micros')`, `r.get('budget_amount')` — te klucze NIE ISTNIEJĄ. Prawidłowo: **`r.get('budget')`** (już w walucie, nie w micros).
+
 **WYJĄTEK**: `average_cpc` nadal w micros — dziel przez 1_000_000.
 
 ## 4. GAQL — pułapki
@@ -387,6 +399,10 @@ Google Ads API: **0 = UNSPECIFIED, 1 = UNKNOWN — obu NIE MOŻNA użyć w creat
 
 | Obiekt | Pole | Wartość | Enum |
 |--------|------|---------|------|
+| Obiekt | Pole | Wartość | Enum |
+|--------|------|---------|------|
+| Campaign | `advertising_channel_type` | 2=SEARCH, 3=DISPLAY, 4=SHOPPING, 6=VIDEO, **10=PERFORMANCE_MAX**, 14=DEMAND_GEN | **NIE 9!** 9=SMART |
+| Campaign | `status` | 2=ENABLED, 3=PAUSED | **4=REMOVED niedostępne przez update!** Użyj `CampaignOperation.remove` |
 | SharedSet | `type_` | 2 = NEGATIVE_KEYWORDS | 3 = NEGATIVE_PLACEMENTS |
 | ListingGroupFilter | `type_` | 2 = SUBDIVISION | 3 = UNIT_INCLUDED, 4 = UNIT_EXCLUDED |
 | ListingGroupFilter | `listing_source` | 2 = SHOPPING | |
@@ -400,9 +416,43 @@ Google Ads API: **0 = UNSPECIFIED, 1 = UNKNOWN — obu NIE MOŻNA użyć w creat
 **ZAWSZE** przy tworzeniu kampanii ustawiaj:
 ```python
 campaign.contains_eu_political_advertising = 3  # DOES_NOT_CONTAIN — WYMAGANE, ENUM nie boolean!
+campaign.advertising_channel_type = 10  # PERFORMANCE_MAX (NIE 9 — to SMART!)
 ```
 
-Bez tego pole → błąd `The required field was not present`. Dotyczy KAŻDEGO typu kampanii (Search, PMax, Shopping, Display, Video).
+**advertising_channel_type** — KRYTYCZNE wartości:
+| Typ | Wartość |
+|-----|---------|
+| SEARCH | 2 |
+| DISPLAY | 3 |
+| SHOPPING | 4 |
+| VIDEO | 6 |
+| **SMART** | **9** (NIE PMax!) |
+| **PERFORMANCE_MAX** | **10** |
+| DEMAND_GEN | 14 |
+
+Bez `contains_eu_political_advertising` → błąd `The required field was not present`. Dotyczy KAŻDEGO typu kampanii.
+
+**Nie ustawiaj geo_target_type_setting** przy tworzeniu PMax — domyślne wartości są poprawne (positive: PRESENCE_OR_INTEREST, negative: PRESENCE). Ręczne ustawianie wymaga znajomości dokładnych enumów, które różnią się między positive i negative.
+
+### Usuwanie kampanii — CampaignOperation.remove
+
+**NIE MOŻNA** ustawić `campaign.status = REMOVED` przez update. Użyj `remove`:
+
+```python
+op = CampaignOperation()
+op.remove = f"customers/{customer_id}/campaigns/{campaign_id}"
+campaign_service.mutate_campaigns(customer_id=cid, operations=[op])
+```
+
+### Limity kampanii PMax
+
+- **Max 100 kampanii PMax per konto** (enabled + paused, nie removed)
+- Błąd: `ENABLED_UBERVERSAL_CAMPAIGNS_PER_CUSTOMER` z `existing_count: 100`
+- Gdy limit blokuje tworzenie nowej kampanii:
+  1. Poinformuj użytkownika o limicie
+  2. Znajdź kandydatów: paused PMax bez wydatków od najdłuższego czasu
+  3. Pokaż listę z datami ostatnich wydatków
+  4. **Czekaj na zgodę użytkownika** przed usunięciem — usunięcie kampanii jest nieodwracalne
 
 ### Shared negative keyword list — gotowy pattern
 
@@ -547,6 +597,42 @@ budget.explicitly_shared = False
 ```
 
 Po utworzeniu nie da się zmienić `explicitly_shared` — trzeba nowy budżet.
+
+### Etykiety (labels) — prawidłowy pattern
+
+**`client.mutate()` NIE obsługuje labeli** — trzeba bezpośrednio przez API:
+
+```python
+from google.ads.googleads.v23.services.types.label_service import LabelOperation
+from google.ads.googleads.v23.services.types.campaign_label_service import CampaignLabelOperation
+from google.ads.googleads.v23.resources.types.label import Label
+from google.ads.googleads.v23.resources.types.campaign_label import CampaignLabel
+
+# 1) Sprawdź czy etykieta istnieje
+labels = ctx.client.query("SELECT label.name, label.resource_name FROM label WHERE label.name = 'BDOS:02.03'")
+if labels:
+    label_rn = labels[0]['resource_name']
+else:
+    # 2) Utwórz etykietę
+    label = Label()
+    label.name = "BDOS:02.03"
+    label_service = gads_client.get_service("LabelService")
+    resp = label_service.mutate_labels(customer_id=cid, operations=[LabelOperation(create=label)])
+    label_rn = resp.results[0].resource_name
+
+# 3) Podepnij do kampanii
+cl = CampaignLabel()
+cl.campaign = f"customers/{cid}/campaigns/{campaign_id}"
+cl.label = label_rn
+campaign_label_service = gads_client.get_service("CampaignLabelService")
+campaign_label_service.mutate_campaign_labels(customer_id=cid, operations=[CampaignLabelOperation(create=cl)])
+```
+
+### GAQL — pola które NIE ISTNIEJĄ
+
+Nie próbuj odpytywać tych pól (crash `UNRECOGNIZED_FIELD`):
+- `campaign.url_suffix` — nie istnieje w GAQL
+- `campaign.tracking_url_template` — nie istnieje w GAQL
 
 ### Listing group filters — PMax feed-only
 
@@ -867,10 +953,13 @@ Przykład: `result = engine.execute(...); for row in result.data:`
 Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 
 ### API i obiekty
+- **`engine.execute(filters=...)` — to `list[str]`**, NIE dict! Poprawnie: `filters=["cost > 100"]`. Źle: `filters={"cost": ">100"}` — dict iteruje po kluczach, generuje nieprawidłowy GAQL. Jeśli potrzebujesz filtrować po metryce — filtruj w Pythonie: `[r for r in result.data if r["cost"] > 0]`
 - `engine.execute()` zwraca `QueryResult` — iteruj po `.data`, NIE po samym obiekcie
-- `client.query()` zwraca **krótkie klucze** (`cost`, `name`, `clicks`) NIE gaql (`metrics.cost_micros`). Micros i enumy konwertowane automatycznie
+- `client.query()` zwraca **krótkie klucze** (`cost`, `name`, `clicks`) NIE gaql (`metrics.cost_micros`). Micros i enumy konwertowane automatycznie. **NIE ZGADUJ kluczy — ZAWSZE `print(rows[0].keys())` przed dostępem do pól!**
+- **Short keys = ostatni segment ścieżki**: `ad_group_criterion.keyword.text` → `text` (NIE `keyword_text`!). `campaign_criterion.negative` → `negative`. `campaign_budget.amount_micros` → `budget` (po konwersji micros)
 - **WYJĄTEK**: `average_cpc` nadal w micros — dziel przez 1_000_000
 - **Short keys — pola `name`, `status`, `id`, `type`**: dla campaign → `name`, `status`, `id`, `type`. Dla WSZYSTKICH INNYCH zasobów → z prefixem: `ad_group_name`, `ad_group_status`, `label_id`, `label_name` itd. Reguła: jeśli parent ≠ campaign → prefix `{parent}_`
+- **SCHEMA nie ma wszystkich filtrów** — np. `keywords` nie obsługuje filtra `campaign_id`. Gdy potrzebujesz filtrować encję po kampanii a SCHEMA tego nie wspiera → użyj raw GAQL z `campaign.id` przez `client.query()`
 - `Finding.raw_data` NIE `Finding.data`
 - `DiagnosticReport.period` NIE `DiagnosticReport.days`
 - `BdosContext` pole to `ctx.reg` NIE `ctx.registry`. Pola: ctx.client, ctx.engine, ctx.store, ctx.reg, ctx.account
@@ -960,7 +1049,50 @@ Przekroczenie → `RESOURCE_EXHAUSTED`. Nieudane requesty (zwracające `GoogleAd
 4. **Stronicowanie** — trzymaj page_token aktualny (nie cache'uj zbyt długo)
 5. **Streaming** (`SearchStream`) zamiast `Search` dla dużych wyników — 1 operacja, bez stronicowania
 
-## 11. Windows — encoding
+## 11. Eksperymenty Google Ads — weryfikacja przez API
+
+Kampanie eksperymentalne mogą wyglądać jak normalne kampanie (status ENABLED), ale nie wydają budżetu. **ZAWSZE weryfikuj przez API**, nie po nazwie.
+
+### Jak rozpoznać kampanię eksperymentalną
+
+```python
+# Pole campaign.experiment_type:
+# 2 = BASE         — normalna kampania
+# 3 = DRAFT        — szkic (draft)
+# 4 = EXPERIMENT   — wariant eksperymentu
+
+result = ctx.client.query("""
+SELECT campaign.name, campaign.experiment_type
+FROM campaign
+WHERE campaign.status = 'ENABLED'
+  AND campaign.experiment_type = 4
+""")
+# Wynik = kampanie które są wariantami eksperymentów
+```
+
+### Jak sprawdzić status eksperymentu
+
+```python
+# Zasób experiment — status eksperymentu:
+# 2 = ENABLED    — trwa
+# 4 = HALTED     — zatrzymany
+# 5 = PROMOTED   — promowany (wynik wdrożony)
+# 7 = INITIATED  — zainicjowany
+# 8 = GRADUATED  — zakończony z wynikiem
+
+result = ctx.client.query("""
+SELECT experiment.name, experiment.status, experiment.experiment_id
+FROM experiment
+""")
+```
+
+### Kiedy stosować
+
+- **Analiza budżetów**: kampanie z `experiment_type = 4` + `cost = 0` → to martwe eksperymenty, **NIE liczyć w budżecie**, **NIE proponować wstrzymywania** jako optymalizacji
+- **Raportowanie**: filtruj `campaign.experiment_type = 2` (BASE) jeśli chcesz tylko normalne kampanie
+- **Diagnostyka**: enabled kampania z 0 spend → NAJPIERW sprawdź `experiment_type`, zanim zgłaszasz problem
+
+## 12. Windows — encoding
 
 **KAŻDY** skrypt musi zaczynać się od:
 ```python

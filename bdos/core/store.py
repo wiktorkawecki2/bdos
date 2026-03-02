@@ -73,7 +73,12 @@ class Store:
             self.conn.execute("DELETE FROM query_cache WHERE key = ?", (key,))
             self.conn.commit()
             return None
-        data = json.loads(zlib.decompress(row["data"]))
+        try:
+            data = json.loads(zlib.decompress(row["data"]))
+        except (zlib.error, json.JSONDecodeError):
+            self.conn.execute("DELETE FROM query_cache WHERE key = ?", (key,))
+            self.conn.commit()
+            return None
         return CacheEntry(data=data, from_cache=True, created_at=row["created_at"])
 
     def cache_put(self, account_id: str, gaql: str,

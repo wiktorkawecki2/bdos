@@ -674,12 +674,25 @@ class QueryEngine:
 
             # Konwertuj wartości enumów na GAQL format (uppercase + cudzysłowy)
             if key in ENUM_FIELDS:
-                pattern = rf'\b{re.escape(key)}\s*([><=!]+|IN|NOT\s+IN|!=)\s*(\w+)'
+                # IN/NOT IN z listą w nawiasach: status IN (enabled, paused)
+                in_pattern = rf'\b{re.escape(key)}\s*(NOT\s+IN|IN)\s*\(([^)]+)\)'
+                in_match = re.search(in_pattern, result, re.IGNORECASE)
+                if in_match:
+                    op = in_match.group(1).upper()
+                    raw_vals = in_match.group(2)
+                    converted = ", ".join(
+                        f"'{v.strip().upper()}'" for v in raw_vals.split(",")
+                    )
+                    placeholders[placeholder] = f"{gaql_name} {op} ({converted})"
+                    result = result.replace(in_match.group(0), placeholder)
+                    continue
+
+                # Pojedyncza wartość: status = enabled
+                pattern = rf'\b{re.escape(key)}\s*([><=!]+|!=)\s*(\w+)'
                 match = re.search(pattern, result, re.IGNORECASE)
                 if match:
                     op = match.group(1)
                     val = match.group(2).upper()
-                    # Jeśli wartość nie jest już w cudzysłowach
                     if not val.startswith("'"):
                         val = f"'{val}'"
                     placeholders[placeholder] = f"{gaql_name} {op} {val}"
@@ -768,7 +781,7 @@ class QueryEngine:
         labeled = self.client.query(
             f'SELECT ad_group_ad.ad.id, campaign.name, ad_group.name, label.name '
             f'FROM ad_group_ad_label '
-            f'WHERE label.name = "{label_name}" '
+            f"WHERE label.name = '{label_name}' "
             f'LIMIT 1000'
         )
         if not labeled:
@@ -862,7 +875,7 @@ class QueryEngine:
 
             for m in is_keys:
                 val = row.get(m)
-                if val is not None and impr > 0:
+                if val is not None and val > 0 and impr > 0:
                     g["_is_num"][m] += val * impr
                     g["_is_den"][m] += impr
 

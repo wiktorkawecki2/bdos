@@ -512,7 +512,7 @@ class AdsClient:
         # Szukaj istniejącej
         existing = self.query(
             f'SELECT label.id, label.name FROM label '
-            f'WHERE label.name = "{label_name}"'
+            f"WHERE label.name = '{label_name}'"
         )
         if existing:
             return f"customers/{customer_id}/labels/{existing[0]['label_id']}"
@@ -555,7 +555,7 @@ class AdsClient:
                     f'campaign_label.resource_name, campaign.id '
                     f'FROM campaign_label '
                     f'WHERE campaign.id = {cid} '
-                    f'AND label.name LIKE "BDOS:%"'
+                    f"AND label.name LIKE 'BDOS:%'"
                 )
                 for row in old_labels:
                     if row.get("label_name") != today_label:
@@ -564,8 +564,8 @@ class AdsClient:
                                 remove=row["resource_name"]
                             )
                         ))
-            except Exception:
-                pass
+            except Exception as e:
+                log.debug("Nie udało się usunąć starych etykiet BDOS z kampanii %s: %s", cid, e)
 
         # Dodaj dzisiejszą etykietę
         for cid in campaign_ids:
@@ -581,6 +581,5 @@ class AdsClient:
                 service.mutate(
                     customer_id=customer_id, mutate_operations=ops
                 )
-            except GoogleAdsException:
-                # Label już istnieje na kampanii — OK
-                pass
+            except GoogleAdsException as e:
+                log.debug("Etykietowanie kampanii — prawdopodobnie label już istnieje: %s", e)

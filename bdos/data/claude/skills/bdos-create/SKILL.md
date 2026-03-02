@@ -16,6 +16,7 @@ Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Goog
 **NIE ZGADUJ** nazw atrybutów, parametrów, enumów ani pól — sprawdź w dokumentacji. Każdy błąd = dodatkowe zapytanie do API + strata czasu.
 
 Dodatkowo:
+- **Przy pisaniu reklam (RSA, Demand Gen, PMax assety) przeczytaj knowledge-copywriting.md** — AIDA, tone of voice, benefit-heavy, rozkład nagłówków, Demand Gen hooks, PMax modularność.
 - **Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, feed, bidding.
 
 ## Konta w systemie
@@ -62,9 +63,11 @@ ctx = connect("alias-konta")
 - NIE przypinaj (pin) nagłówków/opisów — ogranicza optymalizację Google'a
 
 ### Przed napisaniem treści
-1. **Sprawdź landing page** — treść reklamy musi odpowiadać stronie docelowej
-2. **Sprawdź istniejące RSA** w tej grupie reklam — nie duplikuj przekazu
-3. **Sprawdź assety PMax** na koncie — spójny ton komunikacji
+1. **Przeczytaj knowledge-copywriting.md** — zasady AIDA, tone of voice, rozkład nagłówków, hierarchia benefitów
+2. **Sprawdź landing page** — treść reklamy musi odpowiadać stronie docelowej
+3. **Sprawdź istniejące RSA** w tej grupie reklam — nie duplikuj przekazu
+4. **Sprawdź assety PMax** na koncie — spójny ton komunikacji
+5. **Zbierz kontekst**: branżę, USP, cel konwersji, słowa kluczowe — nie pisz reklamy bez kontekstu
 
 ### Edycja istniejącej RSA
 RSA da się edytować — użyj `AdService.MutateAds` z `FieldMask`. NIE usuwaj i nie twórz od nowa — to kasuje historię i Quality Score.
@@ -73,6 +76,46 @@ RSA da się edytować — użyj `AdService.MutateAds` z `FieldMask`. NIE usuwaj 
 - "Poor" → dodaj więcej unikalnych nagłówków, zróżnicuj opisy
 - "Average" → dodaj słowa kluczowe do nagłówków, różnicuj CTA
 - "Good" / "Excellent" → nie zmieniaj bez powodu
+
+### Liczenie znaków — PROGRAMOWO
+
+**NIGDY nie licz znaków ręcznie.** Przed wysłaniem reklamy przez API, ZAWSZE waliduj w Pythonie:
+
+```python
+# Walidacja przed wysłaniem
+for i, h in enumerate(headlines):
+    assert len(h) <= 30, f"Nagłówek {i+1} za długi: '{h}' ({len(h)} zn.)"
+for i, d in enumerate(descriptions):
+    assert len(d) <= 90, f"Opis {i+1} za długi: '{d}' ({len(d)} zn.)"
+```
+
+Keyword Insertion `{KeyWord:Domyślny Tekst}` — licz znaki z domyślnym tekstem + nawiasy klamrowe (`{KeyWord:` = 9 zn. + tekst + `}` = 1 zn.).
+
+### Prezentacja reklamy użytkownikowi
+
+Przed wysłaniem przez API ZAWSZE pokaż użytkownikowi pełną reklamę w tabelce z licznikiem znaków:
+
+```
+| # | Nagłówek                       | Zn. |
+|---|-------------------------------|-----|
+| 1 | {KeyWord:Drzwi Wewnętrzne}    | 30  |
+| 2 | Zamów Online z Dostawą         | 22  |
+...
+```
+
+Czekaj na zatwierdzenie przed mutacją.
+
+## Demand Gen — reklamy
+
+Zasady pisania: **knowledge-copywriting.md** sekcja 6 (hook, obietnica, dowód, CTA).
+
+Demand Gen walczy o uwagę, nie trafność — emocja + ciekawość ważniejsze niż słowa kluczowe. Geo targetowanie w Demand Gen jest na poziomie **ad group** (`ad_group_criterion` type=LOCATION), NIE campaign.
+
+## PMax assety (z zasobami)
+
+Zasady pisania: **knowledge-copywriting.md** sekcja 7 (modularność, limity).
+
+Dla PMax feed-only (e-commerce) **NIE dodawaj assetów** — patrz sekcja "Kampanie PMax feed-only" poniżej oraz knowledge-pmax-shopping.md.
 
 ## Keywords (słowa kluczowe)
 
