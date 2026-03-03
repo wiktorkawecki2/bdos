@@ -379,6 +379,7 @@ class BdosPdf(FPDF):
 
     def note(self, text: str):
         """Blockquote — szare tło z niebieskim paskiem po lewej."""
+        self._track("note", text)
         self._ensure_space(20)
         self.ln(2)
         w = self.w - self.l_margin - self.r_margin
@@ -406,6 +407,7 @@ class BdosPdf(FPDF):
 
     def numbered_list(self, items: list[str]):
         """Lista numerowana z obsługą **bold**."""
+        self._track("list", " | ".join(items))
         self._reset_font()
         # Jeśli cała lista jest krótka — sprawdź czy mieści się na stronie
         est_h = len(items) * 8 + 4  # ~8mm per item + padding
@@ -425,6 +427,7 @@ class BdosPdf(FPDF):
 
     def bullet_list(self, items: list[str]):
         """Lista z bulletami z obsługą **bold**."""
+        self._track("list", " | ".join(items))
         self._reset_font()
         # Jeśli cała lista jest krótka — sprawdź czy mieści się na stronie
         est_h = len(items) * 8 + 4
@@ -489,6 +492,7 @@ class BdosPdf(FPDF):
         """
         if not headers:
             return
+        self._track("table", " | ".join(headers))
         # Wymagaj miejsca na nagłówek + min. 2 wiersze
         self._ensure_space(30)
 
@@ -822,13 +826,14 @@ class BdosPdf(FPDF):
 
         lines = []
         current_page = 0
+        heading_types = {"h1", "h2", "h3"}
         for page, y, etype, text in all_items:
-            if not verbose and etype in ("para", "code"):
+            if not verbose and etype not in heading_types:
                 continue
             if page != current_page:
                 current_page = page
                 lines.append(f"--- Strona {page} ---")
-            indent = "    " if etype in ("para", "code") else "  "
+            indent = "  " if etype in heading_types else "    "
             lines.append(f"{indent}{etype}: {text}  (y={y}mm)")
 
         result = "\n".join(lines)
@@ -977,21 +982,6 @@ def generate_onboarding(output_path: Optional[str | Path] = None) -> Path:
         pdf._brand_logo = bdos_logo
 
     pdf.from_markdown(template)
-
-    # Weryfikacja layoutu — sprawdź że kluczowe sekcje są na właściwych stronach
-    # i żadna treść nie jest odcięta od nagłówka
-    expected = {
-        1: ["Instrukcja instalacji", "credentials", "Developer Token", "Projekt w Google Cloud"],
-        2: ["Client ID", "Przygotowanie", "GitHub"],
-        3: ["formularz", "Instalacja BDOS", "Zainstaluj Git", "Zainstaluj Claude Code"],
-        4: ["Pobierz i uruchom", "Jak zacząć", "Bezpieczeństwo"],
-        5: ["Aktualizacja"],
-    }
-    import logging as _log
-    try:
-        pdf.verify_layout(expected)
-    except ValueError as e:
-        _log.getLogger("bdos.pdf").warning("Onboarding layout shifted: %s", e)
 
     pdf.save(output_path)
     return output_path

@@ -64,20 +64,15 @@ GitHub to serwis, z którego BDOS pobiera aktualizacje. Potrzebujesz darmowego k
 1. Wejdź na **github.com** i kliknij **Sign up**
 2. Podaj swój email, utwórz hasło i wybierz nazwę użytkownika (login)
 3. Potwierdź email — kliknij link w wiadomości od GitHub
-4. Gotowe — zapamiętaj swój login (np. jeśli Twój profil to github.com/andrzejkowalski, to login to **andrzejkowalski**)
+4. Gotowe — zapamiętaj swój login. Znajdziesz go po kliknięciu **ikony użytkownika** (awatara) w prawym górnym rogu. W rozwijanym menu Twój login wyświetla się tuż obok ikony (np. **andrzejkowalski**)
 
-### Wypełnij formularz rejestracyjny
+### Zaakceptuj zaproszenie do repozytorium
 
-Żebyśmy mogli przyznać Ci dostęp do repozytorium BDOS, wypełnij krótki formularz:
+Po zakupie BDOS automatycznie otrzymasz zaproszenie do repozytorium na adres email podany przy zamówieniu.
 
-**https://docs.google.com/forms/d/e/1FAIpQLSd2IVtsq220lAhS0tVA_cT2LBeF-5CwEt6T_Xcr088h5XBztQ/viewform**
-
-W formularzu podajesz:
-
-- **Adres email** — ten sam, z którego zostało dokonane zamówienie BDOS
-- **Login z GitHub** — Twoja nazwa użytkownika (np. andrzejkowalski)
-
-Po weryfikacji otrzymasz zaproszenie do repozytorium na maila z GitHub. Zaakceptuj je — bez tego nie pobierzesz BDOS.
+1. Sprawdź skrzynkę email — szukaj wiadomości od **GitHub** z tematem o zaproszeniu do repozytorium
+2. Kliknij **Accept invitation** w mailu (lub wejdź na **github.com/notifications** i zaakceptuj tam)
+3. Po zaakceptowaniu masz dostęp do repozytorium — możesz przejść do instalacji
 
 ---
 
@@ -117,13 +112,15 @@ curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del in
 
 ### Pobierz i uruchom BDOS
 
-Otwórz terminal i wpisz poniższe komendy. Link do repozytorium otrzymasz razem z tym dokumentem.
+Otwórz terminal i wpisz poniższe komendy:
 
 ```
-git clone <LINK_OD_BDOS>
+git clone https://github.com/liveads-pl/BDOS-AI.git
 cd BDOS-AI
 claude
 ```
+
+> Jeśli git clone zwraca błąd "not found" lub "access denied" — upewnij się, że zaakceptowałeś zaproszenie z GitHub (krok wyżej).
 
 W Claude Code napisz:
 
