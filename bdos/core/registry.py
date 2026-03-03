@@ -108,10 +108,19 @@ class Registry:
                 return self._accounts[variant]
         # Fuzzy: szukaj po fragmencie nazwy (case-insensitive)
         needle = alias.lower().replace("-", "").replace(".", "").replace(" ", "")
+        matches: list[tuple[str, Account]] = []
         for key, acc in self._accounts.items():
             normalized = key.lower().replace("-", "").replace(".", "").replace(" ", "")
             if needle == normalized or needle in normalized:
-                return acc
+                matches.append((key, acc))
+        if len(matches) == 1:
+            return matches[0][1]
+        if len(matches) > 1:
+            found = ", ".join(k for k, _ in matches)
+            raise KeyError(
+                f"Alias '{alias}' pasuje do {len(matches)} kont: {found}. "
+                f"Podaj dokładniejszy alias."
+            )
         available = ", ".join(self._accounts.keys()) or "(brak kont)"
         raise KeyError(f"Konto '{alias}' nie istnieje. Dostępne: {available}")
 

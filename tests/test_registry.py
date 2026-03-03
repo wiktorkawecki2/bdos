@@ -44,3 +44,47 @@ def test_save_account(tmp_dir):
     acc = reg.get("nowy")
     assert acc.name == "Nowe Konto"
     assert acc.currency == "EUR"
+
+
+def test_fuzzy_ambiguous_raises(tmp_dir):
+    """Fuzzy match na 'brand' z kontami brand-pl i brand-de → KeyError."""
+    import yaml
+    from bdos.core.registry import Registry
+    data = {
+        "brand-pl": {"name": "Brand PL", "id": "1111111111", "currency": "PLN", "rules": []},
+        "brand-de": {"name": "Brand DE", "id": "2222222222", "currency": "EUR", "rules": []},
+    }
+    with open(tmp_dir / "accounts.yaml", "w") as f:
+        yaml.dump(data, f)
+    reg = Registry(bdos_dir=tmp_dir)
+    with pytest.raises(KeyError, match="pasuje do 2 kont"):
+        reg.get("brand")
+
+
+def test_fuzzy_unique_match(tmp_dir):
+    """Fuzzy match z jednym pasującym kontem → zwraca je."""
+    import yaml
+    from bdos.core.registry import Registry
+    data = {
+        "brand-pl": {"name": "Brand PL", "id": "1111111111", "currency": "PLN", "rules": []},
+        "shopping-de": {"name": "Shopping DE", "id": "2222222222", "currency": "EUR", "rules": []},
+    }
+    with open(tmp_dir / "accounts.yaml", "w") as f:
+        yaml.dump(data, f)
+    reg = Registry(bdos_dir=tmp_dir)
+    acc = reg.get("brand")
+    assert acc.alias == "brand-pl"
+
+
+def test_fuzzy_separator_swap(tmp_dir):
+    """Zamiana separatora . ↔ - działa."""
+    import yaml
+    from bdos.core.registry import Registry
+    data = {
+        "brand.pl": {"name": "Brand PL", "id": "1111111111", "currency": "PLN", "rules": []},
+    }
+    with open(tmp_dir / "accounts.yaml", "w") as f:
+        yaml.dump(data, f)
+    reg = Registry(bdos_dir=tmp_dir)
+    acc = reg.get("brand-pl")
+    assert acc.alias == "brand.pl"

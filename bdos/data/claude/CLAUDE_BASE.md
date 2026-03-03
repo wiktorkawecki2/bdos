@@ -199,7 +199,7 @@ bdos/
     └── pricing.py          # Analiza cenowa (Price Panda Pro → raporty)
 ```
 
-**Zależności**: google-ads, typer, pydantic, pandas, pyyaml, rich
+**Zależności**: google-ads, typer, pydantic, pyyaml, rich
 **Konfiguracja**: `~/.bdos/` — accounts.yaml (konta z regułami), store.db (auto-tworzone)
 **CLI**: `bdos accounts | query | diagnose | compare | rules | cache | config | auth | update`
 **Konwencje**: Type hints. Pydantic do YAML. Dataclasses na wyniki. Dependency injection. Pytest + fixtures w tests/fixtures/.
