@@ -23,6 +23,19 @@ def test_build_basic(engine):
     assert "LAST_30_DAYS" in gaql
 
 
+def test_build_default_metrics_include_all(engine):
+    """Domyślne metryki = WSZYSTKIE ze SCHEMA, nie tylko 5 podstawowych."""
+    gaql = engine.build("campaigns", days=30)
+    assert "metrics.cost_micros" in gaql
+    assert "metrics.clicks" in gaql
+    assert "metrics.impressions" in gaql
+    assert "metrics.search_impression_share" in gaql
+    assert "metrics.search_budget_lost_impression_share" in gaql
+    assert "metrics.search_rank_lost_impression_share" in gaql
+    assert "metrics.ctr" in gaql
+    assert "metrics.average_cpc" in gaql
+
+
 def test_build_with_metrics(engine):
     gaql = engine.build("campaigns", metrics=["cost", "conversions"], days=7)
     assert "metrics.cost_micros" in gaql
@@ -87,6 +100,32 @@ def test_schema_has_required_entities():
     assert "location_targeting" in SCHEMA
     assert "proximity" in SCHEMA
     assert "geo_settings" in SCHEMA
+    assert "shopping_performance" in SCHEMA
+
+
+def test_build_shopping_performance(engine):
+    """shopping_performance — pola produktowe, _by_conversion_date, agregacja."""
+    gaql = engine.build("shopping_performance", fields=["product_type_l1"], days=30)
+    assert "FROM shopping_performance_view" in gaql
+    assert "segments.product_type_l1" in gaql
+    assert "metrics.conversions_by_conversion_date" in gaql
+    assert "segments.date" in gaql  # auto-dodane dla _by_conversion_date
+
+
+def test_build_shopping_performance_selected_fields(engine):
+    """shopping_performance z wybranymi polami produktowymi."""
+    gaql = engine.build(
+        "shopping_performance",
+        fields=["campaign", "product_brand", "product_item_id"],
+        metrics=["cost", "conv_value"],
+        days=7,
+    )
+    assert "campaign.name" in gaql
+    assert "segments.product_brand" in gaql
+    assert "segments.product_item_id" in gaql
+    assert "metrics.cost_micros" in gaql
+    assert "metrics.conversions_value_by_conversion_date" in gaql
+    assert "LAST_7_DAYS" in gaql
 
 
 def test_derived_metrics(engine):
@@ -290,7 +329,7 @@ class TestAggregation:
         assert engine._aggregate_daily_rows([], "campaigns") == []
 
     def test_aggregate_preserves_non_metric_fields(self, engine):
-        """Stabilne pola (name, status) zachowane, niestabilne (bid_strategy) skipowane."""
+        """Stabilne pola (name, status) zachowane, niestabilne (bid_strategy, budget) brane z najnowszego dnia."""
         data = [
             {"name": "C", "status": "enabled", "bid_strategy": "maximize_conversion_value",
              "cost": 50, "clicks": 10, "impressions": 500,
@@ -298,8 +337,35 @@ class TestAggregation:
         ]
         result = engine._aggregate_daily_rows(data, "campaigns")
         assert result[0]["status"] == "enabled"
-        # bid_strategy jest niestabilne (zmienia się w trakcie okresu) — nie jest kluczem grupowania
-        assert "bid_strategy" not in result[0]
+        # Niestabilne pola zachowane — brane z najnowszego dnia
+        assert result[0]["bid_strategy"] == "maximize_conversion_value"
+
+    def test_aggregate_unstable_fields_latest_day(self, engine):
+        """Niestabilne pola (budget, bid_strategy, target_roas) brane z najnowszego dnia."""
+        data = [
+            {"name": "C", "status": "enabled", "bid_strategy": "maximize_clicks",
+             "budget": 10.0, "target_roas": None,
+             "cost": 50, "clicks": 10, "impressions": 500,
+             "conversions": 1, "conv_value": 100, "date": "2026-01-01"},
+            {"name": "C", "status": "enabled", "bid_strategy": "maximize_conversion_value",
+             "budget": 20.0, "target_roas": 3.0,
+             "cost": 80, "clicks": 15, "impressions": 700,
+             "conversions": 2, "conv_value": 300, "date": "2026-01-15"},
+            {"name": "C", "status": "enabled", "bid_strategy": "maximize_conversion_value",
+             "budget": 30.0, "target_roas": 5.0,
+             "cost": 90, "clicks": 20, "impressions": 800,
+             "conversions": 3, "conv_value": 500, "date": "2026-01-30"},
+        ]
+        result = engine._aggregate_daily_rows(data, "campaigns")
+        assert len(result) == 1
+        r = result[0]
+        # Metryki zsumowane
+        assert r["cost"] == 220
+        assert r["clicks"] == 45
+        # Niestabilne pola z najnowszego dnia (2026-01-30)
+        assert r["bid_strategy"] == "maximize_conversion_value"
+        assert r["budget"] == 30.0
+        assert r["target_roas"] == 5.0
 
     def test_parse_sort_params(self):
         """_parse_sort_params parsuje 'cost desc' poprawnie."""
@@ -373,3 +439,94 @@ WHERE segments.date DURING LAST_7_DAYS"""
         fields = client._parse_select_fields(gaql)
         assert "segments.date" in fields
         assert len(fields) == 3
+
+
+class TestExecuteValidation:
+    """Testy walidacji parametrów execute() — hardblock na błędne wywołania."""
+
+    @pytest.fixture
+    def engine(self):
+        client = MagicMock()
+        client.account = MagicMock()
+        client.account.id = "9999999999"
+        return QueryEngine(client=client, store=None)
+
+    def test_unknown_param_order_by(self, engine):
+        with pytest.raises(TypeError, match="order_by.*sort"):
+            engine.execute(entity="campaigns", order_by="-cost")
+
+    def test_unknown_param_filter_singular(self, engine):
+        with pytest.raises(TypeError, match="filter.*filters"):
+            engine.execute(entity="campaigns", filter="cost > 0")
+
+    def test_unknown_param_where(self, engine):
+        with pytest.raises(TypeError, match="where.*filters"):
+            engine.execute(entity="campaigns", where="cost > 0")
+
+    def test_unknown_param_arbitrary(self, engine):
+        with pytest.raises(TypeError, match="Nieznane parametry.*foo"):
+            engine.execute(entity="campaigns", foo="bar")
+
+    def test_filters_as_dict(self, engine):
+        with pytest.raises(TypeError, match="list.*dict"):
+            engine.execute(entity="campaigns", filters={"status": "ENABLED"})
+
+    def test_filters_element_not_str(self, engine):
+        with pytest.raises(TypeError, match="filters.*str.*int"):
+            engine.execute(entity="campaigns", filters=[123])
+
+    def test_filter_dotted_prefix_campaign(self, engine):
+        with pytest.raises(ValueError, match="prefix"):
+            engine.execute(entity="campaigns", filters=["campaign.status = 'ENABLED'"])
+
+    def test_filter_dotted_prefix_metrics(self, engine):
+        with pytest.raises(ValueError, match="prefix"):
+            engine.execute(entity="campaigns", filters=["metrics.cost_micros > 0"])
+
+    def test_filter_dotted_prefix_adgroup(self, engine):
+        with pytest.raises(ValueError, match="prefix"):
+            engine.execute(entity="adgroups", filters=["ad_group.status = 'ENABLED'"])
+
+    def test_filter_derived_roas(self, engine):
+        with pytest.raises(ValueError, match="roas.*derived"):
+            engine.execute(entity="campaigns", filters=["roas > 500"])
+
+    def test_filter_derived_conv_rate(self, engine):
+        with pytest.raises(ValueError, match="conv_rate.*derived"):
+            engine.execute(entity="campaigns", filters=["conv_rate > 5"])
+
+    def test_entity_not_in_schema(self, engine):
+        with pytest.raises(ValueError, match="SCHEMA"):
+            engine.execute(entity="campaign")
+
+    def test_entity_typo_suggestion(self, engine):
+        """Błędna encja pokazuje dostępne encje."""
+        with pytest.raises(ValueError, match="campaigns"):
+            engine.execute(entity="kampanie")
+
+    def test_valid_call_passes(self, engine):
+        """Poprawne wywołanie przechodzi walidację (może potem crashnąć na query, ale nie na walidacji)."""
+        engine.client.query.return_value = []
+        try:
+            engine.execute(entity="campaigns", filters=["status = 'ENABLED'", "cost > 0"], days=7)
+        except Exception as e:
+            # Może crashnąć na cache/query ale NIE na walidacji
+            assert not isinstance(e, (TypeError, ValueError)), f"Walidacja nie powinna rzucić: {e}"
+
+    def test_valid_call_no_filters(self, engine):
+        """Wywołanie bez filtrów przechodzi."""
+        engine.client.query.return_value = []
+        try:
+            engine.execute(entity="campaigns", days=7)
+        except (TypeError, ValueError):
+            pytest.fail("Walidacja nie powinna rzucić dla poprawnego wywołania")
+
+    def test_filter_unknown_key_in_entity(self, engine):
+        """campaign_name nie istnieje w SCHEMA adgroups — ValueError z listą kluczy."""
+        with pytest.raises(ValueError, match="campaign_name.*adgroups"):
+            engine.execute(entity="adgroups", filters=["campaign_name LIKE '%Test%'"])
+
+    def test_filter_unknown_key_shows_available(self, engine):
+        """Komunikat zawiera dostępne klucze encji."""
+        with pytest.raises(ValueError, match="campaign.*name.*status"):
+            engine.execute(entity="adgroups", filters=["nonexistent > 0"])

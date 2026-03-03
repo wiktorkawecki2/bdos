@@ -408,6 +408,7 @@ class AdsClient:
 
         return {
             "executed": True,
+            "response": response,
             "results": [str(r) for r in response.mutate_operation_responses]
         }
 
@@ -653,9 +654,10 @@ class AdsClient:
         customer_id = self.account.id.replace("-", "")
 
         # Szukaj istniejącej
+        safe_label = label_name.replace("'", "\\'")
         existing = self.query(
             f'SELECT label.id, label.name FROM label '
-            f"WHERE label.name = '{label_name}'"
+            f"WHERE label.name = '{safe_label}'"
         )
         if existing:
             return f"customers/{customer_id}/labels/{existing[0]['label_id']}"

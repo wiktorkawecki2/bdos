@@ -282,6 +282,31 @@ SCHEMA: dict[str, dict] = {
         },
         "segments": ["date"],
     },
+    "shopping_performance": {
+        "resource": "shopping_performance_view",
+        "fields": {
+            "campaign": "campaign.name",
+            "product_type_l1": "segments.product_type_l1",
+            "product_type_l2": "segments.product_type_l2",
+            "product_type_l3": "segments.product_type_l3",
+            "product_type_l4": "segments.product_type_l4",
+            "product_type_l5": "segments.product_type_l5",
+            "product_item_id": "segments.product_item_id",
+            "product_title": "segments.product_title",
+            "product_brand": "segments.product_brand",
+        },
+        "metrics": {
+            "impressions": "metrics.impressions",
+            "clicks": "metrics.clicks",
+            "cost": "metrics.cost_micros",
+            "conversions": "metrics.conversions_by_conversion_date",
+            "conv_value": "metrics.conversions_value_by_conversion_date",
+            "ctr": "metrics.ctr",
+            "avg_cpc": "metrics.average_cpc",
+        },
+        "segments": ["date", "device"],
+        "cache_ttl": 4,
+    },
     "geo_performance": {
         "resource": "geographic_view",
         "fields": {
@@ -403,10 +428,112 @@ ENUM_FIELDS = {
 
 
 class QueryEngine:
+    # Derived metrics — obliczane w Pythonie, NIE dostępne w GAQL filtrach
+    _DERIVED_METRICS = {"roas", "conv_rate", "cpc", "cpa"}
+
+    # Znane błędne nazwy parametrów → poprawna nazwa + przykład
+    _PARAM_TYPOS = {
+        "order_by": ("sort", "sort='-cost'"),
+        "orderby": ("sort", "sort='-cost'"),
+        "order": ("sort", "sort='-cost'"),
+        "sorting": ("sort", "sort='-cost'"),
+        "filter": ("filters", "filters=[\"status = 'ENABLED'\"]"),
+        "where": ("filters", "filters=[\"status = 'ENABLED'\"]"),
+        "segment": ("segment_by", "segment_by='date'"),
+        "segments": ("segment_by", "segment_by='date'"),
+        "max_rows": ("limit", "limit=50"),
+        "no_cache": ("no_cache", "no_cache=True"),
+    }
+
     def __init__(self, client: AdsClient, store: Store | None = None):
         self.client = client
         self.store = store
         check_api_version(client=client)
+
+    # ── Walidacja parametrów execute() ────────────────────────────
+
+    def _validate_execute_args(self, entity: str, filters, kwargs):
+        """Waliduj parametry execute() — TypeError/ValueError zamiast błędów API.
+
+        Każdy błąd zwraca dokładną instrukcję naprawy.
+        """
+        # 1. Nieznane parametry (order_by, filter, where, ...)
+        for key, (correct, example) in self._PARAM_TYPOS.items():
+            if key in kwargs:
+                raise TypeError(
+                    f"Nieznany parametr '{key}'. "
+                    f"Użyj: {example}"
+                )
+        if kwargs:
+            unknown = ", ".join(kwargs.keys())
+            raise TypeError(
+                f"Nieznane parametry: {unknown}.\n"
+                f"Dozwolone: entity, fields, metrics, filters, segment_by, "
+                f"sort, limit, days, date_from, date_to, no_cache"
+            )
+
+        # 2. Encja musi istnieć w SCHEMA
+        if entity not in SCHEMA:
+            available = ", ".join(sorted(SCHEMA.keys()))
+            raise ValueError(
+                f"Encja '{entity}' nie istnieje w SCHEMA.\n"
+                f"Dostępne: {available}"
+            )
+
+        # 3. filters musi być list[str], nie dict
+        if filters is not None and not isinstance(filters, list):
+            raise TypeError(
+                f"filters musi być list[str], nie {type(filters).__name__}.\n"
+                f"Poprawnie: filters=[\"status = 'ENABLED'\", \"cost > 0\"]\n"
+                f"Źle:       filters={{'status': 'ENABLED'}} ← to dict!"
+            )
+
+        if not filters:
+            return
+
+        # 4. Każdy filtr musi być stringiem
+        for i, f in enumerate(filters):
+            if not isinstance(f, str):
+                raise TypeError(
+                    f"filters[{i}] musi być str, nie {type(f).__name__}.\n"
+                    f"Poprawnie: \"status = 'ENABLED'\"\n"
+                    f"Źle:       {f!r}"
+                )
+
+        # 5. Prefiksy GAQL w filtrach (campaign.status, ad_group.name, metrics.cost_micros)
+        for f in filters:
+            lhs = re.split(r'[><=!]| IN | NOT | BETWEEN ', f, maxsplit=1)[0].strip()
+            if '.' in lhs:
+                raise ValueError(
+                    f"Filtr '{f}' zawiera prefix z kropką — użyj krótkiego klucza.\n"
+                    f"Engine sam dodaje prefix (campaign., ad_group., metrics.).\n"
+                    f"NIE: campaign.status = 'ENABLED'  → wyjdzie campaign.campaign.status\n"
+                    f"TAK: status = 'ENABLED'"
+                )
+
+        # 6. Derived metrics w filtrach (roas, conv_rate, cpc, cpa)
+        schema = SCHEMA.get(entity, {})
+        all_fields = {**schema.get("fields", {}), **schema.get("metrics", {})}
+        for f in filters:
+            lhs = re.split(r'[><=!]| IN | NOT | BETWEEN | LIKE ', f, maxsplit=1)[0].strip()
+            if lhs in self._DERIVED_METRICS and lhs not in all_fields:
+                raise ValueError(
+                    f"'{lhs}' to derived metric — NIE działa w filtrach GAQL.\n"
+                    f"Filtruj w Pythonie po pobraniu danych:\n"
+                    f"  [r for r in result.data if r.get('{lhs}', 0) > 500]"
+                )
+
+        # 7. Klucz filtru musi istnieć w SCHEMA encji
+        for f in filters:
+            lhs = re.split(r'[><=!]| IN | NOT | BETWEEN | LIKE ', f, maxsplit=1)[0].strip()
+            if lhs and lhs not in all_fields and lhs not in self._DERIVED_METRICS:
+                available = ", ".join(sorted(all_fields.keys()))
+                raise ValueError(
+                    f"Klucz '{lhs}' nie istnieje w SCHEMA encji '{entity}'.\n"
+                    f"Dostępne klucze: {available}\n"
+                    f"Jeśli szukasz po nazwie kampanii w innej encji — "
+                    f"pobierz dane i filtruj w Pythonie."
+                )
 
     def build(self,
               entity: str,
@@ -437,17 +564,12 @@ class QueryEngine:
             if f in available_fields:
                 select_parts.append(available_fields[f])
 
-        # Metryki
+        # Metryki — domyślnie WSZYSTKIE ze SCHEMA
         available_metrics = schema.get("metrics", {})
-        if metrics:
-            for m in metrics:
-                if m in available_metrics:
-                    select_parts.append(available_metrics[m])
-        else:
-            # Domyślne metryki: impressions, clicks, cost, conversions, conv_value
-            for default in ["impressions", "clicks", "cost", "conversions", "conv_value"]:
-                if default in available_metrics:
-                    select_parts.append(available_metrics[default])
+        chosen_metrics = metrics or list(available_metrics.keys())
+        for m in chosen_metrics:
+            if m in available_metrics:
+                select_parts.append(available_metrics[m])
 
         # Segment
         if segment_by and segment_by in schema.get("segments", []):
@@ -541,6 +663,7 @@ class QueryEngine:
                 date_from: str | None = None,
                 date_to: str | None = None,
                 no_cache: bool = False,
+                **kwargs,
                 ) -> QueryResult:
         """build + query + cache.
 
@@ -549,10 +672,13 @@ class QueryEngine:
         o segment_by='date'). Dzięki temu engine zwraca 1 wiersz per
         encja zamiast N wierszy per dzień.
         """
+        # ── Walidacja parametrów ─────────────────────────────────
+        self._validate_execute_args(entity, filters, kwargs)
+
         # Wykryj czy agregacja będzie potrzebna
         # (_by_conversion_date wymusza segments.date → wiersze per dzień)
         schema = SCHEMA[entity]
-        chosen = metrics or ["impressions", "clicks", "cost", "conversions"]
+        chosen = metrics or list(schema.get("metrics", {}).keys())
         avail = schema.get("metrics", {})
         has_conv_date = any(
             "by_conversion_date" in avail.get(m, "")
@@ -795,10 +921,11 @@ class QueryEngine:
         Krok 2: Pobiera change_event i filtruje po tych ID.
         """
         # Krok 1: reklamy z etykietą
+        safe_label = label_name.replace("'", "\\'")
         labeled = self.client.query(
             f'SELECT ad_group_ad.ad.id, campaign.name, ad_group.name, label.name '
             f'FROM ad_group_ad_label '
-            f"WHERE label.name = '{label_name}' "
+            f"WHERE label.name = '{safe_label}' "
             f'LIMIT 1000'
         )
         if not labeled:
@@ -887,6 +1014,8 @@ class QueryEngine:
                     **{m: 0 for m in sum_keys if m in row},
                     "_is_num": {m: 0.0 for m in is_keys},
                     "_is_den": {m: 0.0 for m in is_keys},
+                    "_latest_date": row.get("date", ""),
+                    "_unstable": {k: row.get(k) for k in unstable_keys if k in row},
                 }
 
             g = groups[key]
@@ -902,10 +1031,23 @@ class QueryEngine:
                     g["_is_num"][m] += val * impr
                     g["_is_den"][m] += impr
 
+            # Niestabilne pola — bierz z najnowszego dnia
+            row_date = row.get("date", "")
+            if row_date >= g["_latest_date"]:
+                g["_latest_date"] = row_date
+                for k in unstable_keys:
+                    if k in row and row[k] is not None:
+                        g["_unstable"][k] = row[k]
+
         result = []
         for g in groups.values():
             row = {k: v for k, v in g.items()
                    if not k.startswith("_")}
+
+            # Niestabilne pola — wstaw ostatnią (najnowszą) wartość
+            for k, v in g.get("_unstable", {}).items():
+                if v is not None:
+                    row[k] = v
 
             # IS metrics — weighted average
             for m in is_keys:

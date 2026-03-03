@@ -382,9 +382,29 @@ def _validate_url(url: str) -> str:
     if not parsed.netloc:
         raise ValueError(f"Brak hosta w URL: {url}")
     host = parsed.hostname or ""
-    if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.startswith("169.254."):
+    # Localhost / loopback
+    if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
         raise ValueError(f"Niedozwolony host: {host}")
+    # Sieci prywatne (RFC 1918) + link-local + cloud metadata
+    if (host.startswith("10.")
+            or host.startswith("192.168.")
+            or host.startswith("169.254.")
+            or host.startswith("172.") and _is_private_172(host)
+            or host in ("metadata.google.internal",)):
+        raise ValueError(f"Niedozwolony host (sieć prywatna): {host}")
     return url
+
+
+def _is_private_172(host: str) -> bool:
+    """Sprawdź czy host 172.x.x.x jest w zakresie prywatnym 172.16-31.*."""
+    parts = host.split(".")
+    if len(parts) < 2:
+        return False
+    try:
+        second = int(parts[1])
+        return 16 <= second <= 31
+    except ValueError:
+        return False
 
 
 def _fetch_html(url: str) -> str:
@@ -447,9 +467,14 @@ def scrape_branding(url: str) -> dict:
     icon_href = _find_best_logo(parser)
     if icon_href:
         icon_url = _resolve_url(url, icon_href)
-        logo_dest = _logo_path()
-        if _download_file(icon_url, logo_dest):
-            result["logo"] = "my/assets/logo.png"  # zawsze forward slash
+        try:
+            _validate_url(icon_url)
+        except ValueError:
+            icon_url = None
+        if icon_url:
+            logo_dest = _logo_path()
+            if _download_file(icon_url, logo_dest):
+                result["logo"] = "my/assets/logo.png"  # zawsze forward slash
 
     # Zapisz do my/branding.yaml
     branding_file = _branding_path()

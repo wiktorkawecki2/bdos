@@ -85,7 +85,7 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 ### "Zainstaluj BDOS" → `/bdos-install`
 ### "Dodaj konto" → `/bdos-add-account`
 ### "Pokaż/zmień reguły" → `/bdos-setup`
-### "Zmień budżet / wstrzymaj / wyklucz frazy" → `client.mutate()`, dry-run domyślnie
+### "Zmień budżet / wstrzymaj / wyklucz frazy" → `bdos.core.mutations` (NIE surowe API!)
 ### "Twórz kampanię / reklamę / keywords" → `/bdos-create`
 ### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
 ### "Analiza cen / wpływ cen / podwyżki / Price Panda" → `/bdos-price-panda`
@@ -102,7 +102,7 @@ Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
 
 **Encje SCHEMA** (do `engine.execute(entity=...)`):
-campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
+campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, shopping_performance, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
 
 **Atrybuty obiektów**:
 - `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.execution_ms`, `.account_id`, `.date_range`
@@ -115,17 +115,31 @@ campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, geo_perform
 - `get_tasks(account?)` → lista pending | `add_task(account, title, due?, priority?)` | `complete_task(account, title_fragment)`
 - Checklisty cykliczne: `get_checklist_status(period)`, `toggle_checklist_item(period, fragment)`
 
+**Mutacje — ZAWSZE przez `bdos.core.mutations`** (NIE surowe API!):
+```python
+from bdos.core.mutations import (
+    create_pmax_feed_only,  # PMax feed-only z listing group filters
+    pause_campaign,         # Wstrzymaj kampanię
+    enable_campaign,        # Włącz kampanię
+    change_budget,          # Zmień budżet dzienny
+    add_negatives,          # Wykluczające słowa kluczowe
+    create_rsa,             # Responsive Search Ad
+    create_dsa,             # Dynamic Search Ad
+    change_bidding,         # Zmiana strategii biddingu
+    manage_listing_groups,  # Exclude/include product types w PMax
+)
+```
+- Wszystkie zwracają `dict`: `{"success": True/False, ...}` | `dry_run=True` domyślnie
+- **NIGDY** nie importuj surowych proto types (`MutateOperation`, `CampaignOperation` itp.)
+- **NIGDY** nie pisz `client.mutate()` ręcznie — mutations.py obsługuje proto, enumy, temp IDs, etykiety, safety, walidację
+
 **Top pułapki**:
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR i != | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time
 - `_by_conversion_date` NIE DZIAŁA z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, `segments.ad_using_product_data`
 - **Short keys**: `name`/`status`/`id`/`type` → BEZ prefixu TYLKO dla campaign. Inne zasoby: `ad_group_name`, `ad_group_status`, `label_id` itd.
-- **Tworzenie kampanii**: ZAWSZE `campaign.contains_eu_political_advertising = 3` | `advertising_channel_type`: **10=PERFORMANCE_MAX** (NIE 9 — to SMART!)
-- **Usuwanie kampanii**: `CampaignOperation.remove` — NIE `update` z `status=REMOVED`
 - **Limit PMax**: max 100 kampanii/konto (enabled+paused, nie removed). Gdy limit blokuje tworzenie nowej → poinformuj użytkownika, pokaż kandydatów do usunięcia (najstarsze paused bez wydatków) i **czekaj na zgodę** przed usunięciem
-- **RSA**: nagłówki max 30 znaków, opisy max 90 znaków — POLICZ przed wysłaniem
 - **ZAWSZE `engine.execute()`** zamiast surowego GAQL — engine agreguje wiersze dzienne, obsługuje _by_conversion_date, cache. NIE pisz surowego GAQL z `metrics.conversions` jako obejście
-- **Bidding**: `maximize_clicks` NIE ISTNIEJE → użyj `target_spend`. Mask: subfields (`target_spend.target_spend_micros`), NIE top-level
 - **Puste proto = silent no-op**: samo dotknięcie pola proto bez ustawienia wartości → sukces ale brak zmiany
 
 ## Ściągawka domenowa

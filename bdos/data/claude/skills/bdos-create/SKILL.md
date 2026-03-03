@@ -4,16 +4,24 @@ description: Tworzenie kampanii, reklam, słów kluczowych, grup reklam, RSA, PM
 
 Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Google Ads.
 
-## KROK 0 — Przeczytaj dokumentację API (OBOWIĄZKOWE)
+## KROK 0 — Mutacje ZAWSZE przez bdos.core.mutations (OBOWIĄZKOWE)
 
-**ZANIM napiszesz jakiekolwiek zapytanie lub mutację**, przeczytaj `bdos/data/knowledge-scripts.md`. Znajdziesz tam:
-- Sygnaturę `engine.execute()` i `client.mutate()` z parametrami
-- Atrybuty obiektów (`Account`, `QueryResult`, `BdosContext`)
-- Listę encji SCHEMA z obsługiwanymi polami i filtrami
-- Enumy mutacji (match_type, shared_set type, resource names)
-- Pułapki GAQL i mutacji
+**NIGDY nie pisz surowego kodu mutacji.** Użyj gotowych funkcji:
+```python
+from bdos.core.mutations import (
+    create_pmax_feed_only,  # PMax feed-only z listing group filters
+    pause_campaign,         # Wstrzymaj kampanię
+    enable_campaign,        # Włącz kampanię
+    change_budget,          # Zmień budżet dzienny
+    add_negatives,          # Wykluczające słowa kluczowe
+    create_rsa,             # Responsive Search Ad
+    create_dsa,             # Dynamic Search Ad
+    change_bidding,         # Zmiana strategii biddingu
+)
+```
+Funkcje obsługują proto-plus, enumy, temp resource names, etykiety, safety, walidację i friendly errors. Wszystkie zwracają `dict` z `success` i `dry_run=True` domyślnie.
 
-**NIE ZGADUJ** nazw atrybutów, parametrów, enumów ani pól — sprawdź w dokumentacji. Każdy błąd = dodatkowe zapytanie do API + strata czasu.
+Dla **zapytań** (odczyt danych) przeczytaj `bdos/data/knowledge-scripts.md` — SCHEMA, `engine.execute()`, `client.query()`.
 
 Dodatkowo:
 - **Przy pisaniu reklam (RSA, Demand Gen, PMax assety) przeczytaj knowledge-copywriting.md** — AIDA, tone of voice, benefit-heavy, rozkład nagłówków, Demand Gen hooks, PMax modularność.
@@ -154,14 +162,23 @@ Bez tego → błąd `The required field was not present`.
 
 Feed-only = kampania PMax bez asset group assets. Tylko produkty z feeda.
 
-### Kolejność tworzenia
+### Tworzenie — UŻYJ `create_pmax_feed_only()`
 
-1. **Budżet** — `CampaignBudgetService.mutate` (ZAWSZE `explicitly_shared=False`)
-2. **Kampania** — `CampaignService.mutate`: `advertising_channel_type = PERFORMANCE_MAX`, `shopping_setting.merchant_id` + `feed_label`, `status = PAUSED`, **`contains_eu_political_advertising = 3`** (WYMAGANE!)
-3. **Asset group** — `AssetGroupService.mutate` (bez assetów = feed-only)
-4. **Listing group filters** — `GoogleAdsService.Mutate` z `MutateOperation` (atomowa operacja)
+```python
+from bdos.core.mutations import create_pmax_feed_only
 
-Listing group filters — pattern i pułapki → patrz knowledge-scripts.md → Mutacje → Listing group filters
+result = create_pmax_feed_only(
+    ctx,
+    name="Nazwa kampanii",
+    product_types=["rolety", "moskitiery"],  # product_type_l1 z feeda
+    budget_daily=30,                          # PLN/dzień
+    bidding="max_value",                      # lub "target_roas"
+    target_roas=5.0,                          # tylko przy target_roas
+    dry_run=True,                             # ZAWSZE najpierw dry_run
+)
+```
+
+Funkcja automatycznie: tworzy budżet → kampanię → asset group → listing group filters z podziałem na product types + "everything else" excluded. merchant_id i final_url auto-detect z istniejących kampanii.
 
 ## Ważne
 

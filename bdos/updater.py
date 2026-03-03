@@ -893,21 +893,6 @@ def _build_hooks() -> dict:
                             "type": "command",
                             "command": _python_cmd("bdos.startup"),
                         },
-                        {
-                            "type": "command",
-                            "command": _python_cmd("bdos.knowledge_gate clear"),
-                        },
-                    ],
-                }
-            ],
-            "PreToolUse": [
-                {
-                    "matcher": "Bash",
-                    "hooks": [
-                        {
-                            "type": "command",
-                            "command": _python_cmd("bdos.knowledge_gate bash_check"),
-                        }
                     ],
                 }
             ],
@@ -918,15 +903,6 @@ def _build_hooks() -> dict:
                         {
                             "type": "command",
                             "command": _python_cmd("bdos.intent_check"),
-                        }
-                    ],
-                },
-                {
-                    "matcher": "Read",
-                    "hooks": [
-                        {
-                            "type": "command",
-                            "command": _python_cmd("bdos.knowledge_gate read_check"),
                         }
                     ],
                 },
