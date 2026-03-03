@@ -393,6 +393,10 @@ Klucze zwrotne: `bidding_strategy_name`, `bidding_strategy_type`, `target_roas`,
 
 ## 7. Mutacje
 
+> **WAŻNE:** Poniższe patterny to **referencja API** — pokazują jak działa surowe Google Ads API.
+> W praktyce BDOS — **ZAWSZE używaj `from bdos.core.mutations import ...`**.
+> NIE kopiuj surowych przykładów do kodu. Mutations.py obsługuje proto, enumy, safety, etykiety wewnętrznie.
+
 ### Enumy w mutacjach — KRYTYCZNE
 
 Google Ads API: **0 = UNSPECIFIED, 1 = UNKNOWN — obu NIE MOŻNA użyć w create/update.** Prawdziwe wartości zaczynają się od 2+.
@@ -598,35 +602,9 @@ budget.explicitly_shared = False
 
 Po utworzeniu nie da się zmienić `explicitly_shared` — trzeba nowy budżet.
 
-### Etykiety (labels) — prawidłowy pattern
+### Etykiety (labels) — automatyczne
 
-**`client.mutate()` NIE obsługuje labeli** — trzeba bezpośrednio przez API:
-
-```python
-from google.ads.googleads.v23.services.types.label_service import LabelOperation
-from google.ads.googleads.v23.services.types.campaign_label_service import CampaignLabelOperation
-from google.ads.googleads.v23.resources.types.label import Label
-from google.ads.googleads.v23.resources.types.campaign_label import CampaignLabel
-
-# 1) Sprawdź czy etykieta istnieje
-labels = ctx.client.query("SELECT label.name, label.resource_name FROM label WHERE label.name = 'BDOS:02.03'")
-if labels:
-    label_rn = labels[0]['resource_name']
-else:
-    # 2) Utwórz etykietę
-    label = Label()
-    label.name = "BDOS:02.03"
-    label_service = gads_client.get_service("LabelService")
-    resp = label_service.mutate_labels(customer_id=cid, operations=[LabelOperation(create=label)])
-    label_rn = resp.results[0].resource_name
-
-# 3) Podepnij do kampanii
-cl = CampaignLabel()
-cl.campaign = f"customers/{cid}/campaigns/{campaign_id}"
-cl.label = label_rn
-campaign_label_service = gads_client.get_service("CampaignLabelService")
-campaign_label_service.mutate_campaign_labels(customer_id=cid, operations=[CampaignLabelOperation(create=cl)])
-```
+Etykiety `BDOS:DD.MM` są dodawane **automatycznie** przez `client.mutate()` i `_apply_label()` w `mutations.py`. NIE trzeba ich ręcznie tworzyć ani podpinać — system robi to sam po każdej mutacji (chyba że `skip_labels: true`).
 
 ### GAQL — pola które NIE ISTNIEJĄ
 

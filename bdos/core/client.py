@@ -415,7 +415,7 @@ class AdsClient:
     # ── Safety limits enforcement ─────────────────────────────────────
 
     # Operacje REMOVE na tych zasobach = hardblock (chyba że block_remove=False)
-    _PROTECTED_REMOVE_PATTERNS = (
+    _PROTECTED_REMOVE_FIELDS = (
         "campaign_operation",
         "ad_group_operation",
         "ad_group_ad_operation",
@@ -457,33 +457,51 @@ class AdsClient:
                 )
 
     def _find_remove_operations(self, operations: list) -> list[str]:
-        """Wykryj operacje REMOVE na chronionych zasobach."""
+        """Wykryj operacje REMOVE na chronionych zasobach.
+
+        Używa atrybutów proto (nie str()) — stabilne między wersjami biblioteki.
+        """
         removed = []
         for op in operations:
-            op_str = str(op)
-            for pattern in self._PROTECTED_REMOVE_PATTERNS:
-                # Protobuf: "campaign_operation { remove: \"customers/X/campaigns/Y\" }"
-                if re.search(rf'{pattern}\s*\{{\s*remove:', op_str):
-                    resource = re.search(r'remove:\s*"([^"]+)"', op_str)
-                    label = pattern.replace("_operation", "").replace("_", " ")
-                    removed.append(resource.group(1) if resource else label)
-                    break
+            for field_name in self._PROTECTED_REMOVE_FIELDS:
+                try:
+                    sub_op = getattr(op, field_name, None)
+                    if sub_op is None:
+                        continue
+                    resource_name = getattr(sub_op, "remove", None)
+                    if resource_name:
+                        removed.append(str(resource_name))
+                        break
+                except Exception:
+                    continue
         return removed
 
     def _check_budget_bounds(self, operations: list, *,
                               max_amount: float = 0, min_amount: float = 0) -> list[str]:
-        """Sprawdź czy budżet mieści się w granicach."""
+        """Sprawdź czy budżet mieści się w granicach.
+
+        Używa atrybutów proto (nie str()) — stabilne między wersjami biblioteki.
+        """
         violations = []
         for op in operations:
-            op_str = str(op)
-            budget_match = re.search(r'customers/\d+/campaignBudgets/(\d+)', op_str)
-            amount_match = re.search(r'amount_micros:\s*(\d+)', op_str)
-            if budget_match and amount_match:
-                new_amount = int(amount_match.group(1)) / 1_000_000
+            budget_op = getattr(op, "campaign_budget_operation", None)
+            if budget_op is None:
+                continue
+            # Sprawdź create i update
+            for action in ("create", "update"):
+                budget = getattr(budget_op, action, None)
+                if budget is None:
+                    continue
+                micros = getattr(budget, "amount_micros", 0)
+                if not micros:
+                    continue
+                new_amount = micros / 1_000_000
+                rn = getattr(budget, "resource_name", "?")
+                budget_id = rn.split("/")[-1] if "/" in str(rn) else "?"
                 if max_amount and new_amount > max_amount:
-                    violations.append(f"Budget #{budget_match.group(1)}: {new_amount:.0f}")
+                    violations.append(f"Budget #{budget_id}: {new_amount:.0f}")
                 if min_amount and new_amount < min_amount:
-                    violations.append(f"Budget #{budget_match.group(1)}: {new_amount:.0f}")
+                    violations.append(f"Budget #{budget_id}: {new_amount:.0f}")
         return violations
 
     # ── Auto-labeling ───────────────────────────────────────────────

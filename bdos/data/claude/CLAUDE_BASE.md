@@ -37,7 +37,7 @@ Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komuni
 **Etykiety zmian — OBOWIĄZKOWE:**
 **ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz. Etykiety tylko na poziomie kampanii. Wyjątek: konto ma `skip_labels: true` w regułach.
 
-**Błędy API:** Gdy napotkasz błąd API lub skryptu — **napraw go od razu**, nie pytaj użytkownika.
+**Błędy API:** Gdy napotkasz błąd API lub skryptu — **napraw go od razu**, nie pytaj użytkownika. **WYJĄTEK: `SafetyViolation`** — to NIE jest błąd do naprawy. To blokada bezpieczeństwa. Pokaż użytkownikowi komunikat i czekaj na jego decyzję. NIGDY nie omijaj SafetyViolation przez `allow_remove=True` ani `allow_over_budget=True` bez wyraźnej zgody użytkownika.
 
 ## Baza wiedzy
 
