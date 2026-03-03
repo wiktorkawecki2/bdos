@@ -42,6 +42,57 @@ KNOWN_FIXES: dict[str, dict[str, str]] = {
 }
 
 
+    # Zasoby Google Ads BEZ metryk — metrics.* w zapytaniu = błąd API
+RESOURCES_WITHOUT_METRICS = {
+    "bidding_strategy": (
+        "bidding_strategy.resource_name, bidding_strategy.name, "
+        "bidding_strategy.type, bidding_strategy.target_roas.target_roas, "
+        "bidding_strategy.target_cpa.target_cpa_micros"
+    ),
+    "campaign_criterion": (
+        "campaign.name, campaign_criterion.criterion_id, "
+        "campaign_criterion.type, "
+        "campaign_criterion.location.geo_target_constant, "
+        "campaign_criterion.negative, campaign_criterion.bid_modifier"
+    ),
+    "campaign_budget": (
+        "campaign_budget.resource_name, campaign_budget.amount_micros, "
+        "campaign_budget.name, campaign_budget.explicitly_shared"
+    ),
+    "label": "label.resource_name, label.id, label.name",
+    "campaign_label": (
+        "label.name, campaign_label.resource_name, campaign.id"
+    ),
+    "customer": (
+        "customer.id, customer.descriptive_name, "
+        "customer.currency_code, customer.time_zone"
+    ),
+    "asset": "asset.resource_name, asset.name, asset.type",
+    "asset_group": (
+        "asset_group.resource_name, asset_group.name, "
+        "asset_group.campaign, asset_group.status"
+    ),
+    "asset_set": "asset_set.resource_name, asset_set.name",
+    "experiment": (
+        "experiment.resource_name, experiment.name, "
+        "experiment.status, experiment.experiment_type"
+    ),
+}
+
+# Zasoby z engine.execute() equivalent — sugestia użycia engine
+RESOURCES_WITH_ENGINE = {
+    "campaign": "campaigns",
+    "ad_group": "adgroups",
+    "keyword_view": "keywords",
+    "search_term_view": "search_terms",
+    "ad_group_ad": "ads",
+    "geographic_view": "geo_performance",
+    "user_location_view": "user_locations",
+    "change_event": "change_history",
+    "campaign_search_term_insight": "pmax_search_terms",
+}
+
+
 class GaqlValidator:
     """Waliduje zapytania GAQL przed wysłaniem do API."""
 
@@ -50,6 +101,7 @@ class GaqlValidator:
         issues: list[GaqlIssue] = []
         issues.extend(self._check_where_in_select(gaql))
         issues.extend(self._check_unsupported_operators(gaql))
+        issues.extend(self._check_metrics_on_metricless_resource(gaql))
         issues.extend(self._check_micros_values(gaql))
         return issues
 
@@ -128,6 +180,52 @@ class GaqlValidator:
                 message="GAQL nie obsługuje operatora OR",
                 suggestion="Wykonaj osobne zapytania dla każdego warunku "
                            "i połącz wyniki w Pythonie.",
+            ))
+
+        return issues
+
+    def _check_metrics_on_metricless_resource(self, gaql: str) -> list[GaqlIssue]:
+        """Sprawdź czy zapytanie nie używa metrics.* na zasobie bez metryk."""
+        from_match = re.search(r'FROM\s+(\w+)', gaql, re.IGNORECASE)
+        if not from_match:
+            return []
+
+        resource = from_match.group(1)
+        if resource not in RESOURCES_WITHOUT_METRICS:
+            return []
+
+        available_fields = RESOURCES_WITHOUT_METRICS[resource]
+        issues: list[GaqlIssue] = []
+
+        # Szukaj metrics.* w SELECT lub WHERE
+        if re.search(r'metrics\.', gaql, re.IGNORECASE):
+            issues.append(GaqlIssue(
+                level="error",
+                code="METRICS_ON_METRICLESS",
+                message=(
+                    f"Zasób '{resource}' NIE MA metryk — "
+                    f"nie można użyć metrics.* w zapytaniu"
+                ),
+                suggestion=(
+                    f"Usuń metrics.* z SELECT i WHERE. "
+                    f"Dostępne pola: {available_fields}"
+                ),
+            ))
+
+        # Sprawdź engine equivalent — sugestia
+        if resource in RESOURCES_WITH_ENGINE:
+            entity = RESOURCES_WITH_ENGINE[resource]
+            issues.append(GaqlIssue(
+                level="warning",
+                code="USE_ENGINE",
+                message=(
+                    f"Zasób '{resource}' jest dostępny przez "
+                    f"engine.execute(entity='{entity}')"
+                ),
+                suggestion=(
+                    f"engine.execute() automatycznie obsługuje poprawne klucze, "
+                    f"cache i agregację. Użyj zamiast client.query()."
+                ),
             ))
 
         return issues

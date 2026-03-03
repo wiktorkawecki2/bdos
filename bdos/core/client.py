@@ -162,15 +162,27 @@ class AdsClient:
             field_map: opcjonalna mapa gaql_field → alias (np. z SCHEMA)
             max_retries: ile razy ponowić przy rate limit
         """
-        # Pre-flight: walidacja GAQL
+        # Pre-flight: walidacja GAQL + auto-naprawa WHERE/SELECT
         from bdos.engine.gaql_validator import GaqlValidator
         issues = GaqlValidator().validate(gaql)
-        errors = [i for i in issues if i.level == "error"]
-        if errors:
-            msg = "Błędy w zapytaniu GAQL:\n" + "\n".join(
-                f"  • {e.message}\n    → {e.suggestion}" for e in errors
+
+        # Auto-fix: brakujące pola w SELECT → dodaj automatycznie
+        fixable = [i for i in issues if i.code == "WHERE_NOT_IN_SELECT"]
+        hard_errors = [i for i in issues if i.level == "error" and i.code != "WHERE_NOT_IN_SELECT"]
+
+        if fixable:
+            gaql = self._auto_fix_select(gaql, fixable)
+            logging.getLogger(__name__).info(
+                "GAQL auto-fix: dodano %d pól do SELECT (%s)",
+                len(fixable),
+                ", ".join(i.message.split("'")[1] for i in fixable),
             )
-            raise GaqlValidationError(msg, issues=errors)
+
+        if hard_errors:
+            msg = "Błędy w zapytaniu GAQL:\n" + "\n".join(
+                f"  • {e.message}\n    → {e.suggestion}" for e in hard_errors
+            )
+            raise GaqlValidationError(msg, issues=hard_errors)
 
         select_fields = self._parse_select_fields(gaql)
         try:
@@ -300,6 +312,30 @@ class AdsClient:
             if key in ("name", "status", "id", "type"):
                 key = f"{parent}_{key}" if parent != "campaign" else key
         return key
+
+    @staticmethod
+    def _auto_fix_select(gaql: str, fixable_issues: list) -> str:
+        """Dodaj brakujące pola WHERE do SELECT automatycznie."""
+        missing = []
+        for issue in fixable_issues:
+            # Wyciągnij nazwę pola z message: "Pole 'X' jest w WHERE..."
+            parts = issue.message.split("'")
+            if len(parts) >= 2:
+                missing.append(parts[1])
+
+        if not missing:
+            return gaql
+
+        # Wstaw pola na koniec SELECT (przed FROM)
+        extra = ",\n  ".join(missing)
+        gaql = re.sub(
+            r'(SELECT\s+.*?)(\s+FROM\s)',
+            rf'\1,\n  {extra}\2',
+            gaql,
+            count=1,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        return gaql
 
     def _parse_select_fields(self, gaql: str) -> list[str]:
         """Wyciąga nazwy pól z klauzuli SELECT w GAQL."""
