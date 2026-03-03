@@ -55,7 +55,33 @@ Google Cloud to platforma, w której włączysz dostęp do API. Nie kosztuje.
 
 ---
 
-## 2. Instalacja BDOS
+## 2. Przygotowanie
+
+### Załóż konto na GitHub
+
+GitHub to serwis, z którego BDOS pobiera aktualizacje. Potrzebujesz darmowego konta.
+
+1. Wejdź na **github.com** i kliknij **Sign up**
+2. Podaj swój email, utwórz hasło i wybierz nazwę użytkownika (login)
+3. Potwierdź email — kliknij link w wiadomości od GitHub
+4. Gotowe — zapamiętaj swój login (np. jeśli Twój profil to github.com/andrzejkowalski, to login to **andrzejkowalski**)
+
+### Wypełnij formularz rejestracyjny
+
+Żebyśmy mogli przyznać Ci dostęp do repozytorium BDOS, wypełnij krótki formularz:
+
+**https://docs.google.com/forms/d/e/1FAIpQLSd2IVtsq220lAhS0tVA_cT2LBeF-5CwEt6T_Xcr088h5XBztQ/viewform**
+
+W formularzu podajesz:
+
+- **Adres email** — ten sam, z którego zostało dokonane zamówienie BDOS
+- **Login z GitHub** — Twoja nazwa użytkownika (np. andrzejkowalski)
+
+Po weryfikacji otrzymasz zaproszenie do repozytorium na maila z GitHub. Zaakceptuj je — bez tego nie pobierzesz BDOS.
+
+---
+
+## 3. Instalacja BDOS
 
 ### Zainstaluj Git
 
@@ -109,7 +135,7 @@ System interaktywnie przeprowadzi Cię przez resztę: instalacja Pythona, pakiet
 
 ---
 
-## 3. Jak zacząć pracę
+## 4. Jak zacząć pracę
 
 Po zainstalowaniu — otwierasz terminal, wchodzisz do katalogu BDOS-AI i piszesz **claude**. To uruchamia Claude Code z BDOS.
 
@@ -124,7 +150,7 @@ Przykładowe komendy (piszesz po polsku):
 
 ---
 
-## 4. Bezpieczeństwo i odpowiedzialność
+## 5. Bezpieczeństwo i odpowiedzialność
 
 BDOS AI to narzędzie wspomagające — nie autonomiczny system. Traktuj go jak bardzo zdolnego asystenta.
 
@@ -134,7 +160,7 @@ BDOS AI to narzędzie wspomagające — nie autonomiczny system. Traktuj go jak 
 
 ---
 
-## 5. Aktualizacja
+## 6. Aktualizacja
 
 W Claude Code napisz:
 

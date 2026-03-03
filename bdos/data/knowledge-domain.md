@@ -11,6 +11,11 @@
 - **Sortuj od największych wydatków** — najważniejsze na górze
 - **Wyjątek: nowe kampanie** — gdy użytkownik pyta o sprawdzenie ustawień, słów kluczowych lub reklam nowej kampanii (która jeszcze nie zdążyła wydać), diagnozuj po `status = ENABLED`
 
+**Zakres grup reklam** (przy audycie reklam / keywords w kampanii):
+- Najpierw sprawdź **status grup reklam** w kampanii
+- Raportuj TYLKO grupy reklam **enabled** lub **paused z wydatkami > 0** w analizowanym okresie
+- **Paused grupy bez wydatków → pomijaj** — nie analizuj ich reklam, nie raportuj jako problem
+
 **Analiza historyczna** (trendy, sezonowość, porównania okresów):
 - **NIE filtruj po statusie** — bierz wszystkie kampanie z kosztem > 0 w danym okresie
 - Kampania która wtedy działała, a dziś jest wstrzymana/usunięta — nadal generowała ruch i konwersje

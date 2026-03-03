@@ -982,9 +982,10 @@ def generate_onboarding(output_path: Optional[str | Path] = None) -> Path:
     # i żadna treść nie jest odcięta od nagłówka
     expected = {
         1: ["Instrukcja instalacji", "credentials", "Developer Token", "Projekt w Google Cloud"],
-        2: ["Client ID", "Instalacja BDOS", "Zainstaluj Git"],
-        3: ["Zainstaluj Claude Code", "curl -fsSL", "Pobierz i uruchom", "Jak zacząć"],
-        4: ["Bezpieczeństwo", "Aktualizacja"],
+        2: ["Client ID", "Przygotowanie", "GitHub"],
+        3: ["formularz", "Instalacja BDOS", "Zainstaluj Git", "Zainstaluj Claude Code"],
+        4: ["Pobierz i uruchom", "Jak zacząć", "Bezpieczeństwo"],
+        5: ["Aktualizacja"],
     }
     import logging as _log
     try:
