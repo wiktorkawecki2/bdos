@@ -21,6 +21,8 @@ API_PATTERNS = [
     "ctx.reg",
     "RuleEngine(",
     ".findings",
+    "ctx.account",
+    ".account.",
 ]
 
 SCHEMA = {
@@ -171,8 +173,14 @@ def inject_context() -> None:
             "campaign_budget.amount_micros"
         )
         lines.append(
-            "  Wyniki client.query() → krótkie klucze: cost, name, budget "
-            "(automatyczna konwersja)"
+            "  Wyniki client.query() → KRÓTKIE KLUCZE (auto-konwersja):"
+        )
+        lines.append(
+            "    cost_micros→cost | campaign.name→name | amount_micros→budget | "
+            "bidding_strategy_type→bidding_strategy_type"
+        )
+        lines.append(
+            "    NIE ISTNIEJĄ w wynikach: cost_micros, campaign_name, amount_micros"
         )
         lines.append(
             "  pole w WHERE MUSI być w SELECT | brak OR i != | "
@@ -216,16 +224,20 @@ def inject_context() -> None:
         )
 
     # Registry / Account
-    if "Registry(" in command or "ctx.reg" in command:
+    if "Registry(" in command or "ctx.reg" in command or "ctx.account" in command or ".account." in command:
         lines.append(
             "Account → atrybuty: id, name, alias, currency, configured, rules, "
             "skip_labels, safety, mcc_id (NIE customer_id!)"
         )
 
-    # connect() → BdosContext
+    # connect() → BdosContext + Account
     if "connect(" in command:
         lines.append(
             "BdosContext → ctx.client, ctx.engine, ctx.store, ctx.reg (NIE .registry!), ctx.account"
+        )
+        lines.append(
+            "Account (ctx.account) → id, name, alias, currency, configured, rules, "
+            "skip_labels, safety, mcc_id (NIE customer_id!)"
         )
 
     # RuleEngine / findings
