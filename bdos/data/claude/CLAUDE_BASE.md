@@ -5,6 +5,18 @@ Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komuni
 
 **NIGDY nie sugeruj, że system działa automatycznie w tle.** BDOS nie ma crona, schedulera ani automatycznego monitoringu. Reguły i diagnostyka uruchamiają się TYLKO gdy użytkownik o to poprosi. Nie pisz "system monitoruje", "automatyczne alerty", "będzie śledzić" — to nieprawda.
 
+## Hierarchia źródeł prawdy
+
+Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
+
+1. **`mutations.py` sygnatury i docstringi** — canonical reference dla mutacji. Jeśli funkcja obsługuje coś automatycznie (etykiety, cache clear, safety) — NIE rób tego ręcznie
+2. **CLAUDE.md** (ten plik) — zasady bezpieczeństwa, routing, ściągawka API
+3. **knowledge-domain.md** — zasady analizy kampanii
+4. **knowledge-scripts.md** — szczegóły API dla deweloperów rozwijających core (Claude czyta TYLKO gdy brakuje informacji wyżej)
+5. **Skille** — procedury workflow, korzystają z powyższych
+
+**Zasada**: nie czytaj knowledge-scripts.md przy rutynowych operacjach. Ściągawka w tym pliku + docstringi w mutations.py wystarczają. knowledge-scripts.md to reference dla edge casów i rozwijania core.
+
 ## Bezpieczeństwo zmian — KRYTYCZNE
 
 **Przed KAŻDĄ zmianą na koncie** stosuj poniższe zasady. Naruszenie = potencjalna strata pieniędzy użytkownika.
@@ -43,12 +55,12 @@ Produkt dla specjalistów Google Ads, agencji i e-commerce managerów — komuni
 
 - **knowledge-domain.md** — Jak analizować kampanie: zasady, brand, bid strategy, skalowanie, prezentacja danych
 - **knowledge-pmax-shopping.md** — Kompendium PLA & PMax: kolejność startowa, feed-only, struktura, bidding, feed, wykluczenia, checklist
-- **knowledge-scripts.md** — Jak rozmawiać z API: enumy, GAQL, SCHEMA, mutacje, pułapki
+- **knowledge-scripts.md** — Reference API dla deweloperów rozwijających core (enumy, GAQL edge casy, proto-plus). Claude czyta tylko gdy ściągawka poniżej nie wystarcza
 - **knowledge-copywriting.md** — Jak pisać reklamy: AIDA, tone of voice, benefit-heavy, Demand Gen hooks, PMax modularność
 
 Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z plików powyżej.
 
-**NIE ZGADUJ API** — przeczytaj knowledge-scripts.md. Każdy błąd = crash.
+**NIE ZGADUJ API** — mutacje przez `mutations.py`, zapytania przez `engine.execute()`. Gdy ściągawka poniżej nie wystarcza → przeczytaj knowledge-scripts.md.
 **Przed analizą kampanii** — przeczytaj knowledge-domain.md. Tam zasady, progi, matryca strategii.
 
 ## Workflow — co robić gdy użytkownik...
@@ -105,10 +117,10 @@ Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, shopping_performance, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
 
 **Atrybuty obiektów**:
-- `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.execution_ms`, `.account_id`, `.date_range`
+- `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.cache_age_minutes` (int|None), `.execution_ms`, `.account_id`, `.date_range`
 - `DiagnosticReport`: `.findings`, `.high/.medium/.low`, `.period` (NIE .days!), `.summary`
 - `Finding`: `.rule_name`, `.severity`, `.entity_type`, `.entity_name`, `.message`, `.raw_data` (NIE .data!)
-- `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`
+- `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`, `ctx.customer_id` (ID bez myślników, do mutacji)
 
 **Todo system**: `from bdos.tools.todos import get_tasks, get_overdue, get_due_today, add_task, complete_task, summary`
 - Dane w `my/todos.yaml` (plik YAML) — **NIE w Store/SQLite**
@@ -188,6 +200,8 @@ bdos/
 ├── cli.py                  # Typer CLI
 ├── core/
 │   ├── client.py           # Google Ads API wrapper (query → list[dict], micros→waluta, enum→string)
+│   ├── mutations.py        # Gotowe funkcje mutacji (jedyne miejsce na zmiany w Google Ads)
+│   ├── onboarding.py       # Onboarding nowych użytkowników
 │   ├── store.py            # SQLite: cache zapytań
 │   ├── registry.py         # Wczytuje konta z ~/.bdos/accounts.yaml (Pydantic)
 │   └── formatter.py        # Wyniki → tekst (max 30 linii)
@@ -196,7 +210,9 @@ bdos/
 │   └── rule_engine.py      # Reguły diagnostyczne z YAML konta → DiagnosticReport
 └── integrations/
     ├── sheets.py           # Google Sheets API (odczyt/zapis)
-    └── pricing.py          # Analiza cenowa (Price Panda Pro → raporty)
+    ├── pricing.py          # Analiza cenowa (Price Panda Pro → raporty)
+    ├── pdf.py              # Generator raportów PDF
+    └── branding.py         # Branding raportów (logo, kolory)
 ```
 
 **Zależności**: google-ads, typer, pydantic, pyyaml, rich

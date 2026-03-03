@@ -1,5 +1,6 @@
 """Registry — wczytuje konta z ~/.bdos/accounts.yaml."""
 
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -80,7 +81,7 @@ class Registry:
         path = self.bdos_dir / "accounts.yaml"
         if not path.exists():
             return
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         for alias, account_data in data.items():
             self._accounts[alias] = Account(**account_data, alias=alias)
@@ -94,10 +95,17 @@ class Registry:
                     f"Brak pliku credentials: {cred_path}\n"
                     "Uruchom: bdos setup"
                 )
-            with open(cred_path) as f:
+            with open(cred_path, encoding="utf-8") as f:
                 data = yaml.safe_load(f)
             self._credentials = Credentials(**data)
         return self._credentials
+
+    @staticmethod
+    def _normalize(text: str) -> str:
+        """Normalizuj tekst: usuń diakrytyki, separatory, lowercase."""
+        nfkd = unicodedata.normalize("NFKD", text)
+        stripped = "".join(c for c in nfkd if not unicodedata.combining(c))
+        return stripped.lower().replace("-", "").replace(".", "").replace(" ", "")
 
     def get(self, alias: str) -> Account:
         if alias in self._accounts:
@@ -106,12 +114,15 @@ class Registry:
         for variant in [alias.replace("-", "."), alias.replace(".", "-")]:
             if variant in self._accounts:
                 return self._accounts[variant]
-        # Fuzzy: szukaj po fragmencie nazwy (case-insensitive)
-        needle = alias.lower().replace("-", "").replace(".", "").replace(" ", "")
+        # Fuzzy: szukaj po fragmencie aliasu i nazwy konta (bez diakrytyków)
+        needle = self._normalize(alias)
         matches: list[tuple[str, Account]] = []
         for key, acc in self._accounts.items():
-            normalized = key.lower().replace("-", "").replace(".", "").replace(" ", "")
-            if needle == normalized or needle in normalized:
+            norm_key = self._normalize(key)
+            norm_name = self._normalize(acc.name)
+            if needle == norm_key or needle in norm_key:
+                matches.append((key, acc))
+            elif needle == norm_name or needle in norm_name:
                 matches.append((key, acc))
         if len(matches) == 1:
             return matches[0][1]
@@ -135,9 +146,9 @@ class Registry:
         path = self.bdos_dir / "accounts.yaml"
         existing = {}
         if path.exists():
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 existing = yaml.safe_load(f) or {}
         existing[alias] = account_data
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             yaml.dump(existing, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
         self._accounts[alias] = Account(**account_data, alias=alias)

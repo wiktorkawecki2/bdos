@@ -21,9 +21,13 @@ from google.ads.googleads.v23.services.types.asset_group_listing_group_filter_se
     AssetGroupListingGroupFilterOperation,
 )
 from google.ads.googleads.v23.services.types.campaign_criterion_service import CampaignCriterionOperation
+from google.ads.googleads.v23.services.types.ad_group_service import AdGroupOperation
 from google.ads.googleads.v23.services.types.ad_group_ad_service import AdGroupAdOperation
+from google.ads.googleads.v23.services.types.ad_group_criterion_service import AdGroupCriterionOperation
 from google.ads.googleads.v23.services.types.label_service import LabelOperation
 from google.ads.googleads.v23.services.types.campaign_label_service import CampaignLabelOperation
+from google.ads.googleads.v23.services.types.asset_service import AssetOperation
+from google.ads.googleads.v23.services.types.campaign_asset_service import CampaignAssetOperation
 
 from google.ads.googleads.v23.resources.types.campaign_budget import CampaignBudget
 from google.ads.googleads.v23.resources.types.campaign import Campaign
@@ -33,9 +37,13 @@ from google.ads.googleads.v23.resources.types.asset_group_listing_group_filter i
     ListingGroupFilterDimension,
 )
 from google.ads.googleads.v23.resources.types.campaign_criterion import CampaignCriterion
+from google.ads.googleads.v23.resources.types.ad_group import AdGroup
 from google.ads.googleads.v23.resources.types.ad_group_ad import AdGroupAd
+from google.ads.googleads.v23.resources.types.ad_group_criterion import AdGroupCriterion
 from google.ads.googleads.v23.resources.types.label import Label
 from google.ads.googleads.v23.resources.types.campaign_label import CampaignLabel
+from google.ads.googleads.v23.resources.types.asset import Asset
+from google.ads.googleads.v23.resources.types.campaign_asset import CampaignAsset
 
 from google.ads.googleads.v23.common.types.bidding import (
     MaximizeConversionValue,
@@ -43,7 +51,7 @@ from google.ads.googleads.v23.common.types.bidding import (
     ManualCpc,
     TargetImpressionShare,
 )
-from google.ads.googleads.v23.common.types.criteria import KeywordInfo
+from google.ads.googleads.v23.common.types.criteria import KeywordInfo, ListingGroupInfo
 from google.ads.googleads.v23.common.types.ad_type_infos import (
     ResponsiveSearchAdInfo,
     ExpandedDynamicSearchAdInfo,
@@ -74,6 +82,13 @@ MATCH_EXACT = 2
 TIS_ANYWHERE = 2
 TIS_TOP = 3
 TIS_ABSOLUTE_TOP = 4
+FIELD_TYPE_SITELINK = 13
+SHOPPING_CHANNEL = 4
+AD_GROUP_SHOPPING_PRODUCT = 4
+LISTING_GROUP_UNIT = 3
+# AssetLinkStatus — inne niż CampaignStatus!
+ASSET_LINK_ENABLED = 2
+ASSET_LINK_PAUSED = 4
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -1260,3 +1275,406 @@ def manage_listing_groups(
         }
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd zmiany filtrów: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# SITELINKS
+# ═══════════════════════════════════════════════════════════════════
+
+def create_sitelinks(
+    ctx,
+    sitelinks: list[dict],
+    campaigns: list[str],
+    dry_run: bool = True,
+) -> dict:
+    """Utwórz sitelink assets i przypisz do kampanii.
+
+    Args:
+        ctx: BdosContext
+        sitelinks: lista dict z kluczami:
+            - link_text (str, wymagany): tekst linku
+            - url (str, wymagany): docelowy URL
+            - description1 (str, opcjonalny): opis 1
+            - description2 (str, opcjonalny): opis 2
+        campaigns: lista nazw lub ID kampanii
+        dry_run: True = podgląd, False = wykonaj
+
+    Returns:
+        dict z success, created_assets, assignments
+    """
+    if not sitelinks:
+        return {"success": False, "error": "Brak sitelinków do utworzenia"}
+    if not campaigns:
+        return {"success": False, "error": "Brak kampanii do przypisania"}
+
+    cid = _cid(ctx)
+
+    # Walidacja sitelinków
+    for i, sl in enumerate(sitelinks):
+        if not sl.get("link_text"):
+            return {"success": False, "error": f"Sitelink #{i+1}: brak link_text"}
+        if not sl.get("url"):
+            return {"success": False, "error": f"Sitelink #{i+1}: brak url"}
+        if len(sl["link_text"]) > 25:
+            return {"success": False, "error": f"Sitelink #{i+1}: link_text max 25 znaków (jest {len(sl['link_text'])})"}
+
+    # Resolve kampanii
+    resolved = []
+    for ref in campaigns:
+        camp = _resolve_campaign(ctx, str(ref))
+        resolved.append(camp)
+
+    # Buduj operacje — assety z temp resource names
+    ops = []
+    for i, sl in enumerate(sitelinks):
+        asset = Asset()
+        asset.resource_name = f"customers/{cid}/assets/{-(i + 1)}"
+        asset.sitelink_asset.link_text = sl["link_text"]
+        if sl.get("description1"):
+            asset.sitelink_asset.description1 = sl["description1"]
+        if sl.get("description2"):
+            asset.sitelink_asset.description2 = sl["description2"]
+        asset.final_urls.append(sl["url"])
+        ops.append(MutateOperation(asset_operation=AssetOperation(create=asset)))
+
+    # Przypisania do kampanii
+    assignments = []
+    for camp in resolved:
+        for i in range(len(sitelinks)):
+            ca = CampaignAsset()
+            ca.campaign = f"customers/{cid}/campaigns/{camp['id']}"
+            ca.asset = f"customers/{cid}/assets/{-(i + 1)}"
+            ca.field_type = FIELD_TYPE_SITELINK
+            ops.append(MutateOperation(
+                campaign_asset_operation=CampaignAssetOperation(create=ca)
+            ))
+            assignments.append({
+                "campaign": camp["name"],
+                "sitelink": sitelinks[i]["link_text"],
+            })
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "operations": len(ops),
+            "sitelinks": [sl["link_text"] for sl in sitelinks],
+            "campaigns": [c["name"] for c in resolved],
+            "assignments": assignments,
+        }
+
+    try:
+        result = ctx.client.mutate(ops, dry_run=False)
+        return {
+            "success": True, "dry_run": False,
+            "operations": len(result["results"]),
+            "sitelinks": [sl["link_text"] for sl in sitelinks],
+            "campaigns": [c["name"] for c in resolved],
+            "assignments": assignments,
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd tworzenia sitelinków: {_friendly_error(e)}"}
+
+
+def update_sitelink_status(
+    ctx,
+    asset_id: int,
+    campaigns: list[str] | None = None,
+    status: str = "PAUSED",
+    dry_run: bool = True,
+) -> dict:
+    """Zmień status sitelink asset na kampaniach.
+
+    Args:
+        ctx: BdosContext
+        asset_id: ID sitelink assetu
+        campaigns: lista nazw/ID kampanii (None = wszystkie z tym sitelinkiem)
+        status: 'PAUSED' lub 'ENABLED'
+        dry_run: True = podgląd, False = wykonaj
+
+    Returns:
+        dict z success, changed
+    """
+    status_map = {"PAUSED": ASSET_LINK_PAUSED, "ENABLED": ASSET_LINK_ENABLED}
+    if status.upper() not in status_map:
+        return {"success": False, "error": f"Status musi być PAUSED lub ENABLED, nie '{status}'"}
+    target_status = status_map[status.upper()]
+
+    cid = _cid(ctx)
+
+    # Znajdź przypisania tego assetu
+    rows = ctx.client.query(
+        f"SELECT campaign.id, campaign.name, campaign_asset.status, "
+        f"campaign_asset.resource_name "
+        f"FROM campaign_asset "
+        f"WHERE campaign_asset.field_type = 'SITELINK' "
+        f"AND asset.id = {asset_id}"
+    )
+    if not rows:
+        return {"success": False, "error": f"Sitelink {asset_id} nie jest przypisany do żadnej kampanii"}
+
+    # Filtruj po kampaniach jeśli podano
+    if campaigns:
+        resolved_ids = set()
+        for ref in campaigns:
+            camp = _resolve_campaign(ctx, str(ref))
+            resolved_ids.add(camp["id"])
+        rows = [r for r in rows if r["id"] in resolved_ids]
+        if not rows:
+            return {"success": False, "error": "Sitelink nie jest przypisany do podanych kampanii"}
+
+    # Filtruj — zmieniaj tylko te, które mają inny status
+    to_change = [r for r in rows if r["campaign_asset_status"] != target_status]
+    if not to_change:
+        return {
+            "success": True, "dry_run": dry_run,
+            "changed": [], "message": f"Wszystkie już mają status {status.upper()}",
+        }
+
+    ops = []
+    changed = []
+    for r in to_change:
+        ca = CampaignAsset()
+        ca.resource_name = r["resource_name"]
+        ca.status = target_status
+        op = MutateOperation(
+            campaign_asset_operation=CampaignAssetOperation(update=ca)
+        )
+        op.campaign_asset_operation.update_mask.CopyFrom(FieldMask(paths=["status"]))
+        ops.append(op)
+        changed.append({"campaign": r["name"], "old_status": r["campaign_asset_status"]})
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "operations": len(ops),
+            "new_status": status.upper(),
+            "changed": changed,
+        }
+
+    try:
+        result = ctx.client.mutate(ops, dry_run=False)
+        return {
+            "success": True, "dry_run": False,
+            "operations": len(result["results"]),
+            "new_status": status.upper(),
+            "changed": changed,
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd zmiany statusu sitelinków: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# CALLOUTS
+# ═══════════════════════════════════════════════════════════════════
+
+def create_callouts(
+    ctx,
+    callouts: list[str],
+    campaigns: list[str],
+    dry_run: bool = True,
+) -> dict:
+    """Utwórz callout assets i przypisz do kampanii.
+
+    Args:
+        ctx: BdosContext
+        callouts: lista tekstów callout (max 25 znaków każdy)
+        campaigns: lista nazw lub ID kampanii
+        dry_run: True = podgląd, False = wykonaj
+
+    Returns:
+        dict z success, callouts, campaigns
+    """
+    if not callouts:
+        return {"success": False, "error": "Brak calloutów do utworzenia"}
+    if not campaigns:
+        return {"success": False, "error": "Brak kampanii do przypisania"}
+
+    cid = _cid(ctx)
+
+    # Walidacja
+    for i, text in enumerate(callouts):
+        if not text.strip():
+            return {"success": False, "error": f"Callout #{i+1}: pusty tekst"}
+        if len(text) > 25:
+            return {"success": False, "error": f"Callout #{i+1}: max 25 znaków (jest {len(text)}): '{text}'"}
+
+    # Resolve kampanii
+    resolved = []
+    for ref in campaigns:
+        camp = _resolve_campaign(ctx, str(ref))
+        resolved.append(camp)
+
+    # Buduj operacje — assety z temp resource names
+    ops = []
+    for i, text in enumerate(callouts):
+        asset = Asset()
+        asset.resource_name = f"customers/{cid}/assets/{-(i + 1)}"
+        asset.callout_asset.callout_text = text.strip()
+        ops.append(MutateOperation(asset_operation=AssetOperation(create=asset)))
+
+    # Przypisania do kampanii (field_type CALLOUT = 11)
+    FIELD_TYPE_CALLOUT = 11
+    assignments = []
+    for camp in resolved:
+        for i in range(len(callouts)):
+            ca = CampaignAsset()
+            ca.campaign = f"customers/{cid}/campaigns/{camp['id']}"
+            ca.asset = f"customers/{cid}/assets/{-(i + 1)}"
+            ca.field_type = FIELD_TYPE_CALLOUT
+            ops.append(MutateOperation(
+                campaign_asset_operation=CampaignAssetOperation(create=ca)
+            ))
+            assignments.append({
+                "campaign": camp["name"],
+                "callout": callouts[i],
+            })
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "operations": len(ops),
+            "callouts": callouts,
+            "campaigns": [c["name"] for c in resolved],
+            "assignments": assignments,
+        }
+
+    try:
+        result = ctx.client.mutate(ops, dry_run=False)
+        return {
+            "success": True, "dry_run": False,
+            "operations": len(result["results"]),
+            "callouts": callouts,
+            "campaigns": [c["name"] for c in resolved],
+            "assignments": assignments,
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd tworzenia calloutów: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# STANDARD SHOPPING
+# ═══════════════════════════════════════════════════════════════════
+
+def create_shopping_campaign(
+    ctx,
+    name: str,
+    budget_daily: float,
+    merchant_id: int | None = None,
+    target_roas: float | None = None,
+    priority: int = 0,
+    dry_run: bool = True,
+) -> dict:
+    """Utwórz Standard Shopping campaign (catch-all).
+
+    Tworzy: budżet + kampanię + ad group + listing group (all products).
+
+    Args:
+        ctx: BdosContext
+        name: nazwa kampanii
+        budget_daily: budżet dzienny w walucie konta
+        merchant_id: ID Merchant Center (None = auto-detect z istniejących kampanii)
+        target_roas: docelowy ROAS w procentach (np. 900 = 900%). None = max value bez celu
+        priority: priorytet kampanii (0=low, 1=medium, 2=high)
+        dry_run: True = podgląd, False = wykonaj
+
+    Returns:
+        dict z success, campaign_name, campaign_id
+    """
+    if not name.strip():
+        return {"success": False, "error": "Brak nazwy kampanii"}
+    if budget_daily <= 0:
+        return {"success": False, "error": "Budżet musi być > 0"}
+    if priority not in (0, 1, 2):
+        return {"success": False, "error": "Priorytet: 0 (low), 1 (medium), 2 (high)"}
+
+    cid = _cid(ctx)
+
+    # Auto-detect merchant_id
+    if merchant_id is None:
+        merchant_id = _detect_merchant_id(ctx)
+        if not merchant_id:
+            return {"success": False, "error": "Nie znaleziono merchant_id — podaj ręcznie"}
+
+    # Temp resource names
+    budget_tmp = f"customers/{cid}/campaignBudgets/-1"
+    campaign_tmp = f"customers/{cid}/campaigns/-2"
+    ad_group_tmp = f"customers/{cid}/adGroups/-3"
+
+    # 1. Budget (dedykowany, NIE współdzielony)
+    budget = CampaignBudget()
+    budget.resource_name = budget_tmp
+    budget.name = f"Budget: {name}"
+    budget.amount_micros = int(budget_daily * 1_000_000)
+    budget.delivery_method = DELIVERY_STANDARD
+    budget.explicitly_shared = False
+
+    # 2. Campaign
+    camp = Campaign()
+    camp.resource_name = campaign_tmp
+    camp.name = name.strip()
+    camp.advertising_channel_type = SHOPPING_CHANNEL
+    camp.status = ENABLED
+    camp.campaign_budget = budget_tmp
+    camp.shopping_setting.merchant_id = merchant_id
+    camp.shopping_setting.campaign_priority = priority
+
+    # EU political advertising — wymagane pole
+    camp.contains_eu_political_advertising = DOES_NOT_CONTAIN_EU_POLITICAL_ADS
+
+    # Bidding: target_roas (Standard Shopping nie obsługuje maximize_conversion_value)
+    if target_roas:
+        camp.target_roas.target_roas = target_roas / 100  # 900% -> 9.0
+    else:
+        camp.manual_cpc.CopyFrom(ManualCpc())
+
+    # 3. Ad Group (SHOPPING_PRODUCT_ADS)
+    ag = AdGroup()
+    ag.resource_name = ad_group_tmp
+    ag.name = f"AG: {name}"
+    ag.campaign = campaign_tmp
+    ag.type_ = AD_GROUP_SHOPPING_PRODUCT
+    ag.status = ENABLED
+
+    # 4. Listing Group — catch-all (all products)
+    criterion = AdGroupCriterion()
+    criterion.ad_group = ad_group_tmp
+    criterion.status = ENABLED
+    criterion.listing_group.type_ = LISTING_GROUP_UNIT
+    criterion.cpc_bid_micros = 1_000_000  # 1 PLN default (tROAS/bidding overrides)
+
+    ops = [
+        MutateOperation(campaign_budget_operation=CampaignBudgetOperation(create=budget)),
+        MutateOperation(campaign_operation=CampaignOperation(create=camp)),
+        MutateOperation(ad_group_operation=AdGroupOperation(create=ag)),
+        MutateOperation(ad_group_criterion_operation=AdGroupCriterionOperation(create=criterion)),
+    ]
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "operations": len(ops),
+            "campaign_name": name,
+            "budget_daily": budget_daily,
+            "merchant_id": merchant_id,
+            "bidding": f"Max Conv Value" + (f" tROAS {target_roas}%" if target_roas else ""),
+            "priority": priority,
+        }
+
+    try:
+        result = ctx.client.mutate(ops, dry_run=False)
+        camp_rn = result["response"].mutate_operation_responses[1].campaign_result.resource_name
+        camp_id = camp_rn.split("/")[-1]
+
+        _apply_label(ctx, [camp_id])
+
+        return {
+            "success": True, "dry_run": False,
+            "campaign_name": name,
+            "campaign_id": camp_id,
+            "budget_daily": budget_daily,
+            "merchant_id": merchant_id,
+            "bidding": f"Max Conv Value" + (f" tROAS {target_roas}%" if target_roas else ""),
+            "priority": priority,
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd tworzenia Shopping: {_friendly_error(e)}"}
