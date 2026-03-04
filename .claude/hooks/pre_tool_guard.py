@@ -111,7 +111,7 @@ if re.search(r"\bctx\.registry\b", command):
 if re.search(r"\bctx\.customer\b(?!_id)", command):
     warnings.append("ctx.customer nie istnieje -> uzyj ctx.customer_id lub ctx.account")
 
-if re.search(r"\baccount\.customer_id\b", command):
+if re.search(r"\w\.customer_id\b", command) and "ctx.customer_id" not in command:
     warnings.append("Account nie ma .customer_id -> uzyj ctx.customer_id lub account.id")
 
 # ── QueryResult / Finding field typos (warn) ─────────────────────
