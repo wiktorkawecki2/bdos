@@ -4,15 +4,9 @@ description: Dodawanie i konfiguracja nowego konta Google Ads
 
 Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 
-## KROK 0 — Przeczytaj dokumentację API (OBOWIĄZKOWE)
+## Bezpieczeństwo
 
-**ZANIM napiszesz jakiekolwiek zapytanie**, przeczytaj `bdos/data/knowledge-scripts.md`. Znajdziesz tam:
-- Atrybuty obiektów (`Account`, `QueryResult`, `BdosContext`)
-- Pułapki API i nazwy pól
-
-**NIE ZGADUJ** nazw atrybutów ani parametrów — sprawdź w dokumentacji.
-
-**BEZPIECZEŃSTWO: NIGDY nie czytaj, nie wyświetlaj ani nie pytaj o zawartość `credentials.yaml`.** Możesz tylko sprawdzić czy plik istnieje (`test -f`). Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że trzeba uzupełnić dane wg README.md i uruchomić `bdos auth`.
+**NIGDY nie czytaj, nie wyświetlaj ani nie pytaj o zawartość `credentials.yaml`.** Możesz tylko sprawdzić czy plik istnieje (`test -f`). Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że trzeba uzupełnić dane wg README.md i uruchomić `bdos auth`.
 
 ## Krok 1 — Stan systemu
 

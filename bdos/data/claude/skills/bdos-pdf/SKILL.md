@@ -4,12 +4,6 @@ description: Generator PDF z danych Google Ads — raporty kampanii, diagnostyka
 
 Generuj profesjonalne PDF-y z danych kont Google Ads — raporty na spotkania, podsumowania, diagnostyka.
 
-## KROK 0 — Przeczytaj dokumentację (OBOWIĄZKOWE)
-
-**ZANIM pobierzesz dane**, przeczytaj:
-- `bdos/data/knowledge-scripts.md` — sygnatury `engine.execute()`, encje SCHEMA, pułapki GAQL
-- `bdos/data/knowledge-domain.md` — zasady analizy, prezentacja danych, progi
-
 ## Typy raportów
 
 | Typ | Źródło danych | Sekcje w PDF |

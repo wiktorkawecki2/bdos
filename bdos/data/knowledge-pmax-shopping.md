@@ -92,43 +92,21 @@ Baza wiedzy do tworzenia i optymalizacji kampanii produktowych (PLA / Standard S
 
 ## 5. Bidding — ścieżka optymalizatorów
 
-### E-commerce
+> Matryca decyzyjna, ścieżka migracji i ogólne zasady biddingu → knowledge-domain.md „Bid strategy"
 
-1. Start: Ręczne CPC
-2. Po 15 konwersjach/kampanię: Maksymalizacja wartości konwersji
-3. Po 50 konwersjach/kampanię: Docelowy ROAS (tROAS)
-4. PMax stabilnie działa przy ~60-90 konwersjach
+### Specyfika PMax/Shopping
 
-### Usługi (lead generation)
-
-1. Start: Ręczne CPC
-2. Po 15 konwersjach/kampanię: Maksymalizacja liczby konwersji
-3. Po 30-50 konwersjach/kampanię: Docelowy CPA (tCPA)
-
-### Kampanie brandowe
-
-- Zawsze: Docelowy udział w wyświetleniach (Target Impression Share)
-- Brand nie powinien przekraczać 10% całościowej inwestycji
-
-### Zasady
-
-- Sugeruj TYLKO przeskok na wyższy optymalizator — nigdy nie rekomenduj obniżania
-- Enhanced CPC (eCPC) nie istnieje — Google usunął tę opcję
-- Zmiana ROAS: 10-20% co 60-90 konwersji zapewni brak wahań
+- PMax stabilnie działa przy **~60-90 konwersjach** (więcej niż minimum 15 do zmiany strategii)
 - Ustawienie ROAS mocno poniżej osiąganego wyniku = działa jak maksymalizacja wartości konwersji — marnuje potencjał
-- Maksymalizacja liczby kliknięć = najwięcej kliknięć o najniższej jakości — unikaj
-- Po przerwie w kampanii obniż optymalizator na niższy poziom — kampania ma "czkawkę" przy ponownym rozruchu
-- Jeśli kampania nie chce ruszyć → zmień na ręczne CPC i lekko podbij stawki
 - Przy wyhamowaniu kampanii → wraz ze spadkiem konwersji redukuj optymalizatory
 - Jeśli są na maksymalizacji i konwersje lecą w dół → zmniejsz budżet lub wyłącz kampanię
 
 ## 6. Budżet
 
-### Skalowanie
+> Ogólne zasady skalowania (tempo 10-20% m/m, formuła, progi) → knowledge-domain.md „Skalowanie kampanii"
 
-- Bezpieczne tempo: 10-20% miesięcznie (m/m)
-- Przy akcjach promocyjnych można skalować mocniej
-- Formuła: Target budget = Current spend / (1 - IS_lost_budget) — używaj TYLKO utraty z powodu budżetu
+### Skalowanie PMax/Shopping
+
 - Zwiększenie budżetu spowoduje wzrost wartości konwersji przy jednoczesnym spadku ROAS
 - Skalowanie bestsellerów: stopniowe zwiększanie budżetu 10-20% co ~50 konwersji przy ustawionym ROAS
 - Budżet tylko zwiększy zasięg, nie wpłynie na CTR

@@ -4,27 +4,19 @@ description: Diagnostyka konta Google Ads — kondycja, wyniki, problemy, rekome
 
 Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj rekomendacje.
 
-## KROK 0 — Przeczytaj dokumentację API (OBOWIĄZKOWE)
+## Wymagana wiedza
 
-**ZANIM napiszesz jakiekolwiek zapytanie**, przeczytaj `bdos/data/knowledge-scripts.md`. Znajdziesz tam:
-- Sygnaturę `engine.execute()` i dostępne parametry
-- Atrybuty obiektów (`Account`, `QueryResult`, `BdosContext`)
-- Listę encji SCHEMA z obsługiwanymi polami i filtrami
-- Pułapki GAQL (jakie pola działają z jakimi encjami)
-
-**NIE ZGADUJ** nazw atrybutów, parametrów ani pól — sprawdź w dokumentacji. Każdy błąd = dodatkowe zapytanie do API + strata czasu.
-
-Dodatkowo:
-- **Przed diagnostyką przeczytaj knowledge-domain.md** — zasady analizy, rozpoznawanie brandowych, diagnostyka bid strategy.
-- **Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — red flagi, analiza placementów, feed, kanibalizacja.
+- **Dane**: `engine.execute()` — sygnatury i encje SCHEMA w CLAUDE.md ściągawka API
+- **Zasady analizy**: knowledge-domain.md (brand, bid strategy, skalowanie, prezentacja)
+- **PMax/Shopping**: knowledge-pmax-shopping.md (gdy konto ma PMax/Shopping)
 
 ## Co sprawdzać przy diagnostyce
 
 Poza automatycznymi regułami, sprawdź:
-- **Kampanie brandowe** — rozpoznaj i oceń osobno (→ knowledge-domain.md § 2)
-- **Bid strategy** — czy strategia odpowiada celowi kampanii (→ knowledge-domain.md § 3). **UWAGA:** kampania może używać strategii zwykłej (campaign-level) lub portfolio (shared). Mają różne metody pobierania danych — patrz sekcja „Bid strategy — portfolio vs zwykła" poniżej
-- **Geo targeting** — PRESENCE vs PRESENCE_OR_INTEREST (→ knowledge-domain.md § 1)
-- **Skalowanie** — czy budżet ogranicza wyniki, IS limited (→ knowledge-domain.md § 5)
+- **Kampanie brandowe** — rozpoznaj i oceń osobno (→ knowledge-domain.md „Rozpoznawanie kampanii brandowych")
+- **Bid strategy** — czy strategia odpowiada celowi kampanii (→ knowledge-domain.md „Bid strategy"). **UWAGA:** kampania może używać strategii zwykłej (campaign-level) lub portfolio (shared). Mają różne metody pobierania danych — patrz sekcja „Bid strategy — portfolio vs zwykła" poniżej
+- **Geo targeting** — PRESENCE vs PRESENCE_OR_INTEREST (→ knowledge-domain.md „Zasady analizy kampanii")
+- **Skalowanie** — czy budżet ogranicza wyniki, IS limited (→ knowledge-domain.md „Skalowanie kampanii")
 
 ## Konta w systemie
 
@@ -92,15 +84,30 @@ Kampania może używać strategii **zwykłej** (ustawionej na kampanii) lub **po
      bidding_strategy.resource_name,
      bidding_strategy.name,
      bidding_strategy.type,
+     bidding_strategy.target_roas.target_roas,
+     bidding_strategy.target_cpa.target_cpa_micros,
      bidding_strategy.maximize_conversion_value.target_roas,
-     bidding_strategy.maximize_conversions.target_cpa_micros
+     bidding_strategy.maximize_conversions.target_cpa_micros,
+     bidding_strategy.status,
+     bidding_strategy.campaign_count
    FROM bidding_strategy""")
    ```
-   Klucze zwrotne: `bidding_strategy_name`, `bidding_strategy_type`, `target_roas`, `target_cpa_micros`.
+   Klucze zwrotne: `bidding_strategy_name`, `bidding_strategy_type`, `target_roas`, `target_cpa_micros` (itp.).
 
 3. Dopasuj po `resource_name` — portfolio_strategy kampanii = resource_name strategii.
 
-**Pułapka:** Jeśli nie sprawdzisz portfolio, błędnie zdiagnozujesz kampanię jako „bez celu" gdy cel jest ustawiony na portfolio.
+**PUŁAPKA — pole z celem zależy od TYPU strategii:**
+
+| Typ strategii (type) | Pole z celem ROAS | Pole z celem CPA |
+|---|---|---|
+| 8 = TARGET_ROAS | `bidding_strategy.target_roas.target_roas` | — |
+| 9 = TARGET_CPA | — | `bidding_strategy.target_cpa.target_cpa_micros` |
+| 6 = MAXIMIZE_CONVERSION_VALUE | `bidding_strategy.maximize_conversion_value.target_roas` | — |
+| 7 = MAXIMIZE_CONVERSIONS | — | `bidding_strategy.maximize_conversions.target_cpa_micros` |
+
+- **`maximize_conversion_value.target_roas` zwraca 0 dla portfolio typu TARGET_ROAS!** Sprawdzaj właściwe pole wg typu.
+- Wartość `target_roas` to mnożnik: 20.0 = 2000%, 5.0 = 500%.
+- Jeśli nie sprawdzisz właściwego pola, błędnie zdiagnozujesz kampanię jako „bez celu" gdy cel jest ustawiony na portfolio.
 
 ## Ad-hoc zapytania (poza diagnostyką)
 

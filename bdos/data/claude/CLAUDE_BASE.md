@@ -57,6 +57,7 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 - **knowledge-pmax-shopping.md** — Kompendium PLA & PMax: kolejność startowa, feed-only, struktura, bidding, feed, wykluczenia, checklist
 - **knowledge-scripts.md** — Reference API dla deweloperów rozwijających core (enumy, GAQL edge casy, proto-plus). Claude czyta tylko gdy ściągawka poniżej nie wystarcza
 - **knowledge-copywriting.md** — Jak pisać reklamy: AIDA, tone of voice, benefit-heavy, Demand Gen hooks, PMax modularność
+- **knowledge-keyword-planner.md** — Keyword Planner API: połączenie, typy seedów, metryki, rate limiting, pułapki. Claude czyta TYLKO przy keyword research
 
 Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z plików powyżej.
 
@@ -139,6 +140,10 @@ from bdos.core.mutations import (
     create_dsa,             # Dynamic Search Ad
     change_bidding,         # Zmiana strategii biddingu
     manage_listing_groups,  # Exclude/include product types w PMax
+    create_sitelinks,       # Sitelink assets + przypisanie do kampanii
+    update_sitelink_status, # Zmień status sitelink (PAUSED/ENABLED)
+    create_callouts,        # Callout assets + przypisanie do kampanii
+    create_shopping_campaign, # Standard Shopping campaign (catch-all)
 )
 ```
 - Wszystkie zwracają `dict`: `{"success": True/False, ...}` | `dry_run=True` domyślnie

@@ -4,28 +4,12 @@ description: Tworzenie kampanii, reklam, słów kluczowych, grup reklam, RSA, PM
 
 Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Google Ads.
 
-## KROK 0 — Mutacje ZAWSZE przez bdos.core.mutations (OBOWIĄZKOWE)
+## Wymagana wiedza
 
-**NIGDY nie pisz surowego kodu mutacji.** Użyj gotowych funkcji:
-```python
-from bdos.core.mutations import (
-    create_pmax_feed_only,  # PMax feed-only z listing group filters
-    pause_campaign,         # Wstrzymaj kampanię
-    enable_campaign,        # Włącz kampanię
-    change_budget,          # Zmień budżet dzienny
-    add_negatives,          # Wykluczające słowa kluczowe
-    create_rsa,             # Responsive Search Ad
-    create_dsa,             # Dynamic Search Ad
-    change_bidding,         # Zmiana strategii biddingu
-)
-```
-Funkcje obsługują proto-plus, enumy, temp resource names, etykiety, safety, walidację i friendly errors. Wszystkie zwracają `dict` z `success` i `dry_run=True` domyślnie.
-
-Dla **zapytań** (odczyt danych) przeczytaj `bdos/data/knowledge-scripts.md` — SCHEMA, `engine.execute()`, `client.query()`.
-
-Dodatkowo:
-- **Przy pisaniu reklam (RSA, Demand Gen, PMax assety) przeczytaj knowledge-copywriting.md** — AIDA, tone of voice, benefit-heavy, rozkład nagłówków, Demand Gen hooks, PMax modularność.
-- **Przy PMax/Shopping przeczytaj knowledge-pmax-shopping.md** — kolejność startowa, feed-only, struktura, feed, bidding.
+- **Mutacje**: ZAWSZE przez `bdos.core.mutations` — pełna lista w CLAUDE.md ściągawka API
+- **Dane**: `engine.execute()` — CLAUDE.md ściągawka API
+- **Pisanie reklam**: knowledge-copywriting.md (AIDA, tone of voice, nagłówki, Demand Gen)
+- **PMax/Shopping**: knowledge-pmax-shopping.md (kolejność startowa, feed-only, struktura)
 
 ## Konta w systemie
 
