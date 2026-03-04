@@ -1166,7 +1166,7 @@ def change_bidding(
         if target_roas is None:
             target_roas = ctx.account.profile.target_roas
         if target_roas is None:
-            return {"success": False, "error": "target_roas wymagany (np. 3.0 = 300%)"}
+            return {"success": False, "error": "target_roas wymagany w procentach (np. 500 = 500%)"}
 
     if strategy == "target_cpa":
         if target_cpa is None:
