@@ -1,0 +1,227 @@
+"""PreToolUse hook — lapie znane bledy PRZED uruchomieniem skryptu.
+
+Dwa poziomy:
+  BLOCK (exit 2) — surowe proto, service.mutate(), shared budget
+                   Niebezpieczne operacje, MUSZA byc zablokowane.
+  WARN  (exit 0) — engine typos, GAQL bledy, encoding
+                   Claude sam sie poprawi po zobaczeniu ostrzezenia.
+
+Kazdy nowy typ bledu ktory sie powtarza dwa razy — dodaj tutaj.
+"""
+
+import json
+import re
+import sys
+
+try:
+    data = json.load(sys.stdin)
+except (json.JSONDecodeError, ValueError):
+    sys.exit(0)  # bezpieczny fallback — nie blokuj gdy JSON nieczytelny
+
+command = data.get("tool_input", {}).get("command", "")
+
+# Tylko skrypty Python (python -c / python3 -c)
+if not re.search(r"python[3]?\s+(-c\s|.*\.py)", command):
+    sys.exit(0)
+
+blocks = []    # hard block (exit 2) — niebezpieczne operacje
+warnings = []  # soft warn (exit 0) — Claude sam poprawi
+
+# ── GAQL errors (warn — runtime tez zlapie) ─────────────────────
+
+HAS_GAQL = any(k in command.upper() for k in ["SELECT ", "FROM ", "WHERE "])
+if HAS_GAQL and re.search(
+    r"(?:campaign|ad_group|keyword|status|type|label|name)"
+    r"\s*!=\s*",
+    command,
+):
+    warnings.append(
+        "GAQL nie obsluguje '!=' -> uzyj NOT IN. "
+        "Np. 'status != PAUSED' -> \"status NOT IN ('PAUSED')\""
+    )
+
+if HAS_GAQL and re.search(
+    r"(?:WHERE|AND)\s+\w+[.\w]*\s*[=<>!]+\s*\S+\s+OR\s+",
+    command, re.IGNORECASE,
+):
+    warnings.append("GAQL nie obsluguje OR -> rozdziel na dwa osobne zapytania")
+
+# ── Surowe proto / mutacje (BLOCK — niebezpieczne) ──────────────
+
+if re.search(
+    r"from google\.ads\.googleads\.v\d+\.(services|resources|common)\.types",
+    command,
+):
+    if "from bdos.core.mutations import" not in command:
+        blocks.append(
+            "Nie importuj surowych proto types -> uzyj funkcji z bdos.core.mutations. "
+            "Dostepne: create_pmax_feed_only, create_search_campaign, "
+            "create_shopping_campaign, create_dsa_campaign, pause_campaign, "
+            "enable_campaign, change_budget, change_bidding, add_negatives, "
+            "create_rsa, create_dsa, manage_listing_groups, exclude_mobile_apps, "
+            "create_sitelinks, create_callouts, update_sitelink_status, "
+            "change_geo_targeting"
+        )
+
+if "service.mutate(" in command or ".service.mutate(" in command:
+    blocks.append(
+        "Nie uzywaj service.mutate() bezposrednio -> "
+        "uzyj funkcji z bdos.core.mutations"
+    )
+
+# ── Budget shared (BLOCK) ───────────────────────────────────────
+
+if "explicitly_shared" in command and "True" in command:
+    blocks.append(
+        "NIGDY nie tworz budzetu shared (explicitly_shared=True) -> "
+        "zawsze explicitly_shared=False"
+    )
+
+# ── engine.execute() wrong params (warn) ────────────────────────
+
+if "engine.execute(" in command:
+    _ENGINE_TYPOS = {
+        "order_by":  "sort='-cost'",
+        "orderby":   "sort='-cost'",
+        "order":     "sort='-cost'",
+        "sorting":   "sort='-cost'",
+        "where":     "filters=[\"status = 'ENABLED'\"]",
+        "filter":    "filters=[\"status = 'ENABLED'\"]",
+        "segment":   "segment_by='date'",
+        "segments":  "segment_by='date'",
+        "max_rows":  "limit=50",
+    }
+    for typo, fix in _ENGINE_TYPOS.items():
+        if re.search(rf"\b{typo}\s*=", command):
+            warnings.append(
+                f"engine.execute(): '{typo}' nie istnieje -> uzyj {fix}"
+            )
+
+    if re.search(r"\bfilters\s*=\s*[\"']", command):
+        warnings.append(
+            "filters musi byc lista, nie string -> "
+            "filters=[\"status = 'ENABLED'\", 'cost > 0']"
+        )
+
+# ── BdosContext field typos (warn) ────────────────────────────────
+
+if re.search(r"\bctx\.registry\b", command):
+    warnings.append("ctx.registry nie istnieje -> uzyj ctx.reg")
+
+if re.search(r"\bctx\.customer\b(?!_id)", command):
+    warnings.append("ctx.customer nie istnieje -> uzyj ctx.customer_id lub ctx.account")
+
+if re.search(r"\baccount\.customer_id\b", command):
+    warnings.append("Account nie ma .customer_id -> uzyj ctx.customer_id lub account.id")
+
+# ── QueryResult / Finding field typos (warn) ─────────────────────
+
+# result.days nie istnieje na DiagnosticReport — uzyj .period
+if re.search(r"\bresult\.days\b", command):
+    warnings.append("DiagnosticReport nie ma .days -> uzyj .period")
+
+# finding.data nie istnieje — uzyj .raw_data
+if re.search(r"finding\.data\b|\.findings\[.*\]\.data\b", command):
+    warnings.append("Finding nie ma .data -> uzyj .raw_data")
+
+# Iterowanie result zamiast result.data
+if re.search(r"\bfor\s+\w+\s+in\s+result\s*:", command):
+    warnings.append(
+        "Iteruj result.data, nie sam result -> "
+        "for row in result.data:"
+    )
+
+# ── GAQL: metrics.conversions zamiast _by_conversion_date (warn) ──
+# TYLKO dla encji ktore OBSLUGUJA _by_conversion_date
+# NIE dotyczy: search_term_view, campaign_search_term_view,
+#              geographic_view, user_location_view, change_event
+
+_CONV_DATE_OK = {"campaign", "ad_group", "ad_group_ad", "customer"}
+if HAS_GAQL and re.search(
+    r"metrics\.conversions(?:_value)?\b(?!_by_conversion_date)", command
+):
+    # Sprawdz czy FROM wskazuje na encje obslugujaca _by_conversion_date
+    from_match = re.search(r"\bFROM\s+(\w+)", command, re.IGNORECASE)
+    if from_match and from_match.group(1) in _CONV_DATE_OK:
+        warnings.append(
+            "Uzyj metrics.conversions_by_conversion_date (nie metrics.conversions). "
+            "Lub uzyj engine.execute() ktory robi to automatycznie"
+        )
+
+# ── SafetyViolation bypass (warn — uzytkownik mogl zatwierdzic) ───
+
+if re.search(r"\ballow_remove\s*=\s*True", command):
+    warnings.append(
+        "allow_remove=True omija SafetyViolation -> "
+        "upewnij sie ze uzytkownik wyraznie zatwierdzil"
+    )
+
+if re.search(r"\ballow_over_budget\s*=\s*True", command):
+    warnings.append(
+        "allow_over_budget=True omija SafetyViolation -> "
+        "upewnij sie ze uzytkownik wyraznie zatwierdzil"
+    )
+
+# ── Bledne entity w engine.execute() (warn) ──────────────────────
+
+_VALID_ENTITIES = {
+    "campaigns", "adgroups", "keywords", "search_terms", "ads",
+    "pmax_search_terms", "shopping_performance", "geo_performance",
+    "user_locations", "location_targeting", "proximity", "geo_settings",
+    "change_history",
+}
+m = re.search(r"engine\.execute\(\s*entity\s*=\s*['\"](\w+)['\"]", command)
+if m and m.group(1) not in _VALID_ENTITIES:
+    warnings.append(
+        f"Encja '{m.group(1)}' nie istnieje w SCHEMA -> "
+        f"dostepne: {', '.join(sorted(_VALID_ENTITIES))}"
+    )
+
+# ── budget_amount zamiast budget w engine fields (warn) ───────────
+
+if "engine.execute(" in command and "budget_amount" in command:
+    warnings.append(
+        "engine.execute(): pole 'budget_amount' nie istnieje -> uzyj 'budget'"
+    )
+
+# ── Reczne importy zamiast from bdos import connect (warn) ───────
+
+if re.search(
+    r"from bdos\.core\.(client|registry|store) import", command
+) and "from bdos import connect" not in command:
+    warnings.append(
+        "Nie importuj recznie client/registry/store -> "
+        "uzyj: from bdos import connect; ctx = connect('alias')"
+    )
+
+# ── Keyword Planner pitfalls (warn) ─────────────────────────────
+
+if "list(response)" in command and "keyword" in command.lower():
+    warnings.append(
+        "list(response) powoduje burst rate limit w Keyword Planner -> "
+        "uzyj response._response.results"
+    )
+
+# ── Windows / encoding (warn) ───────────────────────────────────
+
+if "from bdos import connect" in command and "reconfigure" not in command:
+    warnings.append(
+        "Brak sys.stdout.reconfigure(encoding='utf-8') -> "
+        "dodaj na poczatku skryptu (Windows encoding)"
+    )
+
+# ── Output ───────────────────────────────────────────────────────
+
+if blocks:
+    msg = "BLOKADA pre-tool-guard:\n" + "\n".join(f"  * {b}" for b in blocks)
+    if warnings:
+        msg += "\n\nDodatkowo:\n" + "\n".join(f"  ! {w}" for w in warnings)
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+if warnings:
+    msg = "pre-tool-guard:\n" + "\n".join(f"  -> {w}" for w in warnings)
+    print(msg, file=sys.stderr)
+    sys.exit(0)
+
+sys.exit(0)
