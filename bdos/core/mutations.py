@@ -53,7 +53,7 @@ from google.ads.googleads.v23.common.types.bidding import (
     ManualCpc,
     TargetImpressionShare,
 )
-from google.ads.googleads.v23.common.types.criteria import KeywordInfo, ListingGroupInfo
+from google.ads.googleads.v23.common.types.criteria import KeywordInfo, ListingGroupInfo, WebpageInfo
 from google.ads.googleads.v23.common.types.ad_type_infos import (
     ResponsiveSearchAdInfo,
     ExpandedDynamicSearchAdInfo,
@@ -88,6 +88,7 @@ FIELD_TYPE_SITELINK = 13
 SEARCH_CHANNEL = 2
 SHOPPING_CHANNEL = 4
 AD_GROUP_SEARCH_STANDARD = 2
+AD_GROUP_SEARCH_DYNAMIC_ADS = 13
 AD_GROUP_SHOPPING_PRODUCT = 4
 LISTING_GROUP_UNIT = 3
 # AssetLinkStatus — inne niż CampaignStatus!
@@ -1386,6 +1387,204 @@ def create_dsa(
 
 
 # ═══════════════════════════════════════════════════════════════════
+# 8b. CREATE DSA CAMPAIGN
+# ═══════════════════════════════════════════════════════════════════
+
+def create_dsa_campaign(
+    ctx,
+    name: str,
+    domain: str,
+    budget_daily: float,
+    ads: list[dict] = None,
+    ad_group_name: str = None,
+    language: str = "pl",
+    bidding: str = "manual_cpc",
+    target_search_network: bool = False,
+    status: str = "enabled",
+    dry_run: bool = True,
+    **kwargs,
+) -> dict:
+    """Utwórz kampanię DSA z ad group i reklamami DSA w jednym batchu.
+
+    Tworzy: budżet + kampanię (z dynamic_search_ads_setting) + geo + ad group
+    (SEARCH_DYNAMIC_ADS) + webpage target (all pages) + reklamy DSA.
+
+    Args:
+        ctx: BdosContext
+        name: nazwa kampanii
+        domain: domena strony (np. "unikalnekosmetyki.pl")
+        budget_daily: budżet dzienny w walucie konta
+        ads: lista dict z kluczami "description" i "description2" (max 90 zn. każdy)
+        ad_group_name: nazwa grupy reklam (domyślnie = name)
+        language: kod języka (domyślnie "pl")
+        bidding: "manual_cpc" (domyślnie), "maximize_conversions" lub "maximize_conversion_value"
+        target_search_network: targetuj partnerów wyszukiwania (domyślnie False)
+        status: "enabled" lub "paused" (domyślnie enabled)
+        dry_run: True = podgląd, False = wykonaj
+    """
+    _validate_kwargs("create_dsa_campaign", kwargs, {
+        "campaign_id": "Tworzysz nową kampanię — nie podawaj ID",
+        "budget": "Użyj: budget_daily=<kwota>",
+        "headlines": "DSA nie używa nagłówków — Google generuje je ze strony",
+        "descriptions": "Użyj: ads=[{'description': ..., 'description2': ...}]",
+    })
+    cid = _cid(ctx)
+
+    # ── Walidacja ──
+    if not name or not name.strip():
+        return {"success": False, "error": "Nazwa kampanii jest wymagana"}
+    if not domain or not domain.strip():
+        return {"success": False, "error": "Domena jest wymagana (np. 'example.com')"}
+    if budget_daily <= 0:
+        return {"success": False, "error": "Budżet musi być > 0"}
+    if not ads or len(ads) < 1:
+        return {"success": False, "error": "Wymagana min. 1 reklama DSA w 'ads'"}
+
+    errors = []
+    for i, ad_data in enumerate(ads):
+        desc1 = ad_data.get("description", "")
+        desc2 = ad_data.get("description2", "")
+        if not desc1:
+            errors.append(f"Reklama {i+1}: brak 'description'")
+        elif len(desc1) > 90:
+            errors.append(f"Reklama {i+1} opis 1 za długi: {len(desc1)} zn. (max 90)")
+        if not desc2:
+            errors.append(f"Reklama {i+1}: brak 'description2'")
+        elif len(desc2) > 90:
+            errors.append(f"Reklama {i+1} opis 2 za długi: {len(desc2)} zn. (max 90)")
+    if errors:
+        return {"success": False, "error": "Walidacja DSA:\n" + "\n".join(f"  • {e}" for e in errors)}
+
+    # Safety
+    safety = ctx.account.safety
+    if safety.require_confirm_above and budget_daily > safety.require_confirm_above:
+        return {"success": False, "error": f"Budżet {budget_daily} > limit {safety.require_confirm_above} {ctx.account.currency}"}
+
+    # Geo
+    geo_targets = _detect_geo_targets(ctx)
+    ad_group_name = ad_group_name or name
+    campaign_status = ENABLED if status == "enabled" else PAUSED
+
+    # Clean domain (remove protocol/trailing slash)
+    domain = domain.strip().replace("https://", "").replace("http://", "").rstrip("/")
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "campaign_name": name, "budget_daily": budget_daily,
+            "currency": ctx.account.currency, "bidding": bidding,
+            "domain": domain, "language": language,
+            "ad_group_name": ad_group_name,
+            "ads": [{"description": a["description"], "description2": a["description2"]} for a in ads],
+            "geo_targets": geo_targets, "status": status.upper(),
+            "note": "Nagłówki i URL generowane dynamicznie przez Google ze strony",
+        }
+
+    try:
+        # Temp resource names
+        budget_tmp = f"customers/{cid}/campaignBudgets/-1"
+        campaign_tmp = f"customers/{cid}/campaigns/-2"
+        ag_tmp = f"customers/{cid}/adGroups/-3"
+
+        # 1. Budget
+        budget = CampaignBudget()
+        budget.resource_name = budget_tmp
+        budget.name = f"Budget: {name}"
+        budget.amount_micros = int(budget_daily * 1_000_000)
+        budget.delivery_method = DELIVERY_STANDARD
+        budget.explicitly_shared = False
+
+        # 2. Campaign with dynamic_search_ads_setting
+        camp = Campaign()
+        camp.resource_name = campaign_tmp
+        camp.name = name.strip()
+        camp.advertising_channel_type = SEARCH_CHANNEL
+        camp.status = campaign_status
+        camp.campaign_budget = budget_tmp
+        camp.network_settings.target_google_search = True
+        camp.network_settings.target_search_network = target_search_network
+        camp.network_settings.target_content_network = False
+        camp.contains_eu_political_advertising = DOES_NOT_CONTAIN_EU_POLITICAL_ADS
+
+        # DSA settings
+        camp.dynamic_search_ads_setting.domain_name = domain
+        camp.dynamic_search_ads_setting.language_code = language
+
+        # Bidding
+        if bidding == "maximize_conversions":
+            camp.maximize_conversions = MaximizeConversions()
+        elif bidding == "maximize_conversion_value":
+            camp.maximize_conversion_value = MaximizeConversionValue()
+        else:
+            camp.manual_cpc = ManualCpc()
+
+        # 3. Ad Group (SEARCH_DYNAMIC_ADS)
+        ag = AdGroup()
+        ag.resource_name = ag_tmp
+        ag.name = ad_group_name
+        ag.campaign = campaign_tmp
+        ag.type_ = AD_GROUP_SEARCH_DYNAMIC_ADS
+        ag.status = ENABLED
+        ag.cpc_bid_micros = 2_000_000  # 2 PLN default max CPC
+
+        # 4. Geo
+        geo_ops = _build_geo_operations(campaign_tmp, geo_targets)
+
+        # 5. Webpage target — all pages
+        webpage_criterion = AdGroupCriterion()
+        webpage_criterion.ad_group = ag_tmp
+        webpage_criterion.status = ENABLED
+        webpage_criterion.webpage.criterion_name = "All pages"
+
+        # 6. DSA Ads
+        ad_ops = []
+        for ad_data in ads:
+            ad = AdGroupAd()
+            ad.ad_group = ag_tmp
+            ad.status = ENABLED
+            dsa = ExpandedDynamicSearchAdInfo()
+            dsa.description = ad_data["description"]
+            dsa.description2 = ad_data["description2"]
+            ad.ad.expanded_dynamic_search_ad = dsa
+            ad_ops.append(MutateOperation(ad_group_ad_operation=AdGroupAdOperation(create=ad)))
+
+        ops = [
+            MutateOperation(campaign_budget_operation=CampaignBudgetOperation(create=budget)),
+            MutateOperation(campaign_operation=CampaignOperation(create=camp)),
+            MutateOperation(ad_group_operation=AdGroupOperation(create=ag)),
+        ] + geo_ops + [
+            MutateOperation(ad_group_criterion_operation=AdGroupCriterionOperation(create=webpage_criterion)),
+        ] + ad_ops
+
+        result = ctx.client.mutate(ops, dry_run=False)
+        resp = result["response"]
+
+        campaign_rn = resp.mutate_operation_responses[1].campaign_result.resource_name
+        campaign_id = campaign_rn.split("/")[-1]
+
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd tworzenia kampanii DSA: {_friendly_error(e)}"}
+    except Exception as e:
+        return {"success": False, "error": f"Nieoczekiwany błąd: {_friendly_error(e)}"}
+
+    try:
+        _apply_label(ctx, [campaign_id])
+    except (GoogleAdsException, RuntimeError):
+        pass
+
+    return {
+        "success": True, "dry_run": False,
+        "campaign_id": campaign_id, "campaign_name": name,
+        "budget_daily": budget_daily, "currency": ctx.account.currency,
+        "domain": domain, "language": language,
+        "bidding": bidding, "ad_group_name": ad_group_name,
+        "ads_count": len(ads),
+        "geo_targets": geo_targets,
+        "status": status.upper(),
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════
 # 9. MANAGE LISTING GROUPS
 # ═══════════════════════════════════════════════════════════════════
 
@@ -2081,3 +2280,85 @@ def exclude_mobile_apps(ctx, dry_run: bool = True) -> dict:
         }
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd wykluczania mobile apps: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# CHANGE GEO TARGETING TYPE
+# ═══════════════════════════════════════════════════════════════════
+
+# GeoTargetTypeSetting enums (v23)
+GEO_PRESENCE = 7
+GEO_PRESENCE_OR_INTEREST = 5
+GEO_SEARCH_INTEREST = 6
+
+_GEO_TYPE_MAP = {
+    "presence": GEO_PRESENCE,
+    "presence_or_interest": GEO_PRESENCE_OR_INTEREST,
+    "search_interest": GEO_SEARCH_INTEREST,
+}
+_GEO_TYPE_NAMES = {v: k.upper() for k, v in _GEO_TYPE_MAP.items()}
+
+
+def change_geo_targeting(ctx, campaigns: list[str], geo_type: str = "presence",
+                         dry_run: bool = True) -> dict:
+    """Zmień positive_geo_target_type na kampaniach.
+
+    Args:
+        ctx: BdosContext
+        campaigns: lista nazw lub ID kampanii
+        geo_type: "presence" | "presence_or_interest" | "search_interest"
+        dry_run: True = tylko podgląd
+
+    Returns:
+        dict z success, preview/results
+    """
+    if geo_type not in _GEO_TYPE_MAP:
+        return {"success": False, "error": f"Nieznany geo_type: '{geo_type}'. Dozwolone: {list(_GEO_TYPE_MAP.keys())}"}
+
+    target_value = _GEO_TYPE_MAP[geo_type]
+    resolved = []
+    errors = []
+    skipped = []
+
+    for ref in campaigns:
+        try:
+            camp = _resolve_campaign(ctx, ref)
+            resolved.append(camp)
+        except ValueError as e:
+            errors.append(str(e))
+
+    if errors:
+        return {"success": False, "error": "Nie znaleziono kampanii:\n" + "\n".join(errors)}
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "preview": [
+                {"campaign": c["name"], "campaign_id": c["id"],
+                 "action": f"geo_type -> {geo_type.upper()}"}
+                for c in resolved
+            ],
+        }
+
+    ops = []
+    for camp in resolved:
+        campaign = Campaign()
+        campaign.resource_name = camp["resource_name"]
+        campaign.geo_target_type_setting.positive_geo_target_type = target_value
+
+        op = CampaignOperation(
+            update=campaign,
+            update_mask=FieldMask(paths=["geo_target_type_setting.positive_geo_target_type"]),
+        )
+        ops.append(MutateOperation(campaign_operation=op))
+
+    try:
+        ctx.client.mutate(ops, dry_run=False)
+        return {
+            "success": True, "dry_run": False,
+            "changed": len(ops),
+            "geo_type": geo_type.upper(),
+            "campaigns": [c["name"] for c in resolved],
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd zmiany geo: {_friendly_error(e)}"}

@@ -13,7 +13,17 @@ Każda RSA musi zawierać pełne AIDA rozłożone na nagłówki + opisy:
 | **D — Desire** | Pokaż korzyść (nie cechę) | Nagłówki 9-12 + opisy |
 | **A — Action** | Wyraźne CTA | Nagłówki 13-15 + opisy |
 
-## 2. Tone of voice
+## 2. Pisownia — Title Case (OBOWIĄZKOWE)
+
+**KAŻDY tekst reklamowy** (nagłówki, opisy, callouty) pisz w Title Case:
+- Każde znaczące słowo z dużej litery
+- Małe litery TYLKO w krótkich przyimkach: i, z, w, na, do, bez, dla, o, po
+- Dotyczy WSZYSTKICH formatów: RSA, DSA, PMax, Demand Gen, callouts, sitelinks
+
+**Dobrze:** Zamów Online z Dostawą. Zwrot 30 Dni bez Pytań. Sprawdź Ofertę!
+**Źle:** Zamów online z dostawą. Zwrot 30 dni bez pytań. Sprawdź ofertę!
+
+## 3. Tone of voice
 
 Reklamy mają być: konkretne, liczbowe, dynamiczne, zorientowane na korzyść klienta.
 
@@ -39,7 +49,7 @@ Reklamy mają być: konkretne, liczbowe, dynamiczne, zorientowane na korzyść k
 
 **Zasada**: pisz z perspektywy klienta. Nie pisz o firmie — pisz o efekcie dla użytkownika.
 
-## 3. Cecha vs benefit (benefit-heavy)
+## 4. Cecha vs benefit (benefit-heavy)
 
 Każdy nagłówek i opis musi przejść test: **"Co z tego mam?"**
 
@@ -59,7 +69,7 @@ Przykład:
 
 **Reklama musi zawierać min. 2 różne typy benefitów.** Zakaz suchych cech bez kontekstu.
 
-## 4. RSA — rozkład 15 nagłówków
+## 5. RSA — rozkład 15 nagłówków
 
 W zestawie 15 nagłówków muszą się znaleźć:
 
@@ -83,7 +93,7 @@ W zestawie 15 nagłówków muszą się znaleźć:
 
 Format: `{KeyWord:Domyślny Tekst}` — licz znaki z domyślnym tekstem (nie z nawiasami).
 
-## 5. RSA — 4 opisy
+## 6. RSA — 4 opisy
 
 Każdy opis mówi o innym aspekcie — nie powtarzaj nagłówków:
 
@@ -94,7 +104,7 @@ Każdy opis mówi o innym aspekcie — nie powtarzaj nagłówków:
 | 3 | Logistyka + wygoda | Szybka Wysyłka. Darmowy Montaż w Wybranych Miastach. Sprawdź Dostępność. |
 | 4 | Dowód + pilność | Ponad 12 000 Zadowolonych Klientów. Oferta Limitowana — Nie Czekaj. |
 
-## 6. Demand Gen — inne zasady niż Search
+## 7. Demand Gen — inne zasady niż Search
 
 W Demand Gen walczysz o **uwagę**, nie trafność. Użytkownik nie szukał — musisz go zatrzymać.
 
@@ -112,7 +122,7 @@ W Demand Gen walczysz o **uwagę**, nie trafność. Użytkownik nie szukał — 
 - Wizualne nagłówki (opisz efekt, nie produkt)
 - CTA musi być jednoznaczne (nie "Dowiedz Się Więcej" lecz "Sprawdź Cenę")
 
-## 7. PMax assety — modularność
+## 8. PMax assety — modularność
 
 W PMax nie piszesz jednej reklamy. Tworzysz **moduły** — Google łączy je sam.
 
@@ -129,7 +139,7 @@ W PMax nie piszesz jednej reklamy. Tworzysz **moduły** — Google łączy je sa
 | Description | 90 | do 5 |
 | Business name | 25 | 1 |
 
-## 8. Rozszerzenia — priorytet i zasady
+## 9. Rozszerzenia — priorytet i zasady
 
 Kolejność wdrażania:
 1. **Sitelinks** — min 4, unikalne strony docelowe
@@ -143,7 +153,7 @@ Kolejność wdrażania:
 - Zle: Wysoka Jakość, Profesjonalizm
 - Dobrze: Zwrot 30 Dni, Raty 0%, 5000 Produktów
 
-## 9. Ocena i poprawa istniejących reklam
+## 10. Ocena i poprawa istniejących reklam
 
 ### Niski CTR:
 - Dodaj liczby do nagłówków

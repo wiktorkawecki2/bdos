@@ -9,7 +9,7 @@ Diagnostyka konta Google Ads — sprawdź co się dzieje, znajdź problemy, daj 
 - **Dane**: `engine.execute()` — sygnatury i encje SCHEMA w CLAUDE.md ściągawka API
 - **Zasady analizy**: knowledge-domain.md (brand, bid strategy, skalowanie, prezentacja)
 - **PMax/Shopping**: knowledge-pmax-shopping.md (gdy konto ma PMax/Shopping)
-- **Ocena reklam**: knowledge-copywriting.md § 9 „Ocena i poprawa istniejących reklam" (niski CTR, niski QS, dużo kliknięć bez konwersji)
+- **Ocena reklam**: knowledge-copywriting.md § 10 „Ocena i poprawa istniejących reklam" (niski CTR, niski QS, dużo kliknięć bez konwersji)
 
 ## Co sprawdzać przy diagnostyce
 
@@ -18,7 +18,7 @@ Poza automatycznymi regułami, sprawdź:
 - **Bid strategy** — czy strategia odpowiada celowi kampanii (→ knowledge-domain.md „Bid strategy"). **UWAGA:** kampania może używać strategii zwykłej (campaign-level) lub portfolio (shared). Mają różne metody pobierania danych — patrz sekcja „Bid strategy — portfolio vs zwykła" poniżej
 - **Geo targeting** — PRESENCE vs PRESENCE_OR_INTEREST (→ knowledge-domain.md „Zasady analizy kampanii")
 - **Skalowanie** — czy budżet ogranicza wyniki, IS limited (→ knowledge-domain.md „Skalowanie kampanii")
-- **Reklamy** — ocena jakości RSA/PMax assetów (→ knowledge-copywriting.md § 9: niski CTR, niski QS, dużo kliknięć bez konwersji)
+- **Reklamy** — ocena jakości RSA/PMax assetów (→ knowledge-copywriting.md § 10: niski CTR, niski QS, dużo kliknięć bez konwersji)
 
 ## Konta w systemie
 
