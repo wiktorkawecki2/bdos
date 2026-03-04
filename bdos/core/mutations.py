@@ -83,7 +83,9 @@ TIS_ANYWHERE = 2
 TIS_TOP = 3
 TIS_ABSOLUTE_TOP = 4
 FIELD_TYPE_SITELINK = 13
+SEARCH_CHANNEL = 2
 SHOPPING_CHANNEL = 4
+AD_GROUP_SEARCH_STANDARD = 2
 AD_GROUP_SHOPPING_PRODUCT = 4
 LISTING_GROUP_UNIT = 3
 # AssetLinkStatus — inne niż CampaignStatus!
@@ -188,6 +190,45 @@ def _detect_final_url(ctx) -> str:
         if urls and len(urls) > 0:
             return str(urls[0])
     return "https://example.com/"
+
+
+def _detect_geo_targets(ctx) -> list[str]:
+    """Wykryj geo targets z istniejących kampanii na koncie.
+
+    Zwraca listę geo_target_constant resource names (np. 'geoTargetConstants/2616').
+    Fallback: Polska (2616) jeśli brak kampanii z geo.
+    """
+    cid = _cid(ctx)
+    rows = ctx.client.query(
+        "SELECT campaign_criterion.location.geo_target_constant, campaign.id "
+        "FROM campaign_criterion "
+        "WHERE campaign_criterion.type = 'LOCATION' "
+        "AND campaign.status = 'ENABLED' "
+        "LIMIT 50",
+        cid,
+    )
+    geo_constants = set()
+    for r in rows:
+        gtc = r.get("geo_target_constant", "")
+        if gtc:
+            geo_constants.add(str(gtc))
+    if geo_constants:
+        return sorted(geo_constants)
+    # Fallback: Polska
+    return ["geoTargetConstants/2616"]
+
+
+def _build_geo_operations(campaign_rn: str, geo_targets: list[str]) -> list:
+    """Zbuduj operacje dodania geo targeting do kampanii."""
+    ops = []
+    for geo in geo_targets:
+        criterion = CampaignCriterion()
+        criterion.campaign = campaign_rn
+        criterion.location.geo_target_constant = geo
+        ops.append(MutateOperation(
+            campaign_criterion_operation=CampaignCriterionOperation(create=criterion)
+        ))
+    return ops
 
 
 def _apply_label(ctx, campaign_ids: list[str]):
@@ -390,6 +431,9 @@ def create_pmax_feed_only(
     if safety.require_confirm_above and budget_daily > safety.require_confirm_above:
         return {"success": False, "error": f"Budżet {budget_daily} > limit {safety.require_confirm_above} {ctx.account.currency}"}
 
+    # Pre-detect geo dla preview i tworzenia
+    geo_targets = _detect_geo_targets(ctx)
+
     if dry_run:
         preview = {
             "name": name, "budget_daily": budget_daily, "currency": ctx.account.currency,
@@ -397,6 +441,7 @@ def create_pmax_feed_only(
             "product_types": product_types, "product_count": len(product_types),
             "product_type_level": product_type_level,
             "status": "PAUSED",
+            "geo_targets": geo_targets,
         }
         if product_type_level == 2:
             preview["parent_product_type"] = parent_product_type
@@ -444,11 +489,14 @@ def create_pmax_feed_only(
         ag.final_urls.append(final_url)
         ag.status = ENABLED
 
+        # Geo targeting — użyj geo_targets wykrytych wcześniej (przed dry_run)
+        geo_ops = _build_geo_operations(campaign_tmp, geo_targets)
+
         ops = [
             MutateOperation(campaign_budget_operation=CampaignBudgetOperation(create=budget)),
             MutateOperation(campaign_operation=CampaignOperation(create=campaign)),
             MutateOperation(asset_group_operation=AssetGroupOperation(create=ag)),
-        ]
+        ] + geo_ops
 
         result = ctx.client.mutate(ops, dry_run=False)
         resp = result["response"]
@@ -485,6 +533,240 @@ def create_pmax_feed_only(
         "bidding": bidding, "target_roas": target_roas,
         "merchant_id": merchant_id, "product_count": len(product_types),
         "status": "PAUSED",
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════
+# 1b. CREATE SEARCH CAMPAIGN
+# ═══════════════════════════════════════════════════════════════════
+
+def create_search_campaign(
+    ctx,
+    name: str,
+    budget_daily: float,
+    ad_group_name: str = None,
+    keywords: list[str] = None,
+    match_types: list[str] = None,
+    headlines: list[str] = None,
+    descriptions: list[str] = None,
+    final_url: str = None,
+    path1: str = "",
+    path2: str = "",
+    bidding: str = "manual_cpc",
+    target_search_network: bool = False,
+    status: str = "enabled",
+    dry_run: bool = True,
+    **kwargs,
+) -> dict:
+    """Utwórz kampanię Search z ad group, keywords i RSA w jednym batchu.
+
+    Tworzy: budżet + kampanię + geo + ad group + keywords + RSA.
+
+    Args:
+        ctx: BdosContext
+        name: nazwa kampanii
+        budget_daily: budżet dzienny w walucie konta
+        ad_group_name: nazwa grupy reklam (domyślnie = name)
+        keywords: lista fraz kluczowych (bez nawiasów/cudzysłowów)
+        match_types: typy dopasowania per keyword ("exact", "phrase", "broad")
+            Domyślnie: każda fraza w exact + phrase.
+            Jeśli podane — musi mieć tę samą długość co keywords.
+        headlines: lista nagłówków RSA (3-15, max 30 znaków każdy)
+        descriptions: lista opisów RSA (2-4, max 90 znaków każdy)
+        final_url: URL docelowy reklamy
+        path1, path2: ścieżki wyświetlane (max 15 znaków)
+        bidding: "manual_cpc" (domyślnie) lub "maximize_conversions"
+        target_search_network: targetuj partnerów wyszukiwania (domyślnie False)
+        status: "enabled" lub "paused" (domyślnie enabled)
+        dry_run: True = podgląd, False = wykonaj
+    """
+    _validate_kwargs("create_search_campaign", kwargs, {
+        "campaign_id": "Tworzysz nową kampanię — nie podawaj ID",
+        "budget": "Użyj: budget_daily=<kwota>",
+        "kw": "Użyj: keywords=[<lista fraz>]",
+    })
+    cid = _cid(ctx)
+
+    # ── Walidacja ──
+    if not name or not name.strip():
+        return {"success": False, "error": "Nazwa kampanii jest wymagana"}
+    if budget_daily <= 0:
+        return {"success": False, "error": "Budżet musi być > 0"}
+    if not keywords:
+        return {"success": False, "error": "Lista keywords jest wymagana"}
+    if not headlines:
+        return {"success": False, "error": "Lista headlines jest wymagana (3-15)"}
+    if not descriptions:
+        return {"success": False, "error": "Lista descriptions jest wymagana (2-4)"}
+    if not final_url:
+        return {"success": False, "error": "final_url jest wymagany"}
+
+    # Walidacja RSA
+    errors = []
+    if len(headlines) < 3:
+        errors.append(f"Za mało nagłówków: {len(headlines)} (min 3)")
+    if len(headlines) > 15:
+        errors.append(f"Za dużo nagłówków: {len(headlines)} (max 15)")
+    for i, h in enumerate(headlines):
+        if len(h) > 30:
+            errors.append(f"Nagłówek {i+1} za długi: '{h}' ({len(h)} zn., max 30)")
+    if len(descriptions) < 2:
+        errors.append(f"Za mało opisów: {len(descriptions)} (min 2)")
+    if len(descriptions) > 4:
+        errors.append(f"Za dużo opisów: {len(descriptions)} (max 4)")
+    for i, d in enumerate(descriptions):
+        if len(d) > 90:
+            errors.append(f"Opis {i+1} za długi: '{d}' ({len(d)} zn., max 90)")
+    if path1 and len(path1) > 15:
+        errors.append(f"Path1 za długi: '{path1}' ({len(path1)} zn., max 15)")
+    if path2 and len(path2) > 15:
+        errors.append(f"Path2 za długi: '{path2}' ({len(path2)} zn., max 15)")
+    if errors:
+        return {"success": False, "error": "Walidacja reklamy:\n" + "\n".join(f"  • {e}" for e in errors)}
+
+    # match_types: domyślnie exact + phrase per keyword
+    if match_types:
+        if len(match_types) != len(keywords):
+            return {"success": False, "error": f"match_types ({len(match_types)}) musi mieć tę samą długość co keywords ({len(keywords)})"}
+        kw_pairs = list(zip(keywords, match_types))
+    else:
+        kw_pairs = []
+        for kw in keywords:
+            kw_pairs.append((kw, "exact"))
+            kw_pairs.append((kw, "phrase"))
+
+    MATCH_MAP = {"exact": MATCH_EXACT, "phrase": MATCH_PHRASE, "broad": MATCH_BROAD}
+
+    # Safety
+    safety = ctx.account.safety
+    if safety.require_confirm_above and budget_daily > safety.require_confirm_above:
+        return {"success": False, "error": f"Budżet {budget_daily} > limit {safety.require_confirm_above} {ctx.account.currency}"}
+
+    # Geo
+    geo_targets = _detect_geo_targets(ctx)
+    ad_group_name = ad_group_name or name
+    campaign_status = ENABLED if status == "enabled" else PAUSED
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "campaign_name": name, "budget_daily": budget_daily,
+            "currency": ctx.account.currency, "bidding": bidding,
+            "ad_group_name": ad_group_name,
+            "keywords": [f"[{kw}]" if mt == "exact" else f'"{kw}"' if mt == "phrase" else kw for kw, mt in kw_pairs],
+            "headlines": headlines, "descriptions": descriptions,
+            "final_url": final_url, "path1": path1, "path2": path2,
+            "geo_targets": geo_targets, "status": status.upper(),
+        }
+
+    try:
+        # Temp resource names
+        budget_tmp = f"customers/{cid}/campaignBudgets/-1"
+        campaign_tmp = f"customers/{cid}/campaigns/-2"
+        ag_tmp = f"customers/{cid}/adGroups/-3"
+
+        # 1. Budget
+        budget = CampaignBudget()
+        budget.resource_name = budget_tmp
+        budget.name = f"Budget: {name}"
+        budget.amount_micros = int(budget_daily * 1_000_000)
+        budget.delivery_method = DELIVERY_STANDARD
+        budget.explicitly_shared = False
+
+        # 2. Campaign
+        camp = Campaign()
+        camp.resource_name = campaign_tmp
+        camp.name = name.strip()
+        camp.advertising_channel_type = SEARCH_CHANNEL
+        camp.status = campaign_status
+        camp.campaign_budget = budget_tmp
+        camp.network_settings.target_google_search = True
+        camp.network_settings.target_search_network = target_search_network
+        camp.network_settings.target_content_network = False
+        camp.contains_eu_political_advertising = DOES_NOT_CONTAIN_EU_POLITICAL_ADS
+
+        if bidding == "maximize_conversions":
+            camp.maximize_conversions = MaximizeConversions()
+        else:
+            camp.manual_cpc = ManualCpc()
+
+        # 3. Ad Group
+        ag = AdGroup()
+        ag.resource_name = ag_tmp
+        ag.name = ad_group_name
+        ag.campaign = campaign_tmp
+        ag.type_ = AD_GROUP_SEARCH_STANDARD
+        ag.status = ENABLED
+        ag.cpc_bid_micros = 2_000_000  # 2 PLN default max CPC
+
+        # 4. Geo
+        geo_ops = _build_geo_operations(campaign_tmp, geo_targets)
+
+        # 5. Keywords
+        kw_ops = []
+        for kw_text, match_type_str in kw_pairs:
+            kw_crit = AdGroupCriterion()
+            kw_crit.ad_group = ag_tmp
+            kw_crit.status = ENABLED
+            kw_crit.keyword.text = kw_text
+            kw_crit.keyword.match_type = MATCH_MAP[match_type_str]
+            kw_ops.append(MutateOperation(
+                ad_group_criterion_operation=AdGroupCriterionOperation(create=kw_crit)
+            ))
+
+        # 6. RSA
+        ad = AdGroupAd()
+        ad.ad_group = ag_tmp
+        ad.status = ENABLED
+        rsa = ad.ad.responsive_search_ad
+        for h in headlines:
+            ht = AdTextAsset()
+            ht.text = h
+            rsa.headlines.append(ht)
+        for d in descriptions:
+            dt = AdTextAsset()
+            dt.text = d
+            rsa.descriptions.append(dt)
+        if path1:
+            rsa.path1 = path1
+        if path2:
+            rsa.path2 = path2
+        ad.ad.final_urls.append(final_url)
+
+        ops = [
+            MutateOperation(campaign_budget_operation=CampaignBudgetOperation(create=budget)),
+            MutateOperation(campaign_operation=CampaignOperation(create=camp)),
+            MutateOperation(ad_group_operation=AdGroupOperation(create=ag)),
+        ] + geo_ops + kw_ops + [
+            MutateOperation(ad_group_ad_operation=AdGroupAdOperation(create=ad)),
+        ]
+
+        result = ctx.client.mutate(ops, dry_run=False)
+        resp = result["response"]
+
+        campaign_rn = resp.mutate_operation_responses[1].campaign_result.resource_name
+        campaign_id = campaign_rn.split("/")[-1]
+
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd tworzenia kampanii: {_friendly_error(e)}"}
+    except Exception as e:
+        return {"success": False, "error": f"Nieoczekiwany błąd: {_friendly_error(e)}"}
+
+    try:
+        _apply_label(ctx, [campaign_id])
+    except (GoogleAdsException, RuntimeError):
+        pass
+
+    return {
+        "success": True, "dry_run": False,
+        "campaign_id": campaign_id, "campaign_name": name,
+        "budget_daily": budget_daily, "currency": ctx.account.currency,
+        "bidding": bidding, "ad_group_name": ad_group_name,
+        "keywords_count": len(kw_pairs),
+        "headlines_count": len(headlines),
+        "descriptions_count": len(descriptions),
+        "geo_targets": geo_targets,
+        "status": status.upper(),
     }
 
 
@@ -1642,12 +1924,16 @@ def create_shopping_campaign(
     criterion.listing_group.type_ = LISTING_GROUP_UNIT
     criterion.cpc_bid_micros = 1_000_000  # 1 PLN default (tROAS/bidding overrides)
 
+    # Geo targeting — auto-detect z istniejących kampanii lub fallback Polska
+    geo_targets = _detect_geo_targets(ctx)
+    geo_ops = _build_geo_operations(campaign_tmp, geo_targets)
+
     ops = [
         MutateOperation(campaign_budget_operation=CampaignBudgetOperation(create=budget)),
         MutateOperation(campaign_operation=CampaignOperation(create=camp)),
         MutateOperation(ad_group_operation=AdGroupOperation(create=ag)),
         MutateOperation(ad_group_criterion_operation=AdGroupCriterionOperation(create=criterion)),
-    ]
+    ] + geo_ops
 
     if dry_run:
         return {
@@ -1658,6 +1944,7 @@ def create_shopping_campaign(
             "merchant_id": merchant_id,
             "bidding": f"Max Conv Value" + (f" tROAS {target_roas}%" if target_roas else ""),
             "priority": priority,
+            "geo_targets": geo_targets,
         }
 
     try:

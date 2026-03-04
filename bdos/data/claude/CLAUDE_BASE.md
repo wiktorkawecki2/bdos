@@ -143,6 +143,7 @@ from bdos.core.mutations import (
     create_sitelinks,       # Sitelink assets + przypisanie do kampanii
     update_sitelink_status, # Zmień status sitelink (PAUSED/ENABLED)
     create_callouts,        # Callout assets + przypisanie do kampanii
+    create_search_campaign,   # Search campaign z ad group, keywords i RSA
     create_shopping_campaign, # Standard Shopping campaign (catch-all)
 )
 ```

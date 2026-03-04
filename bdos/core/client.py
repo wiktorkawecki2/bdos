@@ -456,6 +456,9 @@ class AdsClient:
                     f"{self.account.currency}: " + "; ".join(under)
                 )
 
+        # 4. Kampania bez targetowania geo = targetuje cały świat
+        self._check_campaign_has_geo(operations)
+
     def _find_remove_operations(self, operations: list) -> list[str]:
         """Wykryj operacje REMOVE na chronionych zasobach.
 
@@ -503,6 +506,47 @@ class AdsClient:
                 if min_amount and new_amount < min_amount:
                     violations.append(f"Budget #{budget_id}: {new_amount:.0f}")
         return violations
+
+    def _check_campaign_has_geo(self, operations: list):
+        """Sprawdź czy nowa kampania ma geo targeting w batchu.
+
+        Kampania bez geo = targetuje cały świat. To prawie zawsze błąd.
+        Raises SafetyViolation jeśli batch tworzy kampanię bez location criterion.
+        """
+        # Szukaj operacji tworzenia kampanii
+        has_new_campaign = False
+        for op in operations:
+            camp_op = getattr(op, "campaign_operation", None)
+            if camp_op is None:
+                continue
+            create = getattr(camp_op, "create", None)
+            if create and getattr(create, "resource_name", ""):
+                has_new_campaign = True
+                break
+
+        if not has_new_campaign:
+            return
+
+        # Szukaj campaign_criterion z location w tym samym batchu
+        has_geo = False
+        for op in operations:
+            crit_op = getattr(op, "campaign_criterion_operation", None)
+            if crit_op is None:
+                continue
+            create = getattr(crit_op, "create", None)
+            if create is None:
+                continue
+            location = getattr(create, "location", None)
+            if location and getattr(location, "geo_target_constant", ""):
+                has_geo = True
+                break
+
+        if not has_geo:
+            raise SafetyViolation(
+                "Kampania bez targetowania geo = targetuje CAŁY ŚWIAT. "
+                "Dodaj lokalizację (np. geoTargetConstants/2616 dla Polski) "
+                "do batchu operacji."
+            )
 
     # ── Auto-labeling ───────────────────────────────────────────────
 
