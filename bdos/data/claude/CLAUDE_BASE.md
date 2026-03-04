@@ -145,6 +145,7 @@ from bdos.core.mutations import (
     create_callouts,        # Callout assets + przypisanie do kampanii
     create_search_campaign,   # Search campaign z ad group, keywords i RSA
     create_shopping_campaign, # Standard Shopping campaign (catch-all)
+    exclude_mobile_apps,      # Wyklucz WSZYSTKIE kategorie mobile app na poziomie konta
 )
 ```
 - Wszystkie zwracają `dict`: `{"success": True/False, ...}` | `dry_run=True` domyślnie

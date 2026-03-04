@@ -28,6 +28,7 @@ from google.ads.googleads.v23.services.types.label_service import LabelOperation
 from google.ads.googleads.v23.services.types.campaign_label_service import CampaignLabelOperation
 from google.ads.googleads.v23.services.types.asset_service import AssetOperation
 from google.ads.googleads.v23.services.types.campaign_asset_service import CampaignAssetOperation
+from google.ads.googleads.v23.services.types.customer_negative_criterion_service import CustomerNegativeCriterionOperation
 
 from google.ads.googleads.v23.resources.types.campaign_budget import CampaignBudget
 from google.ads.googleads.v23.resources.types.campaign import Campaign
@@ -44,6 +45,7 @@ from google.ads.googleads.v23.resources.types.label import Label
 from google.ads.googleads.v23.resources.types.campaign_label import CampaignLabel
 from google.ads.googleads.v23.resources.types.asset import Asset
 from google.ads.googleads.v23.resources.types.campaign_asset import CampaignAsset
+from google.ads.googleads.v23.resources.types.customer_negative_criterion import CustomerNegativeCriterion
 
 from google.ads.googleads.v23.common.types.bidding import (
     MaximizeConversionValue,
@@ -1965,3 +1967,98 @@ def create_shopping_campaign(
         }
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd tworzenia Shopping: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# EXCLUDE MOBILE APP CATEGORIES
+# ═══════════════════════════════════════════════════════════════════
+
+# Pełna lista kategorii mobile app (Google Play + Apple App Store)
+# Google Play (Android): 60001-60062
+# Apple App Store (iOS): 60501-60587
+ALL_MOBILE_APP_CATEGORIES = [
+    # Google Play
+    60001, 60002, 60003, 60004, 60005, 60006, 60007, 60008, 60009, 60010,
+    60011, 60013, 60014, 60015, 60016, 60017, 60018, 60019, 60020, 60021,
+    60022, 60023, 60024, 60025, 60026, 60028, 60029, 60030, 60031, 60033,
+    60034, 60036, 60037, 60038, 60039, 60040, 60041, 60042, 60043, 60044,
+    60045, 60046, 60047, 60048, 60049, 60050, 60051, 60052, 60053, 60054,
+    60055, 60056, 60057, 60058, 60059, 60060, 60061, 60062,
+    # Apple App Store
+    60501, 60502, 60503, 60504, 60505, 60506, 60507, 60508, 60509, 60510,
+    60511, 60512, 60513, 60514, 60515, 60516, 60517, 60518, 60519, 60520,
+    60521, 60522, 60523, 60524, 60525, 60526, 60527, 60528, 60529, 60530,
+    60531, 60532, 60533, 60534, 60535, 60536, 60537, 60538, 60539, 60540,
+    60541, 60542, 60543, 60544, 60545, 60546, 60547, 60548, 60549, 60550,
+    60551, 60552, 60553, 60554, 60555, 60556, 60557, 60558, 60559, 60560,
+    60561, 60562, 60563, 60564, 60565, 60566, 60567, 60568, 60569, 60570,
+    60571, 60572, 60573, 60574, 60575, 60576, 60577, 60578, 60579, 60580,
+    60581, 60582, 60583, 60584, 60585, 60586, 60587,
+]
+
+
+def exclude_mobile_apps(ctx, dry_run: bool = True) -> dict:
+    """Wyklucz WSZYSTKIE kategorie aplikacji mobilnych na poziomie konta.
+
+    Wykluczenia na poziomie CustomerNegativeCriterion — dotyczą całego konta.
+    Pomija kategorie już wykluczone. Google Play (58 kat.) + App Store (87 kat.).
+    """
+    cid = _cid(ctx)
+
+    # Sprawdź już wykluczone
+    existing = ctx.client.query(
+        "SELECT customer_negative_criterion.mobile_app_category.mobile_app_category_constant "
+        "FROM customer_negative_criterion "
+        "WHERE customer_negative_criterion.type = 'MOBILE_APP_CATEGORY'",
+        cid,
+    )
+    existing_ids = set()
+    for r in existing:
+        rn = r.get("mobile_app_category_constant", "")
+        if rn:
+            try:
+                existing_ids.add(int(rn.split("/")[-1]))
+            except (ValueError, IndexError):
+                pass
+
+    to_exclude = [cat for cat in ALL_MOBILE_APP_CATEGORIES if cat not in existing_ids]
+
+    if not to_exclude:
+        return {
+            "success": True, "dry_run": dry_run,
+            "message": "Wszystkie kategorie mobile app są już wykluczone",
+            "already_excluded": len(existing_ids),
+            "added": 0,
+        }
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "already_excluded": len(existing_ids),
+            "to_exclude": len(to_exclude),
+            "total_after": len(existing_ids) + len(to_exclude),
+        }
+
+    # Buduj operacje
+    ops = []
+    for cat_id in to_exclude:
+        criterion = CustomerNegativeCriterion()
+        criterion.mobile_app_category.mobile_app_category_constant = (
+            f"mobileAppCategoryConstants/{cat_id}"
+        )
+        ops.append(MutateOperation(
+            customer_negative_criterion_operation=CustomerNegativeCriterionOperation(
+                create=criterion
+            )
+        ))
+
+    try:
+        result = ctx.client.mutate(ops, dry_run=False)
+        return {
+            "success": True, "dry_run": False,
+            "already_excluded": len(existing_ids),
+            "added": len(result["results"]),
+            "total": len(existing_ids) + len(result["results"]),
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd wykluczania mobile apps: {_friendly_error(e)}"}
