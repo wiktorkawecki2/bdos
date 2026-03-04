@@ -472,7 +472,7 @@ class AdsClient:
                     if resource_name:
                         removed.append(str(resource_name))
                         break
-                except Exception:
+                except (AttributeError, TypeError, ValueError):
                     continue
         return removed
 
@@ -517,12 +517,55 @@ class AdsClient:
             label_rn = self._get_or_create_bdos_label()
             self._tag_campaigns(campaign_ids, label_rn)
             log.info("BDOS label → %d kampanii", len(campaign_ids))
-        except Exception as e:
+        except (GoogleAdsException, RuntimeError, AttributeError) as e:
             # Labeling nie powinien blokować mutacji — loguj i jedź dalej
             log.warning("Auto-label nie powiodł się: %s", e)
 
+    # Pola operacji do przeszukania przy ekstrakcji campaign IDs (auto-labeling).
+    _LABEL_OP_FIELDS = (
+        "campaign_operation", "campaign_budget_operation",
+        "campaign_criterion_operation", "campaign_asset_operation",
+        "campaign_shared_set_operation", "campaign_bid_modifier_operation",
+        "ad_group_operation", "ad_group_ad_operation",
+        "ad_group_criterion_operation", "ad_group_asset_operation",
+        "asset_group_operation", "asset_group_asset_operation",
+        "asset_group_listing_group_filter_operation",
+        "asset_group_signal_operation",
+        "bidding_strategy_operation",
+    )
+
+    # Pola na zasobach proto zawierające resource name referencje.
+    _RN_FIELDS = (
+        "resource_name", "campaign", "ad_group", "asset_group",
+        "bidding_strategy", "campaign_budget",
+    )
+
+    def _collect_resource_names(self, op) -> list[str]:
+        """Wyciąga resource names z operacji przez atrybuty proto (nie str())."""
+        rns: list[str] = []
+        for op_field in self._LABEL_OP_FIELDS:
+            sub_op = getattr(op, op_field, None)
+            if sub_op is None:
+                continue
+            for action in ("create", "update"):
+                resource = getattr(sub_op, action, None)
+                if resource is None:
+                    continue
+                for rn_field in self._RN_FIELDS:
+                    val = getattr(resource, rn_field, None)
+                    if val and isinstance(val, str) and "/" in val:
+                        rns.append(val)
+            remove_rn = getattr(sub_op, "remove", None)
+            if remove_rn and isinstance(remove_rn, str):
+                rns.append(remove_rn)
+            break  # znaleziono typ operacji, nie szukaj dalej
+        return rns
+
     def _extract_campaign_ids(self, operations: list) -> set[str]:
         """Wyciąga campaign ID z WSZYSTKICH typów operacji mutacji.
+
+        Używa atrybutów proto (nie str()) — stabilne między wersjami biblioteki.
+        Resource name format (customers/X/campaigns/Y) jest częścią kontraktu API.
 
         Pokrycie:
         - campaigns/* → bezpośrednio
@@ -540,6 +583,7 @@ class AdsClient:
         bidding_strategy_ids: set[str] = set()
 
         for op in operations:
+            # Pomijaj operacje na etykietach (nie chcemy re-labelować)
             try:
                 pb = op._pb if hasattr(op, '_pb') else op
                 if (pb.HasField("campaign_label_operation")
@@ -548,49 +592,29 @@ class AdsClient:
             except (ValueError, AttributeError):
                 pass
 
-            # Parsujemy protobuf jako string — resource names mają stabilny format
-            # (customers/X/campaigns/Y) będący częścią kontraktu Google Ads API.
-            op_str = str(op)
-
-            # 1. Direct: customers/X/campaigns/Y
-            for m in re.finditer(
-                r"customers/\d+/campaigns/(\d+)", op_str
-            ):
-                campaign_ids.add(m.group(1))
-
-            # 2. Campaign-prefixed: campaignCriteria/CID~X, campaignAssets/CID~X,
-            #    campaignSharedSets/CID~X, campaignBidModifiers/CID~X, etc.
-            #    (NIE campaignBudgets — budget ID ≠ campaign ID)
-            #    (NIE campaignLabels — pomijamy wyżej)
-            for m in re.finditer(
-                r"customers/\d+/campaign(?!Budget|Label)[A-Z][a-zA-Z]*/(\d+)",
-                op_str,
-            ):
-                campaign_ids.add(m.group(1))
-
-            # 3. Budgets: customers/X/campaignBudgets/Y → lookup
-            for m in re.finditer(
-                r"(customers/\d+/campaignBudgets/\d+)", op_str
-            ):
-                budget_rns.add(m.group(1))
-
-            # 4. Ad group family: adGroups/X, adGroupAds/X~Y, adGroupCriteria/X~Y
-            for m in re.finditer(
-                r"customers/\d+/adGroup[A-Za-z]*/(\d+)", op_str
-            ):
-                adgroup_ids.add(m.group(1))
-
-            # 5. Asset group family (PMax): assetGroups/X, assetGroupAssets/X~Y, etc.
-            for m in re.finditer(
-                r"customers/\d+/assetGroup[A-Za-z]*/(\d+)", op_str
-            ):
-                asset_group_ids.add(m.group(1))
-
-            # 6. Portfolio bidding strategies: biddingStrategies/X
-            for m in re.finditer(
-                r"customers/\d+/biddingStrategies/(\d+)", op_str
-            ):
-                bidding_strategy_ids.add(m.group(1))
+            # Wyciągnij resource names z atrybutów proto
+            for rn in self._collect_resource_names(op):
+                # Klasyfikuj resource name i wyciągnij ID
+                m = re.search(r"/campaigns/(\d+)", rn)
+                if m and not m.group(1).startswith("-"):
+                    campaign_ids.add(m.group(1))
+                    continue
+                m = re.search(r"/campaignBudgets/\d+", rn)
+                if m:
+                    budget_rns.add(rn)
+                    continue
+                m = re.search(r"/adGroup[A-Za-z]*/(\d+)", rn)
+                if m and not m.group(1).startswith("-"):
+                    adgroup_ids.add(m.group(1))
+                    continue
+                m = re.search(r"/assetGroup[A-Za-z]*/(\d+)", rn)
+                if m and not m.group(1).startswith("-"):
+                    asset_group_ids.add(m.group(1))
+                    continue
+                m = re.search(r"/biddingStrategies/(\d+)", rn)
+                if m:
+                    bidding_strategy_ids.add(m.group(1))
+                    continue
 
         # ── Resolve indirect → campaign IDs ──
 
@@ -605,7 +629,7 @@ class AdsClient:
                 )
                 for r in rows:
                     campaign_ids.add(str(r["id"]))
-            except Exception as e:
+            except (GoogleAdsException, GaqlValidationError, RuntimeError, KeyError) as e:
                 log.debug("Budget lookup failed for %s: %s", rn, e)
 
         for ag_id in adgroup_ids:
@@ -621,7 +645,7 @@ class AdsClient:
                     m = re.search(r"/campaigns/(\d+)", r.get("resource_name", ""))
                     if m:
                         campaign_ids.add(m.group(1))
-            except Exception as e:
+            except (GoogleAdsException, GaqlValidationError, RuntimeError, KeyError) as e:
                 log.debug("Ad group lookup failed for ag_id=%s: %s", ag_id, e)
 
         for ag_id in asset_group_ids:
@@ -637,7 +661,7 @@ class AdsClient:
                     m = re.search(r"/campaigns/(\d+)", r.get("resource_name", ""))
                     if m:
                         campaign_ids.add(m.group(1))
-            except Exception as e:
+            except (GoogleAdsException, GaqlValidationError, RuntimeError, KeyError) as e:
                 log.debug("Asset group lookup failed for ag_id=%s: %s", ag_id, e)
 
         for bs_id in bidding_strategy_ids:
@@ -653,7 +677,7 @@ class AdsClient:
                 )
                 for r in rows:
                     campaign_ids.add(str(r["id"]))
-            except Exception as e:
+            except (GoogleAdsException, GaqlValidationError, RuntimeError, KeyError) as e:
                 log.debug("Bidding strategy lookup failed for bs_id=%s: %s", bs_id, e)
 
         return campaign_ids
@@ -727,7 +751,7 @@ class AdsClient:
                                 remove=row["resource_name"]
                             )
                         ))
-            except Exception as e:
+            except (GoogleAdsException, RuntimeError, KeyError) as e:
                 log.debug("Nie udało się usunąć starych etykiet BDOS z kampanii %s: %s", cid, e)
 
         # Dodaj dzisiejszą etykietę

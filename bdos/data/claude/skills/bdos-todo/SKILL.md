@@ -224,6 +224,33 @@ for t in tasks:
     print(f"[ ] {t['title']} ({due})")
 ```
 
+## Template: comiesięczna rutyna PMax/Shopping
+
+Gdy użytkownik mówi „ustaw miesięczną checklistę PMax" lub „comiesięczna rutyna Shopping" — zaproponuj gotowy template z knowledge-pmax-shopping.md § 18:
+
+```python
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos.tools.todos import set_checklist
+
+set_checklist("monthly", [
+    "Tydzień 1: Analiza search terms + wykluczenia",
+    "Tydzień 1: Analiza produktów — profitable/costly/zombie",
+    "Tydzień 2: Przegląd placementów PMax (breakdown na kanały)",
+    "Tydzień 2: Weryfikacja AI Max",
+    "Tydzień 3: Analiza tytułów produktów vs search terms — optymalizacja feedu",
+    "Tydzień 3: Analiza change history — kto co zmienił",
+    "Tydzień 4: Przegląd optymalizatorów — przeskok wyżej?",
+    "Tydzień 4: Przegląd budżetów — IS lost budget, skalowanie",
+])
+```
+
+**Proponuj ten template** gdy:
+- Konto ma kampanie PMax/Shopping i nie ma jeszcze checklisty monthly
+- Użytkownik pyta o comiesięczny przegląd konta
+- Po onboardingu konta z PMax/Shopping (`/bdos-setup`)
+
+Użytkownik może dostosować listę przed ustawieniem.
+
 ## Zadania po diagnostyce
 
 Po każdej diagnostyce (`/bdos-check`) — jeśli znajdziesz problemy wymagające działania, **zaproponuj dodanie zadań**:

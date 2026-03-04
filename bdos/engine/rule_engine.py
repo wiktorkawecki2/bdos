@@ -62,7 +62,7 @@ class RuleEngine:
                     filters=filters or None,
                 )
                 queries_executed += 1
-            except Exception as e:
+            except (RuntimeError, ValueError, KeyError) as e:
                 log.warning("Query failed for entity '%s': %s", entity, e)
                 continue
 

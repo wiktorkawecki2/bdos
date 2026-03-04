@@ -9,6 +9,7 @@ Strategia, bid strategy, skalowanie i budżety kampanii Google Ads.
 - **Dane**: `engine.execute()` — CLAUDE.md ściągawka API
 - **Strategia**: knowledge-domain.md (bid strategy matryca, skalowanie, budżety, sezonowość)
 - **PMax/Shopping**: knowledge-pmax-shopping.md (gdy dotyczy PMax/Shopping)
+- **Kreacja**: knowledge-copywriting.md (gdy rekomendacja dotyczy poprawy reklam/assetów)
 
 ## Konta w systemie
 

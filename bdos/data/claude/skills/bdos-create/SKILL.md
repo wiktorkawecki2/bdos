@@ -9,7 +9,7 @@ Tworzenie kampanii, reklam, słów kluczowych i innych elementów na koncie Goog
 - **Mutacje**: ZAWSZE przez `bdos.core.mutations` — pełna lista w CLAUDE.md ściągawka API
 - **Dane**: `engine.execute()` — CLAUDE.md ściągawka API
 - **Pisanie reklam**: knowledge-copywriting.md (AIDA, tone of voice, nagłówki, Demand Gen)
-- **PMax/Shopping**: knowledge-pmax-shopping.md (kolejność startowa, feed-only, struktura)
+- **PMax/Shopping**: knowledge-pmax-shopping.md (kolejność startowa, feed-only, struktura, **§ 17 checklist przed startem**)
 
 ## Konta w systemie
 
@@ -145,6 +145,8 @@ Bez tego → błąd `The required field was not present`.
 ## Kampanie PMax feed-only (bez zasobów)
 
 Feed-only = kampania PMax bez asset group assets. Tylko produkty z feeda.
+
+**Przed startem** — przejdź checklist z knowledge-pmax-shopping.md § 17 (feed, GMC, konwersje, wykluczenia).
 
 ### Tworzenie — UŻYJ `create_pmax_feed_only()`
 

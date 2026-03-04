@@ -475,8 +475,8 @@ def create_pmax_feed_only(
 
     try:
         _apply_label(ctx, [campaign_id])
-    except Exception:
-        pass
+    except (GoogleAdsException, RuntimeError):
+        pass  # Labeling nie blokuje tworzenia kampanii
 
     return {
         "success": True, "dry_run": False,

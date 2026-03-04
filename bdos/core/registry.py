@@ -1,5 +1,6 @@
 """Registry — wczytuje konta z ~/.bdos/accounts.yaml."""
 
+import logging
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -108,11 +109,13 @@ class Registry:
         return stripped.lower().replace("-", "").replace(".", "").replace(" ", "")
 
     def get(self, alias: str) -> Account:
+        log = logging.getLogger(__name__)
         if alias in self._accounts:
             return self._accounts[alias]
         # Fuzzy: zamień separatory (. ↔ -) i spróbuj ponownie
         for variant in [alias.replace("-", "."), alias.replace(".", "-")]:
             if variant in self._accounts:
+                log.info("Registry: '%s' → '%s' (separator match)", alias, variant)
                 return self._accounts[variant]
         # Fuzzy: szukaj po fragmencie aliasu i nazwy konta (bez diakrytyków)
         needle = self._normalize(alias)
@@ -125,7 +128,13 @@ class Registry:
             elif needle == norm_name or needle in norm_name:
                 matches.append((key, acc))
         if len(matches) == 1:
-            return matches[0][1]
+            matched_alias, matched_acc = matches[0]
+            log.warning(
+                "Registry: '%s' → '%s' (%s) — fuzzy match. "
+                "Użyj dokładnego aliasu '%s' żeby uniknąć pomyłek.",
+                alias, matched_alias, matched_acc.name, matched_alias,
+            )
+            return matched_acc
         if len(matches) > 1:
             found = ", ".join(k for k, _ in matches)
             raise KeyError(
