@@ -393,6 +393,7 @@ def create_pmax_feed_only(
 
     Status zawsze PAUSED. Etykieta BDOS:DD.MM automatycznie.
     merchant_id auto-detect z istniejących kampanii jeśli None.
+    target_roas w procentach (np. 500 = 500%).
 
     product_type_level: 1 = filtruj po product_type_l1 (domyślne),
                         2 = filtruj po product_type_l2 (wymaga parent_product_type).
@@ -478,7 +479,7 @@ def create_pmax_feed_only(
 
         if bidding == "target_roas":
             mcv = MaximizeConversionValue()
-            mcv.target_roas = target_roas
+            mcv.target_roas = target_roas / 100  # 500% → 5.0
             campaign.maximize_conversion_value = mcv
         else:
             campaign.maximize_conversion_value = MaximizeConversionValue()
@@ -1173,16 +1174,19 @@ def change_bidding(
         if target_cpa is None:
             return {"success": False, "error": f"target_cpa wymagany (w {ctx.account.currency})"}
 
-    # Current strategy
+    # Current strategy + campaign type (Shopping wymaga innych pól biddingu)
     rows = ctx.client.query(
-        f"SELECT campaign.bidding_strategy_type, campaign.id "
+        f"SELECT campaign.bidding_strategy_type, campaign.advertising_channel_type, campaign.id "
         f"FROM campaign WHERE campaign.id = {camp['id']}"
     )
     old_strategy = rows[0].get("bidding_strategy_type", "unknown") if rows else "unknown"
+    channel_type = rows[0].get("advertising_channel_type", "unknown") if rows else "unknown"
+    is_shopping = channel_type == "shopping"
 
     if dry_run:
         return {"success": True, "dry_run": True, "preview": {
             "campaign_id": camp["id"], "campaign_name": camp["name"],
+            "channel_type": channel_type,
             "old_strategy": old_strategy, "new_strategy": strategy,
             "target_roas": target_roas, "target_cpa": target_cpa,
         }}
@@ -1193,16 +1197,30 @@ def change_bidding(
         mask_paths = []
 
         if strategy == "max_value":
-            mcv = MaximizeConversionValue()
-            mcv.target_roas = 0  # Explicit: no target
-            op.update.maximize_conversion_value = mcv
-            mask_paths.append("maximize_conversion_value.target_roas")
+            if is_shopping:
+                # Shopping: brak natywnego max_value, użyj manual_cpc jako fallback
+                op.update.manual_cpc = ManualCpc(enhanced_cpc_enabled=False)
+                mask_paths.append("manual_cpc.enhanced_cpc_enabled")
+            else:
+                mcv = MaximizeConversionValue()
+                mcv.target_roas = 0  # Explicit: no target
+                op.update.maximize_conversion_value = mcv
+                mask_paths.append("maximize_conversion_value.target_roas")
 
         elif strategy == "target_roas":
-            mcv = MaximizeConversionValue()
-            mcv.target_roas = target_roas
-            op.update.maximize_conversion_value = mcv
-            mask_paths.append("maximize_conversion_value.target_roas")
+            if is_shopping:
+                # Shopping: dedykowane pole campaign.target_roas
+                from google.ads.googleads.v23.common.types.bidding import TargetRoas
+                tr = TargetRoas()
+                tr.target_roas = target_roas / 100  # 700% → 7.0
+                op.update.target_roas = tr
+                mask_paths.append("target_roas.target_roas")
+            else:
+                # PMax, Search: maximize_conversion_value z target_roas
+                mcv = MaximizeConversionValue()
+                mcv.target_roas = target_roas / 100  # 700% → 7.0
+                op.update.maximize_conversion_value = mcv
+                mask_paths.append("maximize_conversion_value.target_roas")
 
         elif strategy == "max_conversions":
             mc = MaximizeConversions()
@@ -1238,6 +1256,7 @@ def change_bidding(
 
         return {"success": True, "dry_run": False,
                 "campaign_id": camp["id"], "campaign_name": camp["name"],
+                "channel_type": channel_type,
                 "old_strategy": old_strategy, "new_strategy": strategy,
                 "target_roas": target_roas, "target_cpa": target_cpa}
     except GoogleAdsException as e:
