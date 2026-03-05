@@ -5,6 +5,10 @@ Ten hook:
 1. Zapisuje ścieżkę do my/.intent_pending (dla UserPromptSubmit hooka)
 2. Drukuje powiadomienie w terminalu dla użytkownika
 """
+try:
+    import bdos  # noqa: F401 — guard: cicho wyjdź gdy pakiet nie zainstalowany
+except ImportError:
+    raise SystemExit(0)
 
 import json
 import sys

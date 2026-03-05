@@ -194,6 +194,16 @@ def _detect_final_url(ctx) -> str:
         urls = rows[0].get("final_urls")
         if urls and len(urls) > 0:
             return str(urls[0])
+    # Fallback: domena sklepu z Merchant Center feed
+    rows = ctx.client.query(
+        "SELECT shopping_product.item.landing_page_url FROM shopping_product LIMIT 1"
+    )
+    if rows:
+        url = rows[0].get("landing_page_url", "")
+        if url:
+            from urllib.parse import urlparse
+            p = urlparse(url)
+            return f"{p.scheme}://{p.netloc}/"
     return "https://example.com/"
 
 
@@ -293,17 +303,119 @@ def _friendly_error(e: Exception) -> str:
     return msg[:300]
 
 
+def _legacy_to_listing_filters(product_types, product_type_level, parent_product_type):
+    """Konwertuje legacy product_types parametry → listing_filters format."""
+    if product_type_level == 2 and parent_product_type:
+        return [
+            {"dimension": "product_type_l1", "values": [parent_product_type]},
+            {"dimension": "product_type_l2", "values": product_types},
+        ]
+    return [{"dimension": "product_type_l1", "values": product_types}]
+
+
+# Mapowanie nazw wymiarów → (proto attr, proto class/factory, enum/level)
+_PRODUCT_TYPE_LEVELS = {
+    "product_type_l1": PRODUCT_TYPE_LEVEL1,
+    "product_type_l2": PRODUCT_TYPE_LEVEL2,
+    "product_type_l3": 4,  # PRODUCT_TYPE_L3
+    "product_type_l4": 5,  # PRODUCT_TYPE_L4
+    "product_type_l5": 6,  # PRODUCT_TYPE_L5
+}
+
+_CUSTOM_LABEL_INDICES = {
+    "custom_label_0": 2,  # CUSTOM_ATTRIBUTE_0
+    "custom_label_1": 3,
+    "custom_label_2": 4,
+    "custom_label_3": 5,
+    "custom_label_4": 6,
+}
+
+
+def _make_dimension(dimension_name: str, value: str | None = None):
+    """Tworzy ListingGroupFilterDimension dla dowolnego wymiaru.
+
+    value=None → everything else (brak wartości, tylko level/index).
+    """
+    dim = ListingGroupFilterDimension()
+
+    if dimension_name in _PRODUCT_TYPE_LEVELS:
+        level = _PRODUCT_TYPE_LEVELS[dimension_name]
+        if value is not None:
+            dim.product_type = ListingGroupFilterDimension.ProductType(value=value, level=level)
+        else:
+            dim.product_type = ListingGroupFilterDimension.ProductType(level=level)
+
+    elif dimension_name == "brand":
+        if value is not None:
+            dim.product_brand = ListingGroupFilterDimension.ProductBrand(value=value)
+        else:
+            # "everything else" — empty string wystarczy do serializacji oneof
+            dim.product_brand = ListingGroupFilterDimension.ProductBrand(value="")
+
+    elif dimension_name in _CUSTOM_LABEL_INDICES:
+        index = _CUSTOM_LABEL_INDICES[dimension_name]
+        if value is not None:
+            dim.product_custom_attribute = ListingGroupFilterDimension.ProductCustomAttribute(
+                value=value, index=index,
+            )
+        else:
+            dim.product_custom_attribute = ListingGroupFilterDimension.ProductCustomAttribute(
+                value="", index=index,
+            )
+
+    elif dimension_name == "product_channel":
+        if value is not None:
+            channel_val = 2 if value.upper() == "ONLINE" else 3  # ONLINE=2, LOCAL=3
+            dim.product_channel = ListingGroupFilterDimension.ProductChannel(channel=channel_val)
+        else:
+            dim.product_channel = ListingGroupFilterDimension.ProductChannel()
+
+    elif dimension_name == "product_condition":
+        if value is not None:
+            cond_map = {"new": 2, "refurbished": 3, "used": 4}
+            dim.product_condition = ListingGroupFilterDimension.ProductCondition(
+                condition=cond_map.get(value.lower(), 2),
+            )
+        else:
+            dim.product_condition = ListingGroupFilterDimension.ProductCondition()
+
+    else:
+        raise ValueError(f"Nieznany wymiar: {dimension_name}. "
+                         f"Dostępne: brand, product_type_l1..l5, custom_label_0..4, product_channel, product_condition")
+
+    return dim
+
+
+_VALID_DIMENSIONS = set(_PRODUCT_TYPE_LEVELS) | set(_CUSTOM_LABEL_INDICES) | {
+    "brand", "product_channel", "product_condition",
+}
+
+
+def _validate_listing_filters(listing_filters: list[dict]) -> str | None:
+    """Waliduje listing_filters. Zwraca error message lub None."""
+    if not listing_filters:
+        return "listing_filters nie może być puste"
+    for i, lf in enumerate(listing_filters):
+        if "dimension" not in lf:
+            return f"listing_filters[{i}]: brak klucza 'dimension'"
+        if lf["dimension"] not in _VALID_DIMENSIONS:
+            return f"listing_filters[{i}]: nieznany wymiar '{lf['dimension']}'. Dostępne: {sorted(_VALID_DIMENSIONS)}"
+        if "values" not in lf or not lf["values"]:
+            return f"listing_filters[{i}]: brak lub pusty klucz 'values'"
+    return None
+
+
 def _build_listing_group_filters(
     cid: str, ag_id: str, ag_rn: str,
-    product_types: list[str],
-    product_type_level: int = 1,
-    parent_product_type: str | None = None,
+    listing_filters: list[dict],
 ) -> list:
     """Buduje MutateOperation[] dla listing group filters.
 
-    level=1: root (SUBDIVISION by l1) → l1 types (UNIT_INCLUDED) → everything else (UNIT_EXCLUDED)
-    level=2: root (SUBDIVISION by l1) → parent l1 (SUBDIVISION by l2) → l2 types (UNIT_INCLUDED)
-             → l2 everything else (UNIT_EXCLUDED) → l1 everything else (UNIT_EXCLUDED)
+    Generic builder — obsługuje dowolną kombinację wymiarów i zagnieżdżeń.
+
+    listing_filters to lista poziomów od root w dół:
+    - Jeden element: root → SUBDIVISION → values INCLUDED + everything else EXCLUDED
+    - Wiele elementów: każdy pośredni = SUBDIVISION, ostatni = INCLUDED
     """
     def _make_filter(rn, asset_group, type_, parent_rn, dim=None):
         f = AssetGroupListingGroupFilter()
@@ -313,7 +425,7 @@ def _build_listing_group_filters(
         f.listing_source = LISTING_SOURCE_SHOPPING
         if parent_rn:
             f.parent_listing_group_filter = parent_rn
-        if dim:
+        if dim is not None:
             f.case_value = dim
         return f
 
@@ -322,7 +434,7 @@ def _build_listing_group_filters(
             asset_group_listing_group_filter_operation=AssetGroupListingGroupFilterOperation(create=f)
         )
 
-    tid = -1  # temp ID counter
+    tid = -1
 
     def _next_rn():
         nonlocal tid
@@ -330,47 +442,32 @@ def _build_listing_group_filters(
         tid -= 1
         return rn
 
-    # Root — SUBDIVISION by product_type_l1
+    # Root — SUBDIVISION by first dimension
     root_rn = _next_rn()
     root = _make_filter(root_rn, ag_rn, SUBDIVISION, parent_rn=None)
     ops = [_to_op(root)]
 
-    if product_type_level == 1:
-        # L1 types — UNIT_INCLUDED
-        for pt in product_types:
-            dim = ListingGroupFilterDimension()
-            dim.product_type = ListingGroupFilterDimension.ProductType(value=pt, level=PRODUCT_TYPE_LEVEL1)
-            ops.append(_to_op(_make_filter(_next_rn(), ag_rn, UNIT_INCLUDED, root_rn, dim)))
+    current_parent_rn = root_rn
 
-        # L1 everything else — UNIT_EXCLUDED
-        ee_dim = ListingGroupFilterDimension()
-        ee_dim.product_type = ListingGroupFilterDimension.ProductType(level=PRODUCT_TYPE_LEVEL1)
-        ops.append(_to_op(_make_filter(_next_rn(), ag_rn, UNIT_EXCLUDED, root_rn, ee_dim)))
+    for level_idx, level in enumerate(listing_filters):
+        dim_name = level["dimension"]
+        values = level["values"]
+        is_last = (level_idx == len(listing_filters) - 1)
 
-    elif product_type_level == 2:
-        # Parent L1 — SUBDIVISION (subdivide further by l2)
-        parent_dim = ListingGroupFilterDimension()
-        parent_dim.product_type = ListingGroupFilterDimension.ProductType(
-            value=parent_product_type, level=PRODUCT_TYPE_LEVEL1,
-        )
-        parent_rn = _next_rn()
-        ops.append(_to_op(_make_filter(parent_rn, ag_rn, SUBDIVISION, root_rn, parent_dim)))
+        level_parent_rn = current_parent_rn
 
-        # L2 types — UNIT_INCLUDED
-        for pt in product_types:
-            dim = ListingGroupFilterDimension()
-            dim.product_type = ListingGroupFilterDimension.ProductType(value=pt, level=PRODUCT_TYPE_LEVEL2)
-            ops.append(_to_op(_make_filter(_next_rn(), ag_rn, UNIT_INCLUDED, parent_rn, dim)))
+        for val in values:
+            dim = _make_dimension(dim_name, val)
 
-        # L2 everything else — UNIT_EXCLUDED
-        ee_l2_dim = ListingGroupFilterDimension()
-        ee_l2_dim.product_type = ListingGroupFilterDimension.ProductType(level=PRODUCT_TYPE_LEVEL2)
-        ops.append(_to_op(_make_filter(_next_rn(), ag_rn, UNIT_EXCLUDED, parent_rn, ee_l2_dim)))
+            if is_last:
+                ops.append(_to_op(_make_filter(_next_rn(), ag_rn, UNIT_INCLUDED, level_parent_rn, dim)))
+            else:
+                sub_rn = _next_rn()
+                ops.append(_to_op(_make_filter(sub_rn, ag_rn, SUBDIVISION, level_parent_rn, dim)))
+                current_parent_rn = sub_rn
 
-        # L1 everything else — UNIT_EXCLUDED
-        ee_l1_dim = ListingGroupFilterDimension()
-        ee_l1_dim.product_type = ListingGroupFilterDimension.ProductType(level=PRODUCT_TYPE_LEVEL1)
-        ops.append(_to_op(_make_filter(_next_rn(), ag_rn, UNIT_EXCLUDED, root_rn, ee_l1_dim)))
+        ee_dim = _make_dimension(dim_name, value=None)
+        ops.append(_to_op(_make_filter(_next_rn(), ag_rn, UNIT_EXCLUDED, level_parent_rn, ee_dim)))
 
     return ops
 
@@ -382,13 +479,14 @@ def _build_listing_group_filters(
 def create_pmax_feed_only(
     ctx,
     name: str,
-    product_types: list[str],
+    product_types: list[str] | None = None,
     budget_daily: float = 10,
     bidding: str = "max_value",
     target_roas: float | None = None,
     merchant_id: int | None = None,
     product_type_level: int = 1,
     parent_product_type: str | None = None,
+    listing_filters: list[dict] | None = None,
     dry_run: bool = True,
     **kwargs,
 ) -> dict:
@@ -398,9 +496,22 @@ def create_pmax_feed_only(
     merchant_id auto-detect z istniejących kampanii jeśli None.
     target_roas w procentach (np. 500 = 500%).
 
-    product_type_level: 1 = filtruj po product_type_l1 (domyślne),
-                        2 = filtruj po product_type_l2 (wymaga parent_product_type).
-    parent_product_type: wymagany gdy level=2 — wartość product_type_l1 rodzica.
+    Filtrowanie produktów — dwa sposoby (wymagany jeden):
+
+    1) Legacy (product_types):
+       product_types=["panele podłogowe"], product_type_level=1
+       product_types=["panele winylowe"], product_type_level=2, parent_product_type="panele podłogowe"
+
+    2) Generic (listing_filters) — obsługuje dowolną kombinację wymiarów:
+       listing_filters=[{"dimension": "brand", "values": ["vin in"]}]
+       listing_filters=[
+           {"dimension": "product_type_l1", "values": ["panele podłogowe"]},
+           {"dimension": "product_type_l2", "values": ["panele winylowe"]},
+       ]
+       listing_filters=[{"dimension": "custom_label_0", "values": ["promo"]}]
+
+       Wymiary: brand, product_type_l1..l5, custom_label_0..4, product_channel, product_condition.
+       Wiele elementów w liście = zagnieżdżone subdivision (rodzic → dziecko).
     """
     _validate_kwargs("create_pmax_feed_only", kwargs, {
         "budget": "Użyj: budget_daily=<kwota>",
@@ -411,16 +522,21 @@ def create_pmax_feed_only(
     })
     cid = _cid(ctx)
 
+    # Konwersja legacy product_types → listing_filters
+    if listing_filters is None and product_types:
+        listing_filters = _legacy_to_listing_filters(product_types, product_type_level, parent_product_type)
+
     if not name:
         return {"success": False, "error": "Nazwa kampanii jest wymagana"}
-    if not product_types:
-        return {"success": False, "error": "Lista product_types jest wymagana"}
+    if not listing_filters:
+        return {"success": False, "error": "Podaj listing_filters lub product_types"}
     if budget_daily <= 0:
         return {"success": False, "error": "Budżet musi być > 0"}
-    if product_type_level not in (1, 2):
-        return {"success": False, "error": "product_type_level musi być 1 lub 2"}
-    if product_type_level == 2 and not parent_product_type:
-        return {"success": False, "error": "parent_product_type wymagany gdy product_type_level=2"}
+
+    # Walidacja listing_filters
+    lf_error = _validate_listing_filters(listing_filters)
+    if lf_error:
+        return {"success": False, "error": lf_error}
 
     if merchant_id is None:
         merchant_id = _detect_merchant_id(ctx)
@@ -444,19 +560,13 @@ def create_pmax_feed_only(
         preview = {
             "name": name, "budget_daily": budget_daily, "currency": ctx.account.currency,
             "bidding": bidding, "target_roas": target_roas, "merchant_id": merchant_id,
-            "product_types": product_types, "product_count": len(product_types),
-            "product_type_level": product_type_level,
+            "listing_filters": listing_filters,
             "status": "PAUSED",
             "geo_targets": geo_targets,
         }
-        if product_type_level == 2:
-            preview["parent_product_type"] = parent_product_type
         return {"success": True, "dry_run": True, "preview": preview}
 
     try:
-        # Detect URL
-        final_url = _detect_final_url(ctx)
-
         # Temp resource names
         budget_tmp = f"customers/{cid}/campaignBudgets/-1"
         campaign_tmp = f"customers/{cid}/campaigns/-2"
@@ -492,7 +602,6 @@ def create_pmax_feed_only(
         ag.resource_name = ag_tmp
         ag.name = name
         ag.campaign = campaign_tmp
-        ag.final_urls.append(final_url)
         ag.status = ENABLED
 
         # Geo targeting — użyj geo_targets wykrytych wcześniej (przed dry_run)
@@ -520,7 +629,7 @@ def create_pmax_feed_only(
     # Listing Group Filters — osobny mutate (asset group musi istnieć)
     try:
         filter_ops = _build_listing_group_filters(
-            cid, ag_id, ag_rn, product_types, product_type_level, parent_product_type,
+            cid, ag_id, ag_rn, listing_filters,
         )
         ctx.client.mutate(filter_ops, dry_run=False)
 
@@ -537,7 +646,7 @@ def create_pmax_feed_only(
         "campaign_id": campaign_id, "campaign_name": name,
         "budget_daily": budget_daily, "currency": ctx.account.currency,
         "bidding": bidding, "target_roas": target_roas,
-        "merchant_id": merchant_id, "product_count": len(product_types),
+        "merchant_id": merchant_id, "listing_filters": listing_filters,
         "status": "PAUSED",
     }
 

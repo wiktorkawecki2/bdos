@@ -6,12 +6,14 @@ Ten hook sprawdza my/.intent_pending vs my/intents.yaml:
 - Jeśli wszystko pokryte → cisza
 - Auto-cleanup: pliki z intentami usuwane z .intent_pending
 """
+try:
+    import yaml  # guard: cicho wyjdź gdy pyyaml nie zainstalowany
+except ImportError:
+    raise SystemExit(0)
 
 import re
 import sys
 from pathlib import Path
-
-import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MY_DIR = PROJECT_ROOT / "my"

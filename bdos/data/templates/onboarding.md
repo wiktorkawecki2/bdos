@@ -66,6 +66,17 @@ GitHub to serwis, z którego BDOS pobiera aktualizacje. Potrzebujesz darmowego k
 3. Potwierdź email — kliknij link w wiadomości od GitHub
 4. Gotowe — zapamiętaj swój login. Znajdziesz go po kliknięciu **ikony użytkownika** (awatara) w prawym górnym rogu. W rozwijanym menu Twój login wyświetla się tuż obok ikony (np. **andrzejkowalski**)
 
+### Wypełnij formularz rejestracyjny
+
+Po założeniu konta na GitHub wypełnij krótki formularz, żebyśmy mogli nadać Ci dostęp:
+
+**https://docs.google.com/forms/d/e/1FAIpQLSd2IVtsq220lAhS0tVA_cT2LBeF-5CwEt6T_Xcr088h5XBztQ/viewform**
+
+W formularzu podajesz:
+
+- **Adres email** z którego zostało dokonane zamówienie BDOS.ai
+- **Login z GitHub** (widoczny na profilu) — np. wpisz `andrzejkowalski` jeśli Twój link to `github.com/andrzejkowalski`
+
 ### Zaakceptuj zaproszenie do repozytorium
 
 Po zakupie BDOS automatycznie otrzymasz zaproszenie do repozytorium na adres email podany przy zamówieniu.

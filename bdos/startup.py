@@ -1,4 +1,9 @@
 """Startup banner — wyświetlany przy starcie sesji Claude Code."""
+try:
+    import bdos  # noqa: F401 — guard: cicho wyjdź gdy pakiet nie zainstalowany
+except ImportError:
+    raise SystemExit(0)
+
 import sys
 from pathlib import Path
 

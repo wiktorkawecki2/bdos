@@ -3,6 +3,10 @@
 Wywoływany jako statusLine.command w .claude/settings.json.
 Czyta JSON ze stdin, wypisuje jeden wiersz z ANSI kolorami na stdout.
 """
+try:
+    import bdos  # noqa: F401 — guard: cicho wyjdź gdy pakiet nie zainstalowany
+except ImportError:
+    raise SystemExit(0)
 
 import json
 import sys
