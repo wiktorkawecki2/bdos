@@ -8,6 +8,23 @@ Analiza cenowa produktów (Price Panda Pro) na koncie Google Ads.
 
 Google Ads Script uruchamiany codziennie, zapisuje do Google Sheets.
 
+### Instalacja skryptu na koncie
+
+Skrypt znajduje się w `bdos/data/scripts/price_panda_pro.txt`. Aby go wgrac na konto Google Ads:
+
+1. Otwórz Google Ads → **Narzędzia** → **Działania zbiorcze** → **Skrypty**
+2. Kliknij **+** (nowy skrypt)
+3. Wklej zawartość pliku `bdos/data/scripts/price_panda_pro.txt`
+4. W prawym górnym rogu kliknij **Zaawansowane interfejsy API** i zaznacz **Shopping Content**
+5. Uzupełnij sekcję KONFIGURACJA w skrypcie:
+   - `MERCHANT_CENTER_ID` — ID Merchant Center
+   - `EMAIL_RECIPIENTS` — adres email do alertów
+   - `SPREADSHEET_URL` — URL arkusza Google Sheets (utwórz pusty arkusz)
+   - `PRODUCT_ID_PREFIX` — prefix produktów (domyślnie `online:pl:PL:`)
+6. Zapisz i **Autoryzuj** skrypt
+7. Ustaw harmonogram: **codziennie**
+8. Uruchom ręcznie pierwszy raz i sprawdź logi
+
 ### 3 zakładki arkusza
 
 1. **"Aktualne ceny"** — NADPISYWANA przy każdym uruchomieniu. Ceny (regularna, promocyjna, efektywna) + metryki KUMULATYWNE za 45 dni. ROAS w arkuszu = ratio (8.15 = 815%), NIE procent.

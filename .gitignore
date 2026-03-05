@@ -40,6 +40,7 @@ todo_before_publish.md
 
 # Skrypty ad-hoc z danymi klientów — NIGDY nie commituj
 scripts/
+!bdos/data/scripts/
 tmp_*.py
 
 # Wrażliwe pliki w my/ — NIGDY nie commituj, nawet w fork mode

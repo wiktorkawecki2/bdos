@@ -874,10 +874,16 @@ def _extract_command_description(path: Path) -> str:
 def _python_cmd(module: str) -> str:
     """Komenda do uruchomienia modułu Pythona.
 
-    Używa 'python' z PATH — BDOS wymaga Python 3.12+ jako prerequisite,
-    więc klient który przeszedł instalację ma go w PATH.
-    Dzięki temu settings.json jest przenośny między maszynami.
+    Wykrywa czy w PATH jest 'python' czy 'python3' i używa tego co działa.
+    Na Windows zwykle 'python', na Mac/Linux często 'python3'.
     """
+    import shutil
+
+    if shutil.which("python"):
+        return f"python -m {module}"
+    if shutil.which("python3"):
+        return f"python3 -m {module}"
+    # Fallback — zakładaj python (instalacja powinna to zapewnić)
     return f"python -m {module}"
 
 

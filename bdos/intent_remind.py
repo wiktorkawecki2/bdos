@@ -7,7 +7,8 @@ Ten hook sprawdza my/.intent_pending vs my/intents.yaml:
 - Auto-cleanup: pliki z intentami usuwane z .intent_pending
 """
 try:
-    import yaml  # guard: cicho wyjdź gdy pyyaml nie zainstalowany
+    import bdos  # noqa: F401 — guard: cicho wyjdź gdy pakiet nie zainstalowany
+    import yaml
 except ImportError:
     raise SystemExit(0)
 
