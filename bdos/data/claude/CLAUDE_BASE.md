@@ -58,6 +58,7 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 - **knowledge-scripts.md** — Reference API dla deweloperów rozwijających core (enumy, GAQL edge casy, proto-plus). Claude czyta tylko gdy ściągawka poniżej nie wystarcza
 - **knowledge-copywriting.md** — Jak pisać reklamy: AIDA, tone of voice, benefit-heavy, Demand Gen hooks, PMax modularność
 - **knowledge-keyword-planner.md** — Keyword Planner API: połączenie, typy seedów, metryki, rate limiting, pułapki. Claude czyta TYLKO przy keyword research
+- **knowledge-kompendium.md** — Kompendium wiedzy Karola Dziedzica: PMax, Search, Shopping, bidding, feed, struktura, diagnostyka, benchmarki. Claude czyta przy `/bdos-zapytaj-andrzeja` lub pytaniach o strategię/best practices
 
 Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z plików powyżej.
 
@@ -102,6 +103,7 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 ### "Twórz kampanię / reklamę / keywords" → `/bdos-create`
 ### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
 ### "Analiza cen / wpływ cen / podwyżki / Price Panda" → `/bdos-price-panda`
+### "Zapytaj Andrzeja / co mówi Karol / best practices / jak robić PMax" → `/bdos-zapytaj-andrzeja`
 ### "Co się zmieniło na koncie?" → `/bdos-changes` lub:
 ```python
 result = ctx.engine.execute(entity="change_history", days=30, limit=100)
