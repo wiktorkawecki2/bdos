@@ -200,14 +200,8 @@ if command -v claude &> /dev/null; then
 else
     echo "  Claude Code nie jest zainstalowany."
     echo ""
-    if command -v npm &> /dev/null; then
-        echo "  Instaluję Claude Code..."
-        npm install -g @anthropic-ai/claude-code 2>/dev/null
-    elif command -v brew &> /dev/null; then
-        echo "  Instaluję Node.js i Claude Code..."
-        brew install node
-        npm install -g @anthropic-ai/claude-code 2>/dev/null
-    fi
+    echo "  Instaluję Claude Code..."
+    curl -fsSL https://claude.ai/install.sh | bash 2>/dev/null
 
     if command -v claude &> /dev/null; then
         echo "  [OK] Claude Code zainstalowany"
@@ -215,8 +209,7 @@ else
         echo ""
         echo "  [!] Nie udało się zainstalować Claude Code automatycznie."
         echo "  Zainstaluj ręcznie:"
-        echo "    brew install node"
-        echo "    npm install -g @anthropic-ai/claude-code"
+        echo '    curl -fsSL https://claude.ai/install.sh | bash'
         echo ""
     fi
 fi
