@@ -1,12 +1,20 @@
-"""PreToolUse hook — lapie znane bledy PRZED uruchomieniem skryptu.
+"""PreToolUse hook — feedback loop dla znanych bledow i literowek.
 
 Dwa poziomy:
-  BLOCK (exit 2) — surowe proto, service.mutate(), shared budget
-                   Niebezpieczne operacje, MUSZA byc zablokowane.
-  WARN  (exit 0) — engine typos, GAQL bledy, encoding
+  BLOCK (exit 2) — explicitly_shared=True, service.mutate()
+                   Shared budget: literalna wartosc, nie pokryta przez SafetyLimits.
+                   service.mutate(): omija SafetyLimits, wymusza dodanie
+                   funkcji do mutations.py (guardrail architektoniczny).
+  WARN  (exit 0) — engine typos, GAQL bledy, encoding, architektura
                    Claude sam sie poprawi po zobaczeniu ostrzezenia.
 
-Kazdy nowy typ bledu ktory sie powtarza dwa razy — dodaj tutaj.
+Realna ochrona przed niebezpiecznymi operacjami jest gdzie indziej:
+  - SafetyLimits w ctx.client.mutate() (nie do obejscia)
+  - dry_run=True domyslnie w mutations.py
+  - CLAUDE.md instrukcje (4-krokowa procedura mutacji)
+  - Zatwierdzenie tool call przez uzytkownika
+
+Kazdy nowy typ bledu ktory sie powtarza dwa razy — dodaj tutaj jako WARN.
 """
 
 import json
@@ -24,8 +32,8 @@ command = data.get("tool_input", {}).get("command", "")
 if not re.search(r"python[3]?\s+(-c\s|.*\.py)", command):
     sys.exit(0)
 
-blocks = []    # hard block (exit 2) — niebezpieczne operacje
-warnings = []  # soft warn (exit 0) — Claude sam poprawi
+blocks = []    # hard block (exit 2) — jedyny: shared budget
+warnings = []  # soft warn (exit 0) — feedback loop
 
 # ── GAQL errors (warn — runtime tez zlapie) ─────────────────────
 
@@ -46,30 +54,25 @@ if HAS_GAQL and re.search(
 ):
     warnings.append("GAQL nie obsluguje OR -> rozdziel na dwa osobne zapytania")
 
-# ── Surowe proto / mutacje (BLOCK — niebezpieczne) ──────────────
+# ── Surowe proto / mutacje (WARN — architektura) ─────────────────
 
 if re.search(
     r"from google\.ads\.googleads\.v\d+\.(services|resources|common)\.types",
     command,
 ):
     if "from bdos.core.mutations import" not in command:
-        blocks.append(
-            "Nie importuj surowych proto types -> uzyj funkcji z bdos.core.mutations. "
-            "Dostepne: create_pmax_feed_only, create_search_campaign, "
-            "create_shopping_campaign, create_dsa_campaign, pause_campaign, "
-            "enable_campaign, change_budget, change_bidding, add_negatives, "
-            "create_rsa, create_dsa, manage_listing_groups, exclude_mobile_apps, "
-            "create_sitelinks, create_callouts, update_sitelink_status, "
-            "change_geo_targeting, create_portfolio_bidding"
+        warnings.append(
+            "Surowe proto types — rozważ uzycie funkcji z bdos.core.mutations "
+            "zamiast recznego budowania operacji"
         )
 
 if "service.mutate(" in command or ".service.mutate(" in command:
     blocks.append(
-        "Nie uzywaj service.mutate() bezposrednio -> "
-        "uzyj funkcji z bdos.core.mutations"
+        "Bezposrednie service.mutate() omija SafetyLimits -> "
+        "uzyj ctx.client.mutate() lub dodaj funkcje do bdos.core.mutations"
     )
 
-# ── Budget shared (BLOCK) ───────────────────────────────────────
+# ── Budget shared (BLOCK — jedyny hardblock) ──────────────────────
 
 if "explicitly_shared" in command and "True" in command:
     blocks.append(

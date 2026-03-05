@@ -147,6 +147,7 @@ from bdos.core.mutations import (
     create_shopping_campaign, # Standard Shopping campaign (catch-all)
     exclude_mobile_apps,      # Wyklucz WSZYSTKIE kategorie mobile app na poziomie konta
     create_portfolio_bidding,  # Portfolio bidding strategy + przypisanie do kampanii
+    toggle_ai_max,              # Włącz/wyłącz AI Max for Search na kampanii
 )
 ```
 - Wszystkie zwracają `dict`: `{"success": True/False, ...}` | `dry_run=True` domyślnie

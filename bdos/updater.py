@@ -872,17 +872,17 @@ def _extract_command_description(path: Path) -> str:
 
 
 def _python_cmd(module: str) -> str:
-    """Komenda do uruchomienia modułu Pythona z aktualnego interpretera.
+    """Komenda do uruchomienia modułu Pythona.
 
-    Używa sys.executable (pełna ścieżka do Pythona z venv),
-    żeby hooki nie trafiały na systemowy Python.
+    Używa 'python' z PATH — BDOS wymaga Python 3.12+ jako prerequisite,
+    więc klient który przeszedł instalację ma go w PATH.
+    Dzięki temu settings.json jest przenośny między maszynami.
     """
-    exe = sys.executable.replace("\\", "/")
-    return f'"{exe}" -m {module}'
+    return f"python -m {module}"
 
 
 def _build_hooks() -> dict:
-    """Zbuduj hooki BDOS z pełną ścieżką do interpretera."""
+    """Zbuduj hooki BDOS."""
     return {
         "hooks": {
             "SessionStart": [
@@ -895,6 +895,17 @@ def _build_hooks() -> dict:
                         },
                     ],
                 }
+            ],
+            "PreToolUse": [
+                {
+                    "matcher": "Bash",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": "python .claude/hooks/pre_tool_guard.py",
+                        }
+                    ],
+                },
             ],
             "PostToolUse": [
                 {
@@ -930,11 +941,64 @@ def _build_status_line() -> dict:
     }
 
 
+SETTINGS_LOCAL_FILE = SETTINGS_FILE.parent / "settings.local.json"
+
+_LOCAL_KEYS = ("permissions", "allowedTools")
+
+
+def _migrate_permissions_to_local(source: dict) -> None:
+    """Przenieś permissions/allowedTools z settings.json do settings.local.json.
+
+    Claude Code może zapisać "always allow" do settings.json zamiast .local
+    (znany bug). Regenerator wywołuje to PRZED czyszczeniem settings.json,
+    żeby użytkownik nie stracił swoich uprawnień.
+    """
+    to_migrate = {k: source[k] for k in _LOCAL_KEYS if k in source}
+    if not to_migrate:
+        return
+
+    local: dict = {}
+    if SETTINGS_LOCAL_FILE.exists():
+        try:
+            local = json.loads(SETTINGS_LOCAL_FILE.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            local = {}
+
+    # Merguj — istniejące wpisy w .local mają priorytet
+    for key, value in to_migrate.items():
+        if key not in local:
+            local[key] = value
+        elif key == "permissions":
+            # Dołącz nowe allow/deny do istniejących (bez duplikatów)
+            for section in ("allow", "deny"):
+                existing_rules = set(local.get(key, {}).get(section, []))
+                for rule in value.get(section, []):
+                    if rule not in existing_rules:
+                        local.setdefault(key, {}).setdefault(section, []).append(rule)
+        elif key == "allowedTools":
+            existing_tools = set(local.get(key, []))
+            for tool in value:
+                if tool not in existing_tools:
+                    local.setdefault(key, []).append(tool)
+
+    SETTINGS_LOCAL_FILE.write_text(
+        json.dumps(local, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    print(
+        f"  Migracja permissions: {', '.join(to_migrate.keys())} "
+        f"→ settings.local.json"
+    )
+
+
 def regenerate_settings() -> str:
     """Generuj .claude/settings.json z hookami BDOS.
 
-    Zachowuje istniejące ustawienia użytkownika (permissions itp.),
-    nadpisuje tylko sekcję hooks.
+    Buduje plik od zera — TYLKO systemowe klucze (hooks, statusLine).
+    Lokalne ustawienia (permissions, allowedTools) NIE trafiają tu —
+    żyją w settings.local.json (w .gitignore).
+
+    Hooki użytkownika (nie-BDOS) są zachowywane z istniejącego pliku.
 
     Returns:
         Ścieżka do wygenerowanego pliku.
@@ -948,29 +1012,35 @@ def regenerate_settings() -> str:
         except (json.JSONDecodeError, OSError):
             existing = {}
 
+    # Auto-migracja: jeśli settings.json ma permissions/allowedTools,
+    # przenieś je do settings.local.json (bug w Claude Code może je tu zapisać).
+    _migrate_permissions_to_local(existing)
+
     # Merge hooks — zachowaj hooki użytkownika, dodaj/aktualizuj hooki BDOS
     bdos_hooks = _build_hooks()["hooks"]
     existing_hooks = existing.get("hooks", {})
 
-    # Identyfikuj hooki BDOS po komendzie zawierającej "bdos."
     def _is_bdos_hook(entry: dict) -> bool:
         for h in entry.get("hooks", []):
-            if "bdos." in h.get("command", ""):
+            cmd = h.get("command", "")
+            if "bdos." in cmd or "pre_tool_guard" in cmd:
                 return True
         return False
 
     for event, bdos_entries in bdos_hooks.items():
         current = existing_hooks.get(event, [])
-        # Usuń stare hooki BDOS (mogły zmienić się komendy/matchery)
         user_entries = [e for e in current if not _is_bdos_hook(e)]
-        # Dodaj nowe hooki BDOS + zachowaj hooki użytkownika
         existing_hooks[event] = bdos_entries + user_entries
 
-    existing["hooks"] = existing_hooks
-    existing["statusLine"] = _build_status_line()
+    # Buduj czysty plik — TYLKO systemowe klucze.
+    # permissions/allowedTools celowo pominięte (settings.local.json).
+    clean: dict = {
+        "hooks": existing_hooks,
+        "statusLine": _build_status_line(),
+    }
 
     SETTINGS_FILE.write_text(
-        json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
+        json.dumps(clean, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     return str(SETTINGS_FILE)

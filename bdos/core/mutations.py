@@ -2610,3 +2610,90 @@ def create_portfolio_bidding(
         }
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd tworzenia portfolio bidding: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# TOGGLE AI MAX FOR SEARCH
+# ═══════════════════════════════════════════════════════════════════
+
+def toggle_ai_max(
+    ctx, campaign: str = None, enable: bool = None,
+    dry_run: bool = True, **kwargs,
+) -> dict:
+    """Włącz lub wyłącz AI Max for Search na kampanii.
+
+    GAQL do odczytu:
+        campaign.ai_max_setting.enable_ai_max (bool)
+        campaign.ai_max_setting.bundling_required (enum: 0=unspecified, 3=required)
+
+    UWAGA: odczyt przez proto obiekt (response.campaign.ai_max_setting)
+    może zwracać False nawet gdy AI Max jest włączony. Zawsze używaj GAQL
+    z pełną ścieżką do pola.
+    """
+    _validate_kwargs("toggle_ai_max", kwargs, {
+        "campaign_id": "Użyj: campaign=<nazwa lub ID>",
+        "campaign_name": "Użyj: campaign=<nazwa lub ID>",
+        "ai_max": "Użyj: enable=True/False",
+    })
+    if campaign is None:
+        return {"success": False, "error": "Parametr 'campaign' jest wymagany (nazwa lub ID)"}
+    if enable is None:
+        return {"success": False, "error": "Parametr 'enable' jest wymagany (True/False)"}
+
+    try:
+        camp = _resolve_campaign(ctx, campaign)
+    except ValueError as e:
+        return {"success": False, "error": str(e)}
+
+    cid = _cid(ctx)
+
+    # Check current state via GAQL (nie proto — proto może zwracać False błędnie)
+    rows = ctx.client.query(
+        f"SELECT campaign.ai_max_setting.enable_ai_max, "
+        f"campaign.ai_max_setting.bundling_required, "
+        f"campaign.advertising_channel_type "
+        f"FROM campaign WHERE campaign.id = {camp['id']}"
+    )
+    if not rows:
+        return {"success": False, "error": "Nie znaleziono kampanii"}
+
+    current = rows[0]
+    is_search = current.get("advertising_channel_type") == "search"
+    if not is_search:
+        return {"success": False, "error": "AI Max for Search działa tylko na kampaniach Search"}
+
+    current_enabled = current.get("enable_ai_max", False)
+
+    if enable == current_enabled:
+        state = "włączony" if current_enabled else "wyłączony"
+        return {"success": True, "dry_run": dry_run, "message": f"AI Max już jest {state}",
+                "campaign_id": camp["id"], "campaign_name": camp["name"]}
+
+    if dry_run:
+        return {"success": True, "dry_run": True, "preview": {
+            "campaign_id": camp["id"], "campaign_name": camp["name"],
+            "current_enable_ai_max": current_enabled,
+            "new_enable_ai_max": enable,
+        }}
+
+    try:
+        c = Campaign()
+        c.resource_name = camp["resource_name"]
+        c.ai_max_setting.enable_ai_max = enable
+        op = MutateOperation(
+            campaign_operation=CampaignOperation(
+                update=c,
+                update_mask=FieldMask(paths=["ai_max_setting.enable_ai_max"]),
+            )
+        )
+        ctx.client.mutate([op], dry_run=False)
+
+        state = "włączony" if enable else "wyłączony"
+        return {
+            "success": True, "dry_run": False,
+            "campaign_id": camp["id"], "campaign_name": camp["name"],
+            "enable_ai_max": enable,
+            "message": f"AI Max {state}",
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd zmiany AI Max: {_friendly_error(e)}"}
