@@ -16,6 +16,10 @@ Realna ochrona przed niebezpiecznymi operacjami jest gdzie indziej:
 
 Kazdy nowy typ bledu ktory sie powtarza dwa razy — dodaj tutaj jako WARN.
 """
+try:
+    import bdos  # noqa: F401 — guard: cicho wyjdź gdy pakiet nie zainstalowany
+except ImportError:
+    raise SystemExit(0)
 
 import json
 import re

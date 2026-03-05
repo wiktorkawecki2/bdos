@@ -902,7 +902,7 @@ def _build_hooks() -> dict:
                     "hooks": [
                         {
                             "type": "command",
-                            "command": "python .claude/hooks/pre_tool_guard.py",
+                            "command": _python_cmd("bdos.pre_tool_guard"),
                         }
                     ],
                 },
@@ -1023,7 +1023,7 @@ def regenerate_settings() -> str:
     def _is_bdos_hook(entry: dict) -> bool:
         for h in entry.get("hooks", []):
             cmd = h.get("command", "")
-            if "bdos." in cmd or "pre_tool_guard" in cmd:
+            if "bdos." in cmd:
                 return True
         return False
 
