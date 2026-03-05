@@ -474,7 +474,7 @@ def fork_update() -> dict:
     # 5. Fetch upstream
     r = subprocess.run(
         ["git", "fetch", "upstream"],
-        capture_output=True, text=True, cwd=PROJECT_ROOT,
+        capture_output=True, text=True, cwd=PROJECT_ROOT, timeout=15,
     )
     if r.returncode != 0:
         report["merge_status"] = "fetch_failed"
@@ -1369,7 +1369,7 @@ def check_for_updates(remote: str = "origin") -> str | None:
         # Pobierz najnowsze info z remote
         r = subprocess.run(
             ["git", "fetch", remote],
-            capture_output=True, text=True, cwd=PROJECT_ROOT,
+            capture_output=True, text=True, cwd=PROJECT_ROOT, timeout=15,
         )
         if r.returncode != 0:
             return None

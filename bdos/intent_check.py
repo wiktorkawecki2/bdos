@@ -39,6 +39,9 @@ def _to_relative(file_path: str) -> str:
 
 
 def main() -> None:
+    import platform
+    if platform.system() == "Windows":
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         data = json.loads(sys.stdin.read())
     except (json.JSONDecodeError, ValueError):

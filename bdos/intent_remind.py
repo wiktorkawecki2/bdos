@@ -68,6 +68,9 @@ def _is_fork_mode() -> bool:
 
 
 def main() -> None:
+    import platform
+    if platform.system() == "Windows":
+        sys.stdout.reconfigure(encoding="utf-8")
     if _is_developer() or _is_fork_mode():
         # Developer / fork mode — zmiany core idą w git, intenty niepotrzebne
         PENDING_FILE.unlink(missing_ok=True)

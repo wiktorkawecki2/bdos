@@ -33,7 +33,7 @@ except (json.JSONDecodeError, ValueError):
 command = data.get("tool_input", {}).get("command", "")
 
 # Tylko skrypty Python (python -c / python3 -c)
-if not re.search(r"python[3]?\s+(-c\s|.*\.py)", command):
+if not re.search(r"python[0-9.]*\s+(-c\s|.*\.py)", command):
     sys.exit(0)
 
 blocks = []    # hard block (exit 2) — jedyny: shared budget
