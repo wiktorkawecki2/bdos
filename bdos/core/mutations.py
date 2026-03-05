@@ -29,6 +29,7 @@ from google.ads.googleads.v23.services.types.campaign_label_service import Campa
 from google.ads.googleads.v23.services.types.asset_service import AssetOperation
 from google.ads.googleads.v23.services.types.campaign_asset_service import CampaignAssetOperation
 from google.ads.googleads.v23.services.types.customer_negative_criterion_service import CustomerNegativeCriterionOperation
+from google.ads.googleads.v23.services.types.bidding_strategy_service import BiddingStrategyOperation
 
 from google.ads.googleads.v23.resources.types.campaign_budget import CampaignBudget
 from google.ads.googleads.v23.resources.types.campaign import Campaign
@@ -46,6 +47,7 @@ from google.ads.googleads.v23.resources.types.campaign_label import CampaignLabe
 from google.ads.googleads.v23.resources.types.asset import Asset
 from google.ads.googleads.v23.resources.types.campaign_asset import CampaignAsset
 from google.ads.googleads.v23.resources.types.customer_negative_criterion import CustomerNegativeCriterion
+from google.ads.googleads.v23.resources.types.bidding_strategy import BiddingStrategy
 
 from google.ads.googleads.v23.common.types.bidding import (
     MaximizeConversionValue,
@@ -2362,3 +2364,249 @@ def change_geo_targeting(ctx, campaigns: list[str], geo_type: str = "presence",
         }
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd zmiany geo: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# 18. CHANGE ASSET AUTOMATION (PMax)
+# ═══════════════════════════════════════════════════════════════════
+
+# AssetAutomationType enums (v23)
+ASSET_AUTO_TEXT = 2                        # TEXT_ASSET_AUTOMATION
+ASSET_AUTO_VERTICAL_VIDEOS = 3             # GENERATE_VERTICAL_YOUTUBE_VIDEOS
+ASSET_AUTO_SHORTER_VIDEOS = 4              # GENERATE_SHORTER_YOUTUBE_VIDEOS
+ASSET_AUTO_LANDING_PAGE_PREVIEW = 5        # GENERATE_LANDING_PAGE_PREVIEW
+ASSET_AUTO_ENHANCED_VIDEOS = 6             # GENERATE_ENHANCED_YOUTUBE_VIDEOS
+ASSET_AUTO_IMAGE_ENHANCEMENT = 7           # GENERATE_IMAGE_ENHANCEMENT
+ASSET_AUTO_IMAGE_EXTRACTION = 9            # GENERATE_IMAGE_EXTRACTION
+ASSET_AUTO_DESIGN_VERSIONS = 10            # GENERATE_DESIGN_VERSIONS_FOR_IMAGES
+ASSET_AUTO_FINAL_URL_EXPANSION = 11        # FINAL_URL_EXPANSION_TEXT_ASSET_AUTOMATION
+ASSET_AUTO_VIDEOS_FROM_ASSETS = 12         # GENERATE_VIDEOS_FROM_OTHER_ASSETS
+
+# AssetAutomationStatus enums
+ASSET_AUTO_OPTED_IN = 2
+ASSET_AUTO_OPTED_OUT = 3
+
+ASSET_AUTOMATION_TYPES = {
+    "text": ASSET_AUTO_TEXT,
+    "image_extraction": ASSET_AUTO_IMAGE_EXTRACTION,
+    "final_url_expansion": ASSET_AUTO_FINAL_URL_EXPANSION,
+    "vertical_videos": ASSET_AUTO_VERTICAL_VIDEOS,
+    "shorter_videos": ASSET_AUTO_SHORTER_VIDEOS,
+    "landing_page_preview": ASSET_AUTO_LANDING_PAGE_PREVIEW,
+    "enhanced_videos": ASSET_AUTO_ENHANCED_VIDEOS,
+    "image_enhancement": ASSET_AUTO_IMAGE_ENHANCEMENT,
+    "design_versions": ASSET_AUTO_DESIGN_VERSIONS,
+    "videos_from_assets": ASSET_AUTO_VIDEOS_FROM_ASSETS,
+}
+
+# Typy potwierdzone jako działające na PMax — "all" wysyła te
+# (vertical_videos, shorter_videos, videos_from_assets, landing_page_preview
+#  są odrzucane przez API z "enum value is not permitted" na kampaniach bez wideo)
+ASSET_AUTOMATION_SAFE = [
+    "text", "final_url_expansion", "image_extraction",
+    "image_enhancement", "design_versions", "enhanced_videos",
+]
+
+
+def change_asset_automation(
+    ctx,
+    campaign: str = None,
+    automation_type: str | list = "all",
+    enabled: bool = False,
+    dry_run: bool = True,
+    **kwargs,
+) -> dict:
+    """Włącz/wyłącz optymalizację komponentów (asset automation) w kampanii PMax.
+
+    Args:
+        ctx: BdosContext
+        campaign: nazwa lub ID kampanii PMax
+        automation_type: "all" (domyślnie — wyłącza/włącza wszystko), konkretny typ
+                         (np. "text", "image_enhancement") lub lista typów
+        enabled: True = włącz, False = wyłącz
+        dry_run: True = podgląd, False = wykonaj
+    """
+    _validate_kwargs("change_asset_automation", kwargs, {
+        "campaign_id": "Użyj: campaign=<nazwa lub ID>",
+        "campaign_name": "Użyj: campaign=<nazwa lub ID>",
+    })
+    if campaign is None:
+        return {"success": False, "error": "Parametr 'campaign' jest wymagany (nazwa lub ID)"}
+
+    try:
+        camp = _resolve_campaign(ctx, campaign)
+    except ValueError as e:
+        return {"success": False, "error": str(e)}
+
+    # Sprawdź typ kampanii (resolve nie zwraca type)
+    type_rows = ctx.client.query(
+        f"SELECT campaign.advertising_channel_type FROM campaign WHERE campaign.id = {camp['id']}"
+    )
+    camp_type = type_rows[0].get("advertising_channel_type", "") if type_rows else ""
+    if camp_type.lower() != "performance_max":
+        return {"success": False, "error": f"Kampania '{camp['name']}' nie jest PMax (typ: {camp_type})"}
+
+    status = ASSET_AUTO_OPTED_IN if enabled else ASSET_AUTO_OPTED_OUT
+    status_label = "OPTED_IN" if enabled else "OPTED_OUT"
+
+    if automation_type == "all":
+        types_to_set = [(t, ASSET_AUTOMATION_TYPES[t]) for t in ASSET_AUTOMATION_SAFE]
+    elif isinstance(automation_type, list):
+        types_to_set = []
+        for t in automation_type:
+            if t not in ASSET_AUTOMATION_TYPES:
+                return {"success": False, "error": f"Nieznany typ: '{t}'. Dozwolone: {list(ASSET_AUTOMATION_TYPES.keys())}"}
+            types_to_set.append((t, ASSET_AUTOMATION_TYPES[t]))
+    elif automation_type in ASSET_AUTOMATION_TYPES:
+        types_to_set = [(automation_type, ASSET_AUTOMATION_TYPES[automation_type])]
+    else:
+        return {"success": False, "error": f"Nieznany typ: '{automation_type}'. Dozwolone: {list(ASSET_AUTOMATION_TYPES.keys())} lub 'all'"}
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True, "preview": {
+                "campaign_id": camp["id"], "campaign_name": camp["name"],
+                "action": "CHANGE_ASSET_AUTOMATION",
+                "types": [t[0] for t in types_to_set],
+                "new_status": status_label,
+            },
+        }
+
+    try:
+        campaign_obj = Campaign()
+        campaign_obj.resource_name = camp["resource_name"]
+
+        # Proto-plus: use pb() to access raw protobuf, then .add() works
+        pb = Campaign.pb(campaign_obj)
+        for type_name, type_enum in types_to_set:
+            setting = pb.asset_automation_settings.add()
+            setting.asset_automation_type = type_enum
+            setting.asset_automation_status = status
+
+        op = CampaignOperation(
+            update=campaign_obj,
+            update_mask=FieldMask(paths=["asset_automation_settings"]),
+        )
+
+        ctx.client.mutate([MutateOperation(campaign_operation=op)], dry_run=False)
+
+        return {
+            "success": True, "dry_run": False,
+            "campaign_id": camp["id"], "campaign_name": camp["name"],
+            "types": [t[0] for t in types_to_set],
+            "new_status": status_label,
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd zmiany asset automation: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# CREATE PORTFOLIO BIDDING STRATEGY + ASSIGN TO CAMPAIGN
+# ═══════════════════════════════════════════════════════════════════
+
+def create_portfolio_bidding(
+    ctx, name: str = None, strategy: str = None,
+    campaign: str = None,
+    target_roas: float | None = None,
+    target_cpa: float | None = None,
+    dry_run: bool = True, **kwargs,
+) -> dict:
+    """Utwórz portfolio bidding strategy i przypisz do kampanii.
+
+    Strategie: target_roas, max_value, max_conversions, target_cpa.
+    target_roas w procentach (np. 500 = 500%).
+    target_cpa w walucie konta.
+    """
+    _validate_kwargs("create_portfolio_bidding", kwargs, {
+        "campaign_id": "Użyj: campaign=<nazwa lub ID>",
+        "campaign_name": "Użyj: campaign=<nazwa lub ID>",
+        "bid_strategy": "Użyj: strategy=<target_roas|max_value|...>",
+        "roas": "Użyj: target_roas=<wartość>",
+        "cpa": "Użyj: target_cpa=<wartość>",
+    })
+    if name is None:
+        return {"success": False, "error": "Parametr 'name' jest wymagany (nazwa strategii)"}
+    if strategy is None:
+        return {"success": False, "error": "Parametr 'strategy' jest wymagany (target_roas|max_value|max_conversions|target_cpa)"}
+    if campaign is None:
+        return {"success": False, "error": "Parametr 'campaign' jest wymagany (nazwa lub ID kampanii)"}
+
+    VALID = ("target_roas", "max_value", "max_conversions", "target_cpa")
+    if strategy not in VALID:
+        return {"success": False, "error": f"Nieznana strategia: {strategy}. Dostępne: {VALID}"}
+
+    if strategy == "target_roas" and target_roas is None:
+        return {"success": False, "error": "target_roas wymagany w procentach (np. 500 = 500%)"}
+    if strategy == "target_cpa" and target_cpa is None:
+        return {"success": False, "error": f"target_cpa wymagany (w {ctx.account.currency})"}
+
+    try:
+        camp = _resolve_campaign(ctx, campaign)
+    except ValueError as e:
+        return {"success": False, "error": str(e)}
+
+    if dry_run:
+        return {"success": True, "dry_run": True, "preview": {
+            "strategy_name": name,
+            "strategy_type": strategy,
+            "target_roas": target_roas,
+            "target_cpa": target_cpa,
+            "campaign_id": camp["id"],
+            "campaign_name": camp["name"],
+        }}
+
+    try:
+        customer_id = ctx.customer_id
+        bs_tmp = f"customers/{customer_id}/biddingStrategies/-1"
+
+        # 1. Create portfolio bidding strategy
+        bs = BiddingStrategy()
+        bs.resource_name = bs_tmp
+        bs.name = name
+
+        if strategy == "target_roas":
+            mcv = MaximizeConversionValue()
+            mcv.target_roas = target_roas / 100  # 500% → 5.0
+            bs.maximize_conversion_value = mcv
+        elif strategy == "max_value":
+            mcv = MaximizeConversionValue()
+            mcv.target_roas = 0
+            bs.maximize_conversion_value = mcv
+        elif strategy == "max_conversions":
+            mc = MaximizeConversions()
+            mc.target_cpa_micros = 0
+            bs.maximize_conversions = mc
+        elif strategy == "target_cpa":
+            mc = MaximizeConversions()
+            mc.target_cpa_micros = int(target_cpa * 1_000_000)
+            bs.maximize_conversions = mc
+
+        bs_op = MutateOperation(
+            bidding_strategy_operation=BiddingStrategyOperation(create=bs)
+        )
+
+        # 2. Assign to campaign
+        camp_obj = Campaign()
+        camp_obj.resource_name = camp["resource_name"]
+        camp_obj.bidding_strategy = bs_tmp
+
+        camp_op = MutateOperation(
+            campaign_operation=CampaignOperation(
+                update=camp_obj,
+                update_mask=FieldMask(paths=["bidding_strategy"]),
+            )
+        )
+
+        ctx.client.mutate([bs_op, camp_op], dry_run=False)
+
+        return {
+            "success": True, "dry_run": False,
+            "strategy_name": name,
+            "strategy_type": strategy,
+            "target_roas": target_roas,
+            "target_cpa": target_cpa,
+            "campaign_id": camp["id"],
+            "campaign_name": camp["name"],
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd tworzenia portfolio bidding: {_friendly_error(e)}"}

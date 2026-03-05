@@ -38,7 +38,7 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 - Po każdej zmianie: monitoring 3 dni zanim ocenisz wyniki.
 - Budżet: max +20% na tydzień (większe skoki destabilizują Smart Bidding).
 - Przed wstrzymywaniem kampanii pokaż jej udział w konwersjach i wartości na koncie.
-- Dry-run domyślnie przy każdej mutacji.
+- **Mutacje — OBOWIĄZKOWA procedura**: 1) `dry_run=True` → 2) pokaż użytkownikowi preview → 3) **CZEKAJ na jawne potwierdzenie** ("tak", "wykonaj", "lecimy") → 4) dopiero `dry_run=False`. **NIGDY** nie wykonuj kroku 4 bez kroku 3. NIGDY nie rób dry_run=True i dry_run=False w jednej odpowiedzi.
 
 **Zakres zmian — TYLKO kampanie z raportu:**
 - Zmiany dotyczą **WYŁĄCZNIE kampanii z wydatkami w analizowanym okresie** (cost > 0, te z raportu).
@@ -146,6 +146,7 @@ from bdos.core.mutations import (
     create_search_campaign,   # Search campaign z ad group, keywords i RSA
     create_shopping_campaign, # Standard Shopping campaign (catch-all)
     exclude_mobile_apps,      # Wyklucz WSZYSTKIE kategorie mobile app na poziomie konta
+    create_portfolio_bidding,  # Portfolio bidding strategy + przypisanie do kampanii
 )
 ```
 - Wszystkie zwracają `dict`: `{"success": True/False, ...}` | `dry_run=True` domyślnie

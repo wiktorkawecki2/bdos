@@ -60,7 +60,7 @@ if re.search(
             "enable_campaign, change_budget, change_bidding, add_negatives, "
             "create_rsa, create_dsa, manage_listing_groups, exclude_mobile_apps, "
             "create_sitelinks, create_callouts, update_sitelink_status, "
-            "change_geo_targeting"
+            "change_geo_targeting, create_portfolio_bidding"
         )
 
 if "service.mutate(" in command or ".service.mutate(" in command:
