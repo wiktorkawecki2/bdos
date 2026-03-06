@@ -875,17 +875,17 @@ def _python_cmd(module: str) -> str:
     """Komenda do uruchomienia modułu Pythona.
 
     Generuje shell wrapper który:
-    1. Szuka python3 lub python w PATH (runtime, nie build-time)
-    2. Weryfikuje że znaleziony Python faktycznie działa (--version)
-       Windows Store stub zwraca exit 49 — to NIE jest prawdziwy Python
-    3. Jeśli żaden nie znaleziony lub nie działa → exit 0 (cichy skip)
+    1. Próbuje python3, potem python — sprawdzając --version (nie tylko PATH)
+    2. Windows Store stub (python3) zwraca exit 49 — pomijany, próbuje python
+    3. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
 
     Dzięki temu hooki nie failują gdy Python nie jest jeszcze zainstalowany
-    (np. świeży clone przed instalacją).
+    (np. świeży clone przed instalacją) ani gdy python3 to Windows Store stub.
     """
     return (
-        f"PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; "
-        f"$PY --version >/dev/null 2>&1 || exit 0; "
+        f'PY=""; python3 --version >/dev/null 2>&1 && PY=python3 '
+        f"|| {{ python --version >/dev/null 2>&1 && PY=python; }}; "
+        f'[ -z "$PY" ] && exit 0; '
         f"$PY -m {module}"
     )
 

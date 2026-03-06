@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY --version >/dev/null 2>&1 || exit 0; $PY -m bdos.startup"
+            "command": "PY=\"\"; python3 --version >/dev/null 2>&1 && PY=python3 || { python --version >/dev/null 2>&1 && PY=python; }; [ -z \"$PY\" ] && exit 0; $PY -m bdos.startup"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY --version >/dev/null 2>&1 || exit 0; $PY -m bdos.pre_tool_guard"
+            "command": "PY=\"\"; python3 --version >/dev/null 2>&1 && PY=python3 || { python --version >/dev/null 2>&1 && PY=python; }; [ -z \"$PY\" ] && exit 0; $PY -m bdos.pre_tool_guard"
           }
         ]
       }
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY --version >/dev/null 2>&1 || exit 0; $PY -m bdos.intent_check"
+            "command": "PY=\"\"; python3 --version >/dev/null 2>&1 && PY=python3 || { python --version >/dev/null 2>&1 && PY=python; }; [ -z \"$PY\" ] && exit 0; $PY -m bdos.intent_check"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY --version >/dev/null 2>&1 || exit 0; $PY -m bdos.intent_remind"
+            "command": "PY=\"\"; python3 --version >/dev/null 2>&1 && PY=python3 || { python --version >/dev/null 2>&1 && PY=python; }; [ -z \"$PY\" ] && exit 0; $PY -m bdos.intent_remind"
           }
         ]
       }
@@ -47,6 +47,6 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY --version >/dev/null 2>&1 || exit 0; $PY -m bdos.statusline"
+    "command": "PY=\"\"; python3 --version >/dev/null 2>&1 && PY=python3 || { python --version >/dev/null 2>&1 && PY=python; }; [ -z \"$PY\" ] && exit 0; $PY -m bdos.statusline"
   }
 }
