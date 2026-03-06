@@ -119,7 +119,7 @@ curl -fsSL https://claude.ai/install.sh | bash
 curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd
 ```
 
-> Po instalacji zamknij terminal i otwórz nowy.
+> **UWAGA: PO WPISANIU TEJ KOMENDY INSTALATOR POBIERA I INSTALUJE CLAUDE CODE W TLE. PROCES MOŻE POTRWAĆ DO 10 MINUT — NIE ZAMYKAJ OKNA TERMINALA. PO ZAKOŃCZENIU ZAMKNIJ TERMINAL I OTWÓRZ NOWY.**
 
 ### Pobierz i uruchom BDOS
 

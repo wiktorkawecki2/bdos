@@ -16,7 +16,11 @@ URUCHOM:
 python3 --version 2>/dev/null || python --version 2>/dev/null
 ```
 
-Wymagany Python 3.12+. Jeśli brak lub exit code 49 (Windows Store stub) — **URUCHOM instalację** (nie pokazuj komendy — WYKONAJ ją):
+Wymagany Python 3.12+. Trzy scenariusze:
+
+### A) Python działa i wersja 3.12+ → przejdź do Kroku 2
+
+### B) Brak Pythona lub exit code 49 (Windows Store stub) → zainstaluj
 
 **Mac** — URUCHOM:
 ```bash
@@ -28,13 +32,27 @@ brew install python
 winget install Python.Python.3.12 --accept-package-agreements --accept-source-agreements
 ```
 
-Jeśli `winget` nie jest dostępny — DOPIERO WTEDY powiedz użytkownikowi: pobierz z https://python.org/downloads (zaznaczyć "Add Python to PATH").
+Jeśli `winget` niedostępny → powiedz: pobierz z https://python.org/downloads (zaznaczyć "Add Python to PATH").
 
-**Po instalacji Pythona — STOP.** Powiedz użytkownikowi:
+Po instalacji przejdź do scenariusza C.
 
-> Python zainstalowany. Zamknij terminal, otwórz nowy, wejdź do katalogu BDOS-AI i uruchom `claude`. Potem napisz "zainstaluj bdos" — kontynuuję od kroku 2.
+### C) Python zainstalowany ale nie w PATH (exit 49 po restarcie terminala, lub winget mówi "already installed")
 
-Nie kontynuuj instalacji bez restartu terminala — Python nie będzie w PATH.
+Python jest zainstalowany ale terminal go nie widzi. URUCHOM — znajdź go i dodaj do PATH:
+
+**Windows:**
+```bash
+PY=$(ls /c/Users/*/AppData/Local/Programs/Python/Python3*/python.exe 2>/dev/null | head -1) && echo "Znaleziono: $PY" && $PY --version
+```
+
+Jeśli znaleziono — użyj pełnej ścieżki do Pythona we WSZYSTKICH kolejnych komendach (`$PY -m pip install ...` zamiast `python -m pip install ...`).
+
+**Dodaj do PATH na stałe** — URUCHOM:
+```bash
+PYDIR=$(dirname "$PY") && export PATH="$PYDIR:$PATH" && echo "PATH zaktualizowany: $PYDIR"
+```
+
+**WAŻNE**: Jeśli Python nie jest w PATH — NIE każ użytkownikowi restartować terminala po raz kolejny. Znajdź go sam i kontynuuj z pełną ścieżką.
 
 ## Krok 2 — Zainstaluj pakiet BDOS
 
