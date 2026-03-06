@@ -46,13 +46,17 @@ Python jest zainstalowany ale terminal go nie widzi. Znajdź go i dodaj do PATH.
 PY=$(ls /c/Users/*/AppData/Local/Programs/Python/Python3*/python.exe 2>/dev/null | head -1) && echo "Znaleziono: $PY" && $PY --version
 ```
 
-Jeśli znaleziono — dodaj do PATH i kontynuuj. URUCHOM:
+Jeśli znaleziono — dodaj do PATH **na stałe** (bieżąca sesja + Windows). URUCHOM obie komendy:
 
 ```bash
-PYDIR=$(dirname "$PY") && export PATH="$PYDIR:$PATH" && echo "PATH zaktualizowany: $PYDIR"
+PYDIR=$(dirname "$PY") && SCRIPTS="$PYDIR/Scripts" && export PATH="$PYDIR:$SCRIPTS:$PATH" && echo "PATH bieżąca sesja: $PYDIR"
 ```
 
-Po tym `python --version` powinno działać. Przejdź do Kroku 2.
+```bash
+WINDIR=$(cygpath -w "$PYDIR") && powershell -Command "[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ';$WINDIR;$WINDIR\\Scripts', 'User')" && echo "PATH dodany na stałe w Windows: $WINDIR"
+```
+
+Po tym `python --version` powinno działać — i w tej sesji, i po restarcie terminala. Przejdź do Kroku 2.
 
 Jeśli glob nic nie znalazł — szukaj szerzej:
 
