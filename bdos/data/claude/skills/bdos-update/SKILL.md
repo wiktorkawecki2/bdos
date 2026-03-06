@@ -4,6 +4,22 @@ description: Aktualizacja BDOS — sprawdź nową wersję, zaktualizuj core, CLA
 
 Aktualizacja systemu BDOS do najnowszej wersji.
 
+## Krok 0 — Zapisz lokalne zmiany
+
+Przed aktualizacją sprawdź czy są niezapisane zmiany:
+
+```bash
+git status --short
+```
+
+Jeśli są zmiany — zacommituj:
+
+```bash
+git add -A && git commit -m "Lokalne zmiany przed aktualizacją BDOS"
+```
+
+**DLACZEGO**: `bdos update` robi `git pull`. Bez commita — pull się nie powiedzie (conflict/unstaged changes).
+
 ## Krok 1 — Zaktualizuj
 
 ```bash
