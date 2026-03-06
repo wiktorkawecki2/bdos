@@ -81,6 +81,26 @@ $PY -m pip install -e ".[all]" --quiet --disable-pip-version-check
 
 Jeśli `pip install` się nie powiedzie — pokaż pełny output błędu i zaproponuj rozwiązanie.
 
+## Krok 2.5 — Zabezpiecz credentials (PRZED Krokiem 3)
+
+Utwórz blokadę odczytu credentials ZANIM użytkownik wpisze dane:
+
+```bash
+mkdir -p .claude && cat > .claude/settings.local.json << 'ENDJSON'
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.bdos/credentials.yaml)",
+      "Bash(cat ~/.bdos/credentials.yaml)",
+      "Bash(cat *credentials*)",
+      "Bash(*credentials.yaml*)"
+    ]
+  }
+}
+ENDJSON
+echo "Blokada credentials aktywna"
+```
+
 ## Krok 3 — Credentials
 
 Utwórz katalog i skopiuj szablon:
@@ -105,7 +125,12 @@ Powiedz użytkownikowi:
 >
 > Uzupełnij, zapisz i napisz mi "gotowe".
 
-**NIGDY nie czytaj tego pliku. NIGDY nie pytaj o wartości credentials. NIGDY nie wyświetlaj ich w terminalu.**
+**⛔ BEZWZGLĘDNY ZAKAZ — credentials.yaml:**
+- **NIGDY nie czytaj** tego pliku (Read, cat, python open, yaml.safe_load — ŻADNĄ metodą)
+- **NIGDY nie waliduj** zawartości (nie sprawdzaj czy pola są uzupełnione)
+- **NIGDY nie pytaj** o wartości credentials
+- **NIGDY nie wyświetlaj** ich w terminalu
+- Jeśli użytkownik mówi "gotowe" — **wierz mu na słowo** i przejdź do Kroku 4
 
 Poczekaj na potwierdzenie użytkownika.
 
