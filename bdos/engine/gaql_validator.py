@@ -101,6 +101,7 @@ class GaqlValidator:
         issues: list[GaqlIssue] = []
         issues.extend(self._check_where_in_select(gaql))
         issues.extend(self._check_unsupported_operators(gaql))
+        issues.extend(self._check_unsupported_offset(gaql))
         issues.extend(self._check_metrics_on_metricless_resource(gaql))
         issues.extend(self._check_micros_values(gaql))
         return issues
@@ -183,6 +184,19 @@ class GaqlValidator:
             ))
 
         return issues
+
+    def _check_unsupported_offset(self, gaql: str) -> list[GaqlIssue]:
+        """Sprawdź czy GAQL nie zawiera OFFSET (nieobsługiwany)."""
+        if re.search(r'\bOFFSET\b', gaql, re.IGNORECASE):
+            return [GaqlIssue(
+                level="error",
+                code="UNSUPPORTED_OFFSET",
+                message="GAQL nie obsługuje OFFSET",
+                suggestion="Usuń OFFSET. Użyj tylko LIMIT. "
+                           "Stronicowanie obsługiwane automatycznie "
+                           "przez client.query() (next_page_token).",
+            )]
+        return []
 
     def _check_metrics_on_metricless_resource(self, gaql: str) -> list[GaqlIssue]:
         """Sprawdź czy zapytanie nie używa metrics.* na zasobie bez metryk."""

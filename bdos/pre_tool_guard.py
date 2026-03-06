@@ -58,6 +58,12 @@ if HAS_GAQL and re.search(
 ):
     warnings.append("GAQL nie obsluguje OR -> rozdziel na dwa osobne zapytania")
 
+if HAS_GAQL and re.search(r"\bOFFSET\b", command, re.IGNORECASE):
+    warnings.append(
+        "GAQL nie obsluguje OFFSET -> uzyj LIMIT bez OFFSET. "
+        "Do stronicowania uzyj next_page_token (automatycznie przez client.query())"
+    )
+
 # ── Surowe proto / mutacje (WARN — architektura) ─────────────────
 
 if re.search(
