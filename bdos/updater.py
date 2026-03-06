@@ -1052,6 +1052,22 @@ def regenerate_settings() -> str:
         json.dumps(clean, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+
+    # Bazowy settings.local.json — TYLKO gdy nie istnieje.
+    # Nigdy nie nadpisuj — użytkownik mógł dodać własne permissions/allow.
+    if not SETTINGS_LOCAL_FILE.exists():
+        base_local = {
+            "permissions": {
+                "deny": [
+                    "Read(~/.bdos/credentials.yaml)",
+                ],
+            },
+        }
+        SETTINGS_LOCAL_FILE.write_text(
+            json.dumps(base_local, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+
     return str(SETTINGS_FILE)
 
 
