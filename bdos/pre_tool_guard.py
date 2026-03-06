@@ -49,7 +49,7 @@ if re.search(r"\bbdos\s+raw\b", command):
 if not re.search(r"python[0-9.]*\s+(-c\s|.*\.py)", command):
     sys.exit(0)
 
-blocks = []    # hard block (exit 2) — jedyny: shared budget
+blocks = []    # hard block (exit 2) — shared budget, alias guessing, service.mutate()
 warnings = []  # soft warn (exit 0) — feedback loop
 
 # ── GAQL errors (warn — runtime tez zlapie) ─────────────────────
@@ -230,13 +230,14 @@ if "list(response)" in command and "keyword" in command.lower():
         "uzyj response._response.results"
     )
 
-# ── Alias guessing (warn) ─────────────────────────────────────
+# ── Alias guessing (BLOCK — zly alias = operacje na zlym koncie) ──
 
 if re.search(r"\bconnect\(['\"]", command) and "Registry" not in command:
-    warnings.append(
+    blocks.append(
         "Uzywasz connect('alias') bez sprawdzenia aliasu -> "
         "najpierw: from bdos.core.registry import Registry; "
-        "print(Registry().aliases()) -> potem connect()"
+        "print(Registry().aliases()) -> potem connect(). "
+        "Zgadywanie aliasu moze prowadzic do operacji na zlym koncie!"
     )
 
 # ── Windows / encoding (warn) ───────────────────────────────────
