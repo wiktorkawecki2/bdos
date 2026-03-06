@@ -109,13 +109,20 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 result = ctx.engine.execute(entity="change_history", days=30, limit=100)
 ```
 
+## Główna metoda pracy — ad-hoc skrypty Python
+
+**WAŻNE: Ad-hoc skrypt (`python -c "..."`) to PODSTAWOWA metoda pracy z BDOS.** Dotyczy KAŻDEGO użytkownika — nie wymaga trybu developera, nie jest edycją core. Pisanie `python -c "from bdos import connect; ..."` to URUCHAMIANIE systemu, nie modyfikowanie go.
+
+**NIGDY nie używaj komend CLI** (`bdos raw`, `bdos query`) jako zamiennika skryptów. CLI nie ma cache, agregacji, konwersji by conversion time ani stronicowania. Ad-hoc skrypt przez `engine.execute()` to jedyna poprawna droga.
+
+Zakaz edycji `bdos/` dotyczy TYLKO zapisywania/modyfikowania plików w tym katalogu — NIE dotyczy importowania i uruchamiania kodu z `bdos/`.
+
 ## Ściągawka API
 
 Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 
 **Ad-hoc skrypty**: `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy.
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
-**NIGDY `bdos raw` ani `bdos query`** — ZAWSZE `engine.execute()` w skrypcie Python. CLI nie ma cache, agregacji, konwersji by conversion time, stronicowania. Ad-hoc skrypt to NIE jest edycja core.
 
 **Encje SCHEMA** (do `engine.execute(entity=...)`):
 campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, shopping_performance, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
@@ -181,7 +188,7 @@ Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
 
 ## Gdzie zapisywać pliki
 
-Katalog `bdos/` to **core systemu** — nadpisywany przy aktualizacji. **NIGDY nie edytuj plików w `bdos/`** chyba że użytkownik jest twórcą systemu i jawnie tego chce.
+Katalog `bdos/` to **core systemu** — nadpisywany przy aktualizacji. **NIGDY nie edytuj/zapisuj plików w `bdos/`** chyba że użytkownik jest twórcą systemu i jawnie tego chce. Ale **IMPORTOWANIE i URUCHAMIANIE** kodu z `bdos/` (np. `from bdos import connect`) to normalna praca — nie edycja.
 
 Pliki użytkownika **ZAWSZE** zapisuj w `my/`:
 
