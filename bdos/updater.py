@@ -874,17 +874,17 @@ def _extract_command_description(path: Path) -> str:
 def _python_cmd(module: str) -> str:
     """Komenda do uruchomienia modułu Pythona.
 
-    Wykrywa czy w PATH jest 'python' czy 'python3' i używa tego co działa.
-    Na Windows zwykle 'python', na Mac/Linux często 'python3'.
-    """
-    import shutil
+    Generuje shell wrapper który:
+    1. Szuka python3 lub python w PATH (runtime, nie build-time)
+    2. Jeśli żaden nie znaleziony → exit 0 (cichy skip, nie hook error)
 
-    if shutil.which("python"):
-        return f"python -m {module}"
-    if shutil.which("python3"):
-        return f"python3 -m {module}"
-    # Fallback — zakładaj python (instalacja powinna to zapewnić)
-    return f"python -m {module}"
+    Dzięki temu hooki nie failują gdy Python nie jest jeszcze zainstalowany
+    (np. świeży clone przed instalacją).
+    """
+    return (
+        f"PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; "
+        f"$PY -m {module}"
+    )
 
 
 def _build_hooks() -> dict:

@@ -96,7 +96,7 @@ cp .git/hooks/post-merge .git/hooks/post-rewrite && chmod +x .git/hooks/post-rew
 
 **Windows:**
 ```bash
-printf '#!/bin/sh\ncd "$(git rev-parse --show-toplevel)" && python -m bdos.updater regenerate > /dev/null 2>&1\n' > .git/hooks/post-merge
+printf '#!/bin/sh\ncd "$(git rev-parse --show-toplevel)" && (python3 -m bdos.updater regenerate 2>/dev/null || python -m bdos.updater regenerate) > /dev/null 2>&1\n' > .git/hooks/post-merge
 cp .git/hooks/post-merge .git/hooks/post-rewrite
 ```
 

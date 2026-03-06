@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -m bdos.startup"
+            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY -m bdos.startup"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -m bdos.pre_tool_guard"
+            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY -m bdos.pre_tool_guard"
           }
         ]
       }
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -m bdos.intent_check"
+            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY -m bdos.intent_check"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -m bdos.intent_remind"
+            "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY -m bdos.intent_remind"
           }
         ]
       }
@@ -47,6 +47,6 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "python -m bdos.statusline"
+    "command": "PY=$(command -v python3 || command -v python) 2>/dev/null || exit 0; $PY -m bdos.statusline"
   }
 }

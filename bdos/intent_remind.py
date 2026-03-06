@@ -70,7 +70,7 @@ def _is_fork_mode() -> bool:
 
 def main() -> None:
     import platform
-    if platform.system() == "Windows":
+    if platform.system() == "Windows" and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if _is_developer() or _is_fork_mode():
         # Developer / fork mode — zmiany core idą w git, intenty niepotrzebne
