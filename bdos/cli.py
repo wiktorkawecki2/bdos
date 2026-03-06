@@ -487,6 +487,8 @@ def update(
         user_s = len(report.get("user_skills", []))
         user_c = len(report.get("user_commands", []))
         console.print(f"  [green]OK: Skille ({base_s} bazowych, {user_s} Twoich), komendy ({user_c} Twoich)[/green]")
+        updater.regenerate_settings()
+        console.print(f"  [green]OK: Hooki zaktualizowane[/green]")
         return
 
     if do_rollback:

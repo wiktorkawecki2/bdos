@@ -1538,3 +1538,4 @@ if __name__ == "__main__":
         create_my_skeleton()
         regenerate_claude_md()
         sync_skills_and_commands()
+        regenerate_settings()

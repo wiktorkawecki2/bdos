@@ -88,15 +88,17 @@ if "explicitly_shared" in command and "True" in command:
 
 if "engine.execute(" in command:
     _ENGINE_TYPOS = {
-        "order_by":  "sort='-cost'",
-        "orderby":   "sort='-cost'",
-        "order":     "sort='-cost'",
-        "sorting":   "sort='-cost'",
-        "where":     "filters=[\"status = 'ENABLED'\"]",
-        "filter":    "filters=[\"status = 'ENABLED'\"]",
-        "segment":   "segment_by='date'",
-        "segments":  "segment_by='date'",
-        "max_rows":  "limit=50",
+        "order_by":   "sort='-cost'",
+        "orderby":    "sort='-cost'",
+        "order":      "sort='-cost'",
+        "sorting":    "sort='-cost'",
+        "where":      "filters=[\"status = 'ENABLED'\"]",
+        "filter":     "filters=[\"status = 'ENABLED'\"]",
+        "conditions": "filters=[\"status = 'ENABLED'\", 'cost > 0']",
+        "condition":  "filters=[\"status = 'ENABLED'\"]",
+        "segment":    "segment_by='date'",
+        "segments":   "segment_by='date'",
+        "max_rows":   "limit=50",
     }
     for typo, fix in _ENGINE_TYPOS.items():
         if re.search(rf"\b{typo}\s*=", command):
