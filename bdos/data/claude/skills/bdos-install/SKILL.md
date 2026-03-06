@@ -38,21 +38,29 @@ Po instalacji przejdź do scenariusza C.
 
 ### C) Python zainstalowany ale nie w PATH (exit 49 po restarcie terminala, lub winget mówi "already installed")
 
-Python jest zainstalowany ale terminal go nie widzi. URUCHOM — znajdź go i dodaj do PATH:
+Python jest zainstalowany ale terminal go nie widzi. Znajdź go i dodaj do PATH.
 
-**Windows:**
+**⚠️ URUCHOM DOKŁADNIE TĘ KOMENDĘ — nie zmieniaj, nie zgaduj ścieżek, nie wstawiaj nazwy użytkownika. Glob `*` sam znajdzie właściwy katalog:**
+
 ```bash
 PY=$(ls /c/Users/*/AppData/Local/Programs/Python/Python3*/python.exe 2>/dev/null | head -1) && echo "Znaleziono: $PY" && $PY --version
 ```
 
-Jeśli znaleziono — użyj pełnej ścieżki do Pythona we WSZYSTKICH kolejnych komendach (`$PY -m pip install ...` zamiast `python -m pip install ...`).
+Jeśli znaleziono — dodaj do PATH i kontynuuj. URUCHOM:
 
-**Dodaj do PATH na stałe** — URUCHOM:
 ```bash
 PYDIR=$(dirname "$PY") && export PATH="$PYDIR:$PATH" && echo "PATH zaktualizowany: $PYDIR"
 ```
 
-**WAŻNE**: Jeśli Python nie jest w PATH — NIE każ użytkownikowi restartować terminala po raz kolejny. Znajdź go sam i kontynuuj z pełną ścieżką.
+Po tym `python --version` powinno działać. Przejdź do Kroku 2.
+
+Jeśli glob nic nie znalazł — szukaj szerzej:
+
+```bash
+find /c/Users -maxdepth 6 -name "python.exe" -path "*/Python3*" 2>/dev/null | head -3
+```
+
+**WAŻNE**: NIE zgaduj ścieżek. NIE wstawiaj nazwy użytkownika ręcznie. NIE każ restartować terminala. Użyj globu `*` lub `find` — niech system sam znajdzie Pythona.
 
 ## Krok 2 — Zainstaluj pakiet BDOS
 
@@ -64,6 +72,11 @@ python3 -m pip install -e ".[all]" --quiet --disable-pip-version-check --break-s
 **Windows:**
 ```bash
 python -m pip install -e ".[all]" --quiet --disable-pip-version-check
+```
+
+**Jeśli w Kroku 1 Python był znaleziony przez glob (scenariusz C)** — użyj `$PY` zamiast `python`:
+```bash
+$PY -m pip install -e ".[all]" --quiet --disable-pip-version-check
 ```
 
 Jeśli `pip install` się nie powiedzie — pokaż pełny output błędu i zaproponuj rozwiązanie.
