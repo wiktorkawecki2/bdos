@@ -11,14 +11,17 @@ Użytkownik zrobił `git clone` i odpalił `claude` w katalogu projektu.
 
 ## Krok 1 — Sprawdź i zainstaluj Pythona
 
-URUCHOM:
+URUCHOM jedną komendę — sprawdza PATH i standardową lokalizację Windows:
 ```bash
-python3 --version 2>/dev/null || python --version 2>/dev/null
+python3 --version 2>/dev/null || python --version 2>/dev/null || { PY=$(ls /c/Users/*/AppData/Local/Programs/Python/Python3*/python.exe 2>/dev/null | head -1) && echo "Znaleziono poza PATH: $PY" && $PY --version; }
 ```
 
 Wymagany Python 3.12+. Trzy scenariusze:
 
-### A) Python działa i wersja 3.12+ → przejdź do Kroku 2
+### A) Python działa (z PATH lub znaleziony w AppData) i wersja 3.12+
+
+Jeśli wyświetliło "Znaleziono poza PATH" — przejdź do scenariusza C żeby dodać do PATH na stałe, potem Krok 2.
+Jeśli `python`/`python3` zadziałało normalnie — przejdź do Kroku 2.
 
 ### B) Brak Pythona lub exit code 49 (Windows Store stub) → zainstaluj
 
