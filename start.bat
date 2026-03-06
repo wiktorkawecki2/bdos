@@ -35,11 +35,14 @@ goto :run
 
 :run
 echo  Znaleziono Claude Code: %CLAUDE_PATH%
+:: Dodaj do PATH w bieżącej sesji
+set "PATH=%CLAUDE_PATH%;%PATH%"
+:: Dodaj do PATH na stałe (nowe terminale)
 powershell -Command "[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';%CLAUDE_PATH%', 'User')"
-echo  Dodano do PATH na stale.
+echo  Dodano do PATH (biezaca sesja + na stale).
 echo.
 if defined CLAUDE_EXE (
     call "%CLAUDE_EXE%"
 ) else (
-    "%CLAUDE_PATH%\claude.exe"
+    claude
 )
