@@ -49,7 +49,7 @@ def accounts():
     registry = Registry()
     accs = registry.all()
     if not accs:
-        console.print("[yellow]Brak kont. Dodaj: bdos init <alias>[/yellow]")
+        console.print("[yellow]Brak kont. Napisz 'Dodaj konto' w Claude.[/yellow]")
         return
     for a in accs:
         masked_id = f"***-***-{a.id[-4:]}" if len(a.id) >= 4 else "***"
@@ -161,7 +161,7 @@ def auth(
     console.print(f"\n[green]Refresh token zapisany. Gotowe![/green]")
 
     if not add:
-        console.print("\nNastępny krok: [bold]bdos init <ID_konta>[/bold]")
+        console.print("\nNastępny krok: napisz [bold]'Dodaj konto'[/bold] w Claude.")
 
 
 @app.command()
