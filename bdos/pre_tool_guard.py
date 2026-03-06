@@ -230,6 +230,15 @@ if "list(response)" in command and "keyword" in command.lower():
         "uzyj response._response.results"
     )
 
+# ── Alias guessing (warn) ─────────────────────────────────────
+
+if re.search(r"\bconnect\(['\"]", command) and "Registry" not in command:
+    warnings.append(
+        "Uzywasz connect('alias') bez sprawdzenia aliasu -> "
+        "najpierw: from bdos.core.registry import Registry; "
+        "print(Registry().aliases()) -> potem connect()"
+    )
+
 # ── Windows / encoding (warn) ───────────────────────────────────
 
 if "from bdos import connect" in command and "reconfigure" not in command:

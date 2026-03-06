@@ -122,6 +122,7 @@ Zakaz edycji `bdos/` dotyczy TYLKO zapisywania/modyfikowania plików w tym katal
 Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 
 **Ad-hoc skrypty**: `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy.
+**Aliasy kont**: NIGDY nie zgaduj aliasu z nazwy konta! Zawsze najpierw `Registry().aliases()` → sprawdź dostępne aliasy → dopiero `connect("alias")`. Alias ≠ nazwa konta (np. konto "Lane Perfumy" ma alias "lane-perfumy.com").
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
 
 **Encje SCHEMA** (do `engine.execute(entity=...)`):
