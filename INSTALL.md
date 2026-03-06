@@ -1,7 +1,5 @@
 # Instalacja BDOS AI
 
-Jeśli to pierwsze uruchomienie — przeczytaj i wykonaj procedurę instalacji:
+Jeśli to pierwsze uruchomienie — przeczytaj `bdos/data/claude/skills/bdos-install/SKILL.md` i **WYKONAJ każdy krok** (uruchamiaj komendy, nie pokazuj ich użytkownikowi).
 
-**`bdos/data/claude/skills/bdos-install/SKILL.md`**
-
-Skill przeprowadzi Cię krok po kroku: Python, pakiety, credentials, autoryzacja.
+Bądź proaktywny — instaluj pakiety, uruchamiaj komendy, naprawiaj błędy. Użytkownik nie jest programistą.

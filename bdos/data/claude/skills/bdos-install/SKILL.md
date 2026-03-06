@@ -5,29 +5,32 @@ description: Instalacja BDOS — przeprowadź użytkownika przez konfigurację s
 Instalacja BDOS dla użytkowników którzy mają Git i Claude Code.
 Użytkownik zrobił `git clone` i odpalił `claude` w katalogu projektu.
 
-**BEZPIECZEŃSTWO: NIGDY nie pytaj o credentials (client_id, client_secret, developer_token, refresh_token). NIGDY nie przyjmuj ich w terminalu. Wskaż plik do edycji — użytkownik uzupełnia sam.**
+**ZASADY:**
+- **Bądź proaktywny** — URUCHAMIAJ komendy, nie pokazuj ich użytkownikowi do ręcznego wpisywania.
+- **NIGDY nie pytaj o credentials** (client_id, client_secret, developer_token, refresh_token). Wskaż plik do edycji — użytkownik uzupełnia sam.
 
 ## Krok 1 — Sprawdź i zainstaluj Pythona
 
+URUCHOM:
 ```bash
 python3 --version 2>/dev/null || python --version 2>/dev/null
 ```
 
-Wymagany Python 3.12+. Jeśli brak lub za stara wersja — **zainstaluj automatycznie**:
+Wymagany Python 3.12+. Jeśli brak lub exit code 49 (Windows Store stub) — **URUCHOM instalację** (nie pokazuj komendy — WYKONAJ ją):
 
-**Mac:**
+**Mac** — URUCHOM:
 ```bash
 brew install python
 ```
 
-**Windows:**
+**Windows** — URUCHOM:
 ```bash
 winget install Python.Python.3.12 --accept-package-agreements --accept-source-agreements
 ```
 
-Jeśli `winget` nie jest dostępny — powiedz użytkownikowi: pobierz z https://python.org/downloads (zaznaczyć "Add Python to PATH").
+Jeśli `winget` nie jest dostępny — DOPIERO WTEDY powiedz użytkownikowi: pobierz z https://python.org/downloads (zaznaczyć "Add Python to PATH").
 
-**WAŻNE**: Po instalacji Pythona **STOP**. Powiedz użytkownikowi:
+**Po instalacji Pythona — STOP.** Powiedz użytkownikowi:
 
 > Python zainstalowany. Zamknij terminal, otwórz nowy, wejdź do katalogu BDOS-AI i uruchom `claude`. Potem napisz "zainstaluj bdos" — kontynuuję od kroku 2.
 
