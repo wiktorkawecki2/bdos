@@ -143,8 +143,10 @@ Poczekaj na potwierdzenie użytkownika.
 ## Krok 4 — Autoryzacja OAuth
 
 ```bash
-bdos auth
+bdos auth || python -m bdos.cli auth
 ```
+
+Jeśli `bdos` nie jest w PATH (błąd "command not found") — użyj `python -m bdos.cli auth` (lub `$PY -m bdos.cli auth` jeśli scenariusz C).
 
 Otworzy przeglądarkę. Użytkownik loguje się na konto Google i klika "Zezwól". Refresh token zapisze się automatycznie.
 
@@ -153,7 +155,7 @@ Jeśli błąd — sprawdź czy credentials.yaml jest poprawnie uzupełniony (bez
 ## Krok 5 — Generuj pliki konfiguracyjne
 
 ```bash
-bdos update --regenerate
+bdos update --regenerate || python -m bdos.cli update --regenerate
 ```
 
 To utworzy:
