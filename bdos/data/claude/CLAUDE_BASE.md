@@ -115,6 +115,7 @@ Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 
 **Ad-hoc skrypty**: `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy.
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
+**NIGDY `bdos raw` ani `bdos query`** — ZAWSZE `engine.execute()` w skrypcie Python. CLI nie ma cache, agregacji, konwersji by conversion time, stronicowania. Ad-hoc skrypt to NIE jest edycja core.
 
 **Encje SCHEMA** (do `engine.execute(entity=...)`):
 campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, shopping_performance, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history

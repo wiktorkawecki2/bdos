@@ -32,6 +32,19 @@ except (json.JSONDecodeError, ValueError):
 
 command = data.get("tool_input", {}).get("command", "")
 
+# ── bdos raw / bdos query (warn — PRZED filtrem Python) ──────────
+# Claude powinien używać engine.execute(), nie CLI do surowego GAQL
+if re.search(r"\bbdos\s+raw\b", command):
+    print(
+        "pre-tool-guard:\n"
+        "  -> NIE uzywaj 'bdos raw' — uzyj engine.execute() w skrypcie Python. "
+        "Np: from bdos import connect; ctx = connect('alias'); "
+        "result = ctx.engine.execute(entity='search_terms', days=30). "
+        "Engine obsluguje cache, stronicowanie, agregacje i konwersje by conversion time.",
+        file=sys.stderr,
+    )
+    sys.exit(0)
+
 # Tylko skrypty Python (python -c / python3 -c)
 if not re.search(r"python[0-9.]*\s+(-c\s|.*\.py)", command):
     sys.exit(0)
