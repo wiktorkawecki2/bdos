@@ -125,9 +125,9 @@ if "engine.execute(" in command:
                 f"engine.execute(): '{typo}' nie istnieje -> uzyj {fix}"
             )
 
-    if re.search(r"\bfilters\s*=\s*[\"']", command):
+    if re.search(r"\bfilters\s*=\s*[\"'{]", command):
         warnings.append(
-            "filters musi byc lista, nie string -> "
+            "filters musi byc lista, nie string/dict -> "
             "filters=[\"status = 'ENABLED'\", 'cost > 0']"
         )
 
@@ -205,12 +205,39 @@ if m and m.group(1) not in _VALID_ENTITIES:
         f"dostepne: {', '.join(sorted(_VALID_ENTITIES))}"
     )
 
-# ── budget_amount zamiast budget w engine fields (warn) ───────────
+# ── Bledne nazwy pol w wynikach engine.execute() (warn) ───────────
 
-if "engine.execute(" in command and "budget_amount" in command:
-    warnings.append(
-        "engine.execute(): pole 'budget_amount' nie istnieje -> uzyj 'budget'"
-    )
+_ENGINE_FIELD_FIXES = {
+    "budget_amount":    "budget",
+    "conversions_value": "conv_value",
+    "conversion_value": "conv_value",
+    "conversion_rate":  "conv_rate",
+    "average_cpc":      "avg_cpc",
+}
+if "engine.execute(" in command:
+    for wrong, correct in _ENGINE_FIELD_FIXES.items():
+        # \b zapobiega matchowaniu substringow (np. conversions_value w conversions_value_by_...)
+        if re.search(rf"\b{wrong}\b", command):
+            warnings.append(
+                f"engine.execute(): pole '{wrong}' nie istnieje -> uzyj '{correct}'"
+            )
+
+# ── client.query() zamiast engine.execute() (warn) ───────────────
+# Warn TYLKO gdy FROM wskazuje na zasob ktory MA odpowiednik w engine
+
+_ENGINE_RESOURCES = {
+    "campaign", "ad_group", "keyword_view", "search_term_view",
+    "ad_group_ad", "geographic_view", "user_location_view",
+    "change_event", "campaign_search_term_insight",
+    "shopping_performance_view",
+}
+if "client.query(" in command:
+    from_match = re.search(r"\bFROM\s+(\w+)", command, re.IGNORECASE)
+    if from_match and from_match.group(1) in _ENGINE_RESOURCES:
+        warnings.append(
+            f"client.query() na '{from_match.group(1)}' -> uzyj engine.execute() "
+            f"zamiast surowego GAQL (cache, agregacja, by_conversion_date)"
+        )
 
 # ── Reczne importy zamiast from bdos import connect (warn) ───────
 
@@ -232,18 +259,19 @@ if "list(response)" in command and "keyword" in command.lower():
 
 # ── Alias guessing (BLOCK — zly alias = operacje na zlym koncie) ──
 
-if re.search(r"\bconnect\(['\"]", command) and "Registry" not in command:
+# Warn tylko gdy alias wyglada jak zgadywany z nazwy (spacje, duze litery)
+if re.search(r"\bconnect\(['\"][A-Z][^'\"]*[\s][^'\"]*['\"]", command):
     warnings.append(
-        "Uzywasz connect('alias') bez sprawdzenia aliasu -> "
-        "najpierw: from bdos.core.registry import Registry; "
-        "print(Registry().aliases()) -> potem connect(). "
-        "Zgadywanie aliasu moze prowadzic do operacji na zlym koncie!"
+        "Alias wyglada jak zgadywany z nazwy konta -> "
+        "sprawdz: from bdos.core.registry import Registry; "
+        "print(Registry().aliases()). "
+        "Alias != nazwa konta (np. 'Lane Perfumy' -> 'lane-perfumy.com')"
     )
 
 # ── Windows / encoding (warn) ───────────────────────────────────
 
 if "sys.stdout.reconfigure" not in command and "from bdos import connect" not in command:
-    if "from bdos" in command or "import bdos" in command:
+    if ("from bdos" in command or "import bdos" in command) and "print(" in command:
         warnings.append(
             "Brak sys.stdout.reconfigure(encoding='utf-8') -> "
             "dodaj na poczatku skryptu (Windows encoding)"

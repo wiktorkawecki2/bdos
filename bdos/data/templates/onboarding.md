@@ -113,8 +113,6 @@ cd BDOS-AI
 
 - **"git is not recognized"** lub **"command not found: git"** — Git nie jest zainstalowany. Na **Windows** wpisz `winget install Git.Git`, na **Macu** wpisz `xcode-select --install`. Po instalacji **zamknij terminal, otwórz nowy** i spróbuj `git clone` ponownie
 - **"not found"** lub **"access denied"** — nie masz dostępu do repozytorium. Upewnij się, że zaakceptowałeś zaproszenie z GitHub (punkt 2)
-- **Git prosi o login i hasło** — wpisz swój login z GitHub. Jako hasło podaj **Personal Access Token** (nie hasło do GitHub!). Wygenerujesz go na github.com/settings/tokens → **Generate new token (classic)** → zaznacz **repo** → **Generate token**. Skopiuj token i wklej jako hasło (nie zobaczysz go na ekranie — to normalne)
-
 ### Uruchom instalator
 
 Instalator automatycznie zainstaluje wszystko co potrzebne: Git, Python, pakiety BDOS, Claude Code. Sprawdzi co już masz i doinstaluje tylko to, czego brakuje.
