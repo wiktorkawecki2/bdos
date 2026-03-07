@@ -557,16 +557,20 @@ class TestCreatePmaxFeedOnly:
         assert r["success"] is False
         assert "> 0" in r["error"]
 
-    def test_invalid_product_type_level(self, ctx):
-        r = create_pmax_feed_only(ctx, name="Test", product_types=["Shoes"], product_type_level=3)
-        assert r["success"] is False
-        assert "1 lub 2" in r["error"]
+    def test_invalid_product_type_level_falls_back_to_l1(self, ctx):
+        """Legacy: invalid level treated as level 1."""
+        r = create_pmax_feed_only(ctx, name="Test", product_types=["Shoes"],
+                                  product_type_level=3, merchant_id=12345, dry_run=True)
+        assert r["success"] is True
+        assert r["preview"]["listing_filters"] == [{"dimension": "product_type_l1", "values": ["Shoes"]}]
 
-    def test_level2_requires_parent(self, ctx):
+    def test_level2_without_parent_falls_back_to_l1(self, ctx):
+        """Legacy: level=2 without parent treated as level 1."""
         r = create_pmax_feed_only(ctx, name="Test", product_types=["Boots"],
-                                  product_type_level=2, parent_product_type=None)
-        assert r["success"] is False
-        assert "parent_product_type" in r["error"]
+                                  product_type_level=2, parent_product_type=None,
+                                  merchant_id=12345, dry_run=True)
+        assert r["success"] is True
+        assert r["preview"]["listing_filters"] == [{"dimension": "product_type_l1", "values": ["Boots"]}]
 
     def test_no_merchant_id_detected(self, ctx):
         ctx.client.query.return_value = []  # _detect_merchant_id returns None
@@ -594,7 +598,7 @@ class TestCreatePmaxFeedOnly:
         assert r["success"] is True
         assert r["dry_run"] is True
         assert r["preview"]["name"] == "PMax Test"
-        assert r["preview"]["product_count"] == 2
+        assert r["preview"]["listing_filters"] == [{"dimension": "product_type_l1", "values": ["Shoes", "Bags"]}]
         assert r["preview"]["status"] == "PAUSED"
 
     def test_dry_run_level2_preview(self, ctx):
@@ -602,7 +606,9 @@ class TestCreatePmaxFeedOnly:
                                   product_type_level=2, parent_product_type="Shoes",
                                   merchant_id=12345, dry_run=True)
         assert r["success"] is True
-        assert r["preview"]["parent_product_type"] == "Shoes"
+        lf = r["preview"]["listing_filters"]
+        assert lf[0] == {"dimension": "product_type_l1", "values": ["Shoes"]}
+        assert lf[1] == {"dimension": "product_type_l2", "values": ["Boots"]}
 
     def test_bad_kwarg_raises(self, ctx):
         with pytest.raises(TypeError, match="budget_daily"):
@@ -685,7 +691,7 @@ class TestBuildListingGroupFilters:
         """Root + N types + 1 everything_else = N+2 ops."""
         ops = _build_listing_group_filters(
             cid="1234567890", ag_id="100", ag_rn="customers/1234567890/assetGroups/100",
-            product_types=["Shoes", "Bags"],
+            listing_filters=[{"dimension": "product_type_l1", "values": ["Shoes", "Bags"]}],
         )
         assert len(ops) == 4  # root + 2 types + everything_else
 
@@ -693,15 +699,17 @@ class TestBuildListingGroupFilters:
         """Root + parent_l1 + N l2_types + l2_ee + l1_ee = N+4 ops."""
         ops = _build_listing_group_filters(
             cid="1234567890", ag_id="100", ag_rn="customers/1234567890/assetGroups/100",
-            product_types=["Boots", "Sandals"],
-            product_type_level=2, parent_product_type="Shoes",
+            listing_filters=[
+                {"dimension": "product_type_l1", "values": ["Shoes"]},
+                {"dimension": "product_type_l2", "values": ["Boots", "Sandals"]},
+            ],
         )
-        assert len(ops) == 6  # root + parent_l1 + 2 types + l2_ee + l1_ee
+        assert len(ops) == 6  # root + parent_l1 + 2 l2_types + l2_ee + l1_ee
 
     def test_temp_ids_are_negative(self):
         ops = _build_listing_group_filters(
             cid="1234567890", ag_id="100", ag_rn="customers/1234567890/assetGroups/100",
-            product_types=["Shoes"],
+            listing_filters=[{"dimension": "product_type_l1", "values": ["Shoes"]}],
         )
         for op in ops:
             rn = op.asset_group_listing_group_filter_operation.create.resource_name
