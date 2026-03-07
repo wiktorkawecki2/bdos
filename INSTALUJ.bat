@@ -198,7 +198,7 @@ if %errorlevel% neq 0 (
     echo  Generuje refresh token — otworzy sie przegladarka.
     echo  Zaloguj sie na konto Google i kliknij "Zezwol".
     echo.
-    bdos auth 2>nul || python -m bdos.cli auth
+    bdos auth
     if %errorlevel% neq 0 (
         echo.
         echo  [!] Cos poszlo nie tak. Sprobuj pozniej: bdos auth

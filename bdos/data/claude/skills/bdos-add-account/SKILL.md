@@ -6,20 +6,31 @@ Dodaj nowe konto Google Ads do systemu i od razu rozpocznij konfigurację.
 
 ## Bezpieczeństwo
 
-**NIGDY nie czytaj, nie wyświetlaj ani nie pytaj o zawartość `credentials.yaml`.** Możesz tylko sprawdzić czy plik istnieje (`test -f`). Jeśli ~/.bdos/credentials.yaml nie istnieje — powiedz że trzeba uzupełnić dane wg README.md i uruchomić `bdos auth`.
+**NIGDY nie czytaj, nie wyświetlaj ani nie pytaj o zawartość `credentials.yaml`.** NIE sprawdzaj pliku przez Bash (`test -f`). Walidacja credentials odbywa się TYLKO przez `Registry().credentials` w Pythonie — Pydantic sam wykryje brakujące/puste pola.
 
-## Krok 1 — Stan systemu
+## Krok 1 — Stan systemu + walidacja credentials
 
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')
 from bdos.core.registry import Registry
 r = Registry()
+try:
+    r.credentials
+    print("CREDENTIALS: OK")
+except Exception as e:
+    print(f"CREDENTIALS: ERROR — {e}")
 accs = r.all()
 mcc = {a.mcc_id for a in accs if a.mcc_id}
 print(f"Kont: {len(accs)}, MCC: {mcc or 'brak'}")
 for a in accs:
     print(f"- {a.name} (ID: {a.id})")
 ```
+
+**Jeśli output zawiera `CREDENTIALS: ERROR`:**
+- Brak pliku → *"Brak pliku `~/.bdos/credentials.yaml`. Uruchom `/bdos-install` żeby skonfigurować dostęp do Google Ads API."*
+- Pydantic validation error → *"Plik credentials istnieje, ale ma nieprawidłowe lub puste wartości. Uzupełnij dane w `~/.bdos/credentials.yaml` zgodnie z README.md i uruchom `bdos auth`."*
+
+**STOP** — nie kontynuuj do Kroku 2 bez poprawnych credentials.
 
 ## Krok 2 — Skąd dodać konta
 
