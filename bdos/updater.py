@@ -1510,19 +1510,21 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     sync_skills_and_commands()
     report["regenerate"] = "OK"
 
-    # 7. Testy (best-effort)
-    try:
-        r = subprocess.run(
-            [sys.executable, "-m", "pytest", "tests/", "-q", "--tb=short"],
-            capture_output=True, text=True, cwd=PROJECT_ROOT,
-            timeout=120,
-        )
-        if r.returncode == 0:
-            report["tests"] = "OK"
-        else:
-            report["tests"] = f"Błędy: {r.stdout.strip()[-300:]}"
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        report["tests"] = "pominięte"
+    # 7. Testy (tylko dla developerów)
+    cfg_dev = load_config()
+    if cfg_dev.get("developer"):
+        try:
+            r = subprocess.run(
+                [sys.executable, "-m", "pytest", "tests/", "-q", "--tb=short"],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+                timeout=120,
+            )
+            if r.returncode == 0:
+                report["tests"] = "OK"
+            else:
+                report["tests"] = f"Błędy: {r.stdout.strip()[-300:]}"
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            report["tests"] = "pominięte"
 
     # 8. Config
     cfg = load_config()
