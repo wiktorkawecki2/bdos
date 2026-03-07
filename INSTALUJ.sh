@@ -1,4 +1,5 @@
 #!/bin/bash
+cd "$(dirname "$0")"
 
 # Homebrew na Apple Silicon jest w /opt/homebrew, na Intel w /usr/local
 # bash nie ładuje .zshrc, więc trzeba dodać ręcznie

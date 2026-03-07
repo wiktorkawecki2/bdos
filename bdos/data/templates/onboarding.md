@@ -113,6 +113,7 @@ cd BDOS-AI
 
 - **"git is not recognized"** lub **"command not found: git"** — Git nie jest zainstalowany. Na **Windows** wpisz `winget install Git.Git`, na **Macu** wpisz `xcode-select --install`. Po instalacji **zamknij terminal, otwórz nowy** i spróbuj `git clone` ponownie
 - **"not found"** lub **"access denied"** — nie masz dostępu do repozytorium. Upewnij się, że zaakceptowałeś zaproszenie z GitHub (punkt 2)
+- **Git prosi o login i hasło** — wpisz swój login z GitHub. Jako hasło podaj **Personal Access Token** (nie hasło do GitHub!). Wygenerujesz go na github.com/settings/tokens → **Generate new token (classic)** → zaznacz **repo** → **Generate token**. Skopiuj token i wklej jako hasło (nie zobaczysz go na ekranie — to normalne)
 
 ### Uruchom instalator
 
@@ -139,7 +140,7 @@ Nie musisz rozumieć każdego kroku — instalator zrobi wszystko sam. Dla orien
 3. **Instaluje pakiety BDOS** — pobiera biblioteki potrzebne do działania systemu
 4. **Otwiera plik credentials** — tutaj wklejasz 3 dane z punktu 1 (Developer Token, Client ID, Client Secret). Plik otworzy się w Notatniku (Windows) lub TextEdit (Mac). Zamień tekst `WKLEJ_TUTAJ` na swoje wartości, zapisz plik (Ctrl+S / Cmd+S) i wróć do terminala
 5. **Generuje Refresh Token** — otworzy się przeglądarka. Zaloguj się na konto Google powiązane z Google Ads i kliknij "Zezwól". Token zapisze się automatycznie
-6. **Instaluje Claude Code** — narzędzie AI, przez które będziesz używać BDOS
+6. **Instaluje Claude Code** — narzędzie AI, przez które będziesz używać BDOS. **Wymaga płatnej subskrypcji Claude** (Pro lub Max) na claude.ai — jeśli jeszcze nie masz, załóż konto i wykup plan przed instalacją
 7. **Uruchamia Claude Code** — po zakończeniu instalator od razu odpala BDOS. Napisz "Dodaj konto" żeby podpiąć swoje konta Google Ads
 
 > **UWAGA:** Cała instalacja może potrwać 5-15 minut (w zależności od szybkości internetu). **Nie zamykaj okna terminala** w trakcie — instalator działa w tle.
