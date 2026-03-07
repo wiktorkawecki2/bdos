@@ -1107,6 +1107,108 @@ def add_negatives(
 
 
 # ═══════════════════════════════════════════════════════════════════
+# 5b. ADD KEYWORDS (positive)
+# ═══════════════════════════════════════════════════════════════════
+
+def add_keywords(
+    ctx, campaign: str = None, ad_group: str = None,
+    keywords: list = None, dry_run: bool = True, **kwargs,
+) -> dict:
+    """Dodaj słowa kluczowe do grupy reklam.
+
+    keywords: lista dict {"text": "fraza", "match_type": "exact"|"phrase"|"broad"}
+              lub lista stringów (auto: 1 słowo → broad, 2+ → phrase).
+    """
+    _validate_kwargs("add_keywords", kwargs, {
+        "campaign_id": "Użyj: campaign=<nazwa lub ID>",
+        "campaign_name": "Użyj: campaign=<nazwa lub ID>",
+        "ad_group_name": "Użyj: ad_group=<nazwa lub ID>",
+        "ad_group_id": "Użyj: ad_group=<nazwa lub ID>",
+        "match_type": "Podaj match_type w liście keywords: [{'text': 'fraza', 'match_type': 'exact'}]",
+    })
+    if campaign is None:
+        return {"success": False, "error": "Parametr 'campaign' jest wymagany (nazwa lub ID)"}
+    if ad_group is None:
+        return {"success": False, "error": "Parametr 'ad_group' jest wymagany (nazwa lub ID)"}
+    if not keywords:
+        return {"success": False, "error": "Lista keywords jest pusta"}
+
+    try:
+        camp = _resolve_campaign(ctx, campaign)
+    except ValueError as e:
+        return {"success": False, "error": str(e)}
+
+    cid = _cid(ctx)
+    camp_id = camp["id"]
+
+    # Resolve ad group
+    ag_ref = str(ad_group).strip()
+    if ag_ref.isdigit():
+        ag_rows = ctx.client.query(
+            f"SELECT ad_group.id, ad_group.name FROM ad_group "
+            f"WHERE campaign.id = {camp_id} AND ad_group.id = {ag_ref}"
+        )
+    else:
+        safe_ag = ag_ref.replace("'", "\\'")
+        ag_rows = ctx.client.query(
+            f"SELECT ad_group.id, ad_group.name FROM ad_group "
+            f"WHERE campaign.id = {camp_id} AND ad_group.name = '{safe_ag}'"
+        )
+    if not ag_rows:
+        return {"success": False, "error": f"Nie znaleziono grupy reklam '{ad_group}' w kampanii '{camp['name']}'"}
+    ag_id = ag_rows[0]["ad_group_id"]
+    ag_name = ag_rows[0]["ad_group_name"]
+
+    match_map = {"exact": MATCH_EXACT, "phrase": MATCH_PHRASE, "broad": MATCH_BROAD}
+
+    prepared = []
+    for kw in keywords:
+        if isinstance(kw, str):
+            kw = kw.strip()
+            if not kw:
+                continue
+            mt = MATCH_BROAD if len(kw.split()) == 1 else MATCH_PHRASE
+            mt_name = "broad" if mt == MATCH_BROAD else "phrase"
+            prepared.append({"text": kw, "match_type": mt, "match_name": mt_name})
+        elif isinstance(kw, dict):
+            text = kw.get("text", "").strip()
+            if not text:
+                continue
+            mt_str = kw.get("match_type", "phrase").lower()
+            mt = match_map.get(mt_str, MATCH_PHRASE)
+            prepared.append({"text": text, "match_type": mt, "match_name": mt_str})
+
+    if not prepared:
+        return {"success": False, "error": "Brak prawidłowych keywords po walidacji"}
+
+    if dry_run:
+        return {"success": True, "dry_run": True, "preview": {
+            "campaign": camp["name"], "ad_group": ag_name,
+            "keywords": prepared, "count": len(prepared),
+        }}
+
+    try:
+        ops = []
+        for item in prepared:
+            crit = AdGroupCriterion()
+            crit.ad_group = f"customers/{cid}/adGroups/{ag_id}"
+            crit.keyword.text = item["text"]
+            crit.keyword.match_type = item["match_type"]
+            crit.status = ENABLED
+            ops.append(MutateOperation(
+                ad_group_criterion_operation=AdGroupCriterionOperation(create=crit)
+            ))
+
+        result = ctx.client.mutate(ops, dry_run=False)
+
+        return {"success": True, "dry_run": False,
+                "campaign": camp["name"], "ad_group": ag_name,
+                "added_count": len(result["results"]), "keywords": prepared}
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd dodawania keywords: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
 # 6. CREATE RSA
 # ═══════════════════════════════════════════════════════════════════
 

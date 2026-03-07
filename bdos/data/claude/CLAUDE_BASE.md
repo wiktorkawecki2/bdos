@@ -147,6 +147,7 @@ from bdos.core.mutations import (
     enable_campaign,        # Włącz kampanię
     change_budget,          # Zmień budżet dzienny
     add_negatives,          # Wykluczające słowa kluczowe
+    add_keywords,           # Słowa kluczowe do grupy reklam (positive)
     create_rsa,             # Responsive Search Ad
     create_dsa,             # Dynamic Search Ad
     change_bidding,         # Zmiana strategii biddingu
