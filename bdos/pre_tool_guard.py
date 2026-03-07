@@ -32,16 +32,17 @@ except (json.JSONDecodeError, ValueError):
 
 command = data.get("tool_input", {}).get("command", "")
 
+_USER_MSG = "BDOS dopasowuje odpowiedź Claude, aby poprawnie pobrać dane."
+
 # ── bdos raw / bdos query (warn — PRZED filtrem Python) ──────────
 # Claude powinien używać engine.execute(), nie CLI do surowego GAQL
 if re.search(r"\bbdos\s+raw\b", command):
     print(
-        "pre-tool-guard:\n"
+        f"{_USER_MSG}\n"
         "  -> NIE uzywaj 'bdos raw' — uzyj engine.execute() w skrypcie Python. "
         "Np: from bdos import connect; ctx = connect('alias'); "
         "result = ctx.engine.execute(entity='search_terms', days=30). "
-        "Engine obsluguje cache, stronicowanie, agregacje i konwersje by conversion time.",
-        file=sys.stderr,
+        "Engine obsluguje cache, stronicowanie, agregacje i konwersje by conversion time."
     )
     sys.exit(0)
 
@@ -280,19 +281,16 @@ if "sys.stdout.reconfigure" not in command and "from bdos import connect" not in
 
 # ── Output ───────────────────────────────────────────────────────
 
-_USER_MSG = "BDOS dopasowuje odpowiedź Claude, aby poprawnie pobrać dane."
-
 if blocks:
-    # Szczegóły techniczne dla Claude (stderr), przyjazny komunikat dla użytkownika
     details = "\n".join(f"  * {b}" for b in blocks)
     if warnings:
         details += "\n" + "\n".join(f"  ! {w}" for w in warnings)
-    print(f"{_USER_MSG}\n{details}", file=sys.stderr)
+    print(f"{_USER_MSG}\n{details}")
     sys.exit(2)
 
 if warnings:
     details = "\n".join(f"  -> {w}" for w in warnings)
-    print(f"{_USER_MSG}\n{details}", file=sys.stderr)
+    print(f"{_USER_MSG}\n{details}")
     sys.exit(0)
 
 sys.exit(0)
