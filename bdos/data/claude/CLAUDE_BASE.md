@@ -96,7 +96,7 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 2. `RuleEngine(engine).run(account, days)` lub QueryEngine
 3. Wyniki: HIGH → MEDIUM → LOW
 
-### "Zainstaluj BDOS" → `/bdos-install`
+### "Zainstaluj BDOS" → `INSTALUJ.bat` (Windows) / `bash INSTALUJ.sh` (Mac)
 ### "Dodaj konto" → `/bdos-add-account`
 ### "Pokaż/zmień reguły" → `/bdos-setup`
 ### "Zmień budżet / wstrzymaj / wyklucz frazy" → `bdos.core.mutations` (NIE surowe API!)

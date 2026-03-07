@@ -42,7 +42,7 @@ KNOWN_FIXES: dict[str, dict[str, str]] = {
 }
 
 
-    # Zasoby Google Ads BEZ metryk — metrics.* w zapytaniu = błąd API
+# Zasoby Google Ads BEZ metryk — metrics.* w zapytaniu = błąd API
 RESOURCES_WITHOUT_METRICS = {
     "bidding_strategy": (
         "bidding_strategy.resource_name, bidding_strategy.name, "

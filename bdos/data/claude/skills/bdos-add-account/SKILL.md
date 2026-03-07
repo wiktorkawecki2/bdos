@@ -27,7 +27,7 @@ for a in accs:
 ```
 
 **Jeśli output zawiera `CREDENTIALS: ERROR`:**
-- Brak pliku → *"Brak pliku `~/.bdos/credentials.yaml`. Uruchom `/bdos-install` żeby skonfigurować dostęp do Google Ads API."*
+- Brak pliku → *"Brak pliku `~/.bdos/credentials.yaml`. Uruchom `INSTALUJ.bat` (Windows) lub `bash INSTALUJ.sh` (Mac) z katalogu projektu, albo ręcznie skopiuj szablon: `cp bdos/data/templates/credentials.yaml ~/.bdos/credentials.yaml` i uzupełnij dane, potem `bdos auth`."*
 - Pydantic validation error → *"Plik credentials istnieje, ale ma nieprawidłowe lub puste wartości. Uzupełnij dane w `~/.bdos/credentials.yaml` zgodnie z README.md i uruchom `bdos auth`."*
 
 **STOP** — nie kontynuuj do Kroku 2 bez poprawnych credentials.

@@ -1,6 +1,7 @@
 """BDOS — Google Ads Management System."""
 __version__ = "0.1.0"
 
+import io
 import sys
 
 # --- Sprawdzenie wersji Pythona (PRZED importami z nową składnią) ---
@@ -39,7 +40,10 @@ def connect(alias: str) -> BdosContext:
         ctx = connect("alias-konta")
         rows = ctx.client.query(gaql)
     """
-    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, io.UnsupportedOperation):
+        pass  # stdout jest pipe/przekierowany
 
     reg = Registry()
     acc = reg.get(alias)

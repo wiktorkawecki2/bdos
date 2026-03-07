@@ -94,7 +94,7 @@ class Registry:
             if not cred_path.exists():
                 raise FileNotFoundError(
                     f"Brak pliku credentials: {cred_path}\n"
-                    "Uruchom: bdos setup"
+                    "Uruchom INSTALUJ.bat (Windows) lub bash INSTALUJ.sh (Mac) z katalogu projektu."
                 )
             with open(cred_path, encoding="utf-8") as f:
                 data = yaml.safe_load(f)

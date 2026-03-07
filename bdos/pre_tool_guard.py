@@ -233,7 +233,7 @@ if "list(response)" in command and "keyword" in command.lower():
 # ── Alias guessing (BLOCK — zly alias = operacje na zlym koncie) ──
 
 if re.search(r"\bconnect\(['\"]", command) and "Registry" not in command:
-    blocks.append(
+    warnings.append(
         "Uzywasz connect('alias') bez sprawdzenia aliasu -> "
         "najpierw: from bdos.core.registry import Registry; "
         "print(Registry().aliases()) -> potem connect(). "
@@ -242,11 +242,12 @@ if re.search(r"\bconnect\(['\"]", command) and "Registry" not in command:
 
 # ── Windows / encoding (warn) ───────────────────────────────────
 
-if "from bdos import connect" in command and "reconfigure" not in command:
-    warnings.append(
-        "Brak sys.stdout.reconfigure(encoding='utf-8') -> "
-        "dodaj na poczatku skryptu (Windows encoding)"
-    )
+if "sys.stdout.reconfigure" not in command and "from bdos import connect" not in command:
+    if "from bdos" in command or "import bdos" in command:
+        warnings.append(
+            "Brak sys.stdout.reconfigure(encoding='utf-8') -> "
+            "dodaj na poczatku skryptu (Windows encoding)"
+        )
 
 # ── Output ───────────────────────────────────────────────────────
 
