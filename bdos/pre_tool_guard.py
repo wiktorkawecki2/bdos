@@ -125,7 +125,8 @@ if "engine.execute(" in command:
                 f"engine.execute(): '{typo}' nie istnieje -> uzyj {fix}"
             )
 
-    if re.search(r"\bfilters\s*=\s*[\"'{]", command):
+    # filters="string" lub filters={dict} — ale NIE filters=[lista] (poprawne)
+    if re.search(r"\bfilters\s*=\s*[\"'{]", command) and not re.search(r"\bfilters\s*=\s*\[", command):
         warnings.append(
             "filters musi byc lista, nie string/dict -> "
             "filters=[\"status = 'ENABLED'\", 'cost > 0']"
@@ -140,7 +141,7 @@ if re.search(r"\bctx\.customer\b(?!_id)", command):
     warnings.append("ctx.customer nie istnieje -> uzyj ctx.customer_id lub ctx.account")
 
 if re.search(r"\w\.customer_id\b", command) and "ctx.customer_id" not in command:
-    warnings.append("Account nie ma .customer_id -> uzyj ctx.customer_id lub account.id")
+    blocks.append("Account nie ma .customer_id -> uzyj ctx.customer_id lub account.id")
 
 # ── QueryResult / Finding field typos (warn) ─────────────────────
 
