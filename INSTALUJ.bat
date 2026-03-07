@@ -52,6 +52,8 @@ python --version >nul 2>&1
 if %errorlevel% equ 0 (
     for /f "tokens=2 delims= " %%v in ('python --version 2^>^&1') do set "PYVER=%%v"
     echo  [OK] Python !PYVER! znaleziony
+    :: Upewnij sie ze Scripts jest w PATH (tam laduje bdos.exe po pip install)
+    for /f "delims=" %%p in ('python -c "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'Scripts'))"') do set "PATH=%%p;!PATH!"
     echo.
     goto :install
 )
