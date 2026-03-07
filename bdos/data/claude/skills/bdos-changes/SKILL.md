@@ -20,7 +20,7 @@ import sys; sys.stdout.reconfigure(encoding='utf-8')
 from bdos import connect
 ctx = connect("alias-konta")
 
-result = ctx.engine.execute(entity="change_history", days=30, limit=100)
+result = ctx.engine.execute(entity="change_history", days=29, limit=100)
 # Klucze w result.data: change_time, operation, resource_type, campaign, user_email, client_type
 ```
 
@@ -47,7 +47,7 @@ Etykieta ma format `BDOS:DD.MM` — zapytaj użytkownika o datę lub pobierz lis
 ```python
 from datetime import date
 label = f"BDOS:{date.today().strftime('%d.%m')}"  # lub konkretna data od użytkownika
-changes = ctx.engine.changes_by_label(label, days=30)
+changes = ctx.engine.changes_by_label(label, days=29)
 # Klucze: change_time, operation, resource_type, campaign
 ```
 
@@ -80,6 +80,7 @@ after = ctx.engine.execute(
 
 ## Ważne
 
+- **Max 29 dni wstecz** — Google Ads API nie zwraca change_history starszej niż 29 dni. Jeśli użytkownik prosi o dłuższy okres, poinformuj o limicie i użyj `days=29`
 - change_history nie ma metryk — to log zmian, nie raport wydajności
 - NIE pokazuj aliasów — pokazuj nazwy kont
 - `change_event.change_resource_name` = ścieżka do zmienionego zasobu (np. `customers/123/campaigns/456`)

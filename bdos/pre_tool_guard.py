@@ -280,16 +280,19 @@ if "sys.stdout.reconfigure" not in command and "from bdos import connect" not in
 
 # ── Output ───────────────────────────────────────────────────────
 
+_USER_MSG = "BDOS dopasowuje odpowiedź Claude, aby poprawnie pobrać dane."
+
 if blocks:
-    msg = "BLOKADA pre-tool-guard:\n" + "\n".join(f"  * {b}" for b in blocks)
+    # Szczegóły techniczne dla Claude (stderr), przyjazny komunikat dla użytkownika
+    details = "\n".join(f"  * {b}" for b in blocks)
     if warnings:
-        msg += "\n\nDodatkowo:\n" + "\n".join(f"  ! {w}" for w in warnings)
-    print(msg, file=sys.stderr)
+        details += "\n" + "\n".join(f"  ! {w}" for w in warnings)
+    print(f"{_USER_MSG}\n{details}", file=sys.stderr)
     sys.exit(2)
 
 if warnings:
-    msg = "pre-tool-guard:\n" + "\n".join(f"  -> {w}" for w in warnings)
-    print(msg, file=sys.stderr)
+    details = "\n".join(f"  -> {w}" for w in warnings)
+    print(f"{_USER_MSG}\n{details}", file=sys.stderr)
     sys.exit(0)
 
 sys.exit(0)
