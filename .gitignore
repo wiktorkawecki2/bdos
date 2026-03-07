@@ -61,6 +61,5 @@ _backup/
 # Lokalna konfiguracja
 bdos_config.yaml
 
-# CLAUDE.md jest generowany lokalnie (bdos update --regenerate)
-# Nie śledzić w git — każda maszyna ma inny (szablon + user content)
-CLAUDE.md
+# CLAUDE.md — statyczny bootstrap w git, nadpisywany przez bdos update --regenerate
+# (regenerator sprawdza marker — nie nadpisze statycznego pliku)
