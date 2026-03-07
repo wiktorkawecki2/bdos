@@ -1457,13 +1457,10 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     sha_before = _get_head_sha()
 
     # 3. Git stash (jeśli są zmiany)
-    # Wykluczamy CLAUDE.md ze stasha — po pull+regenerate będzie nowa wersja,
-    # a stash pop przywróciłby starą wygenerowaną wersję nadpisując świeżą.
     stashed = False
     if report["local_changes"]:
         r = subprocess.run(
-            ["git", "stash", "push", "-m", "bdos-update-auto-stash",
-             "--", ".", ":(exclude)CLAUDE.md"],
+            ["git", "stash", "push", "-m", "bdos-update-auto-stash"],
             capture_output=True, text=True, cwd=PROJECT_ROOT,
         )
         stashed = r.returncode == 0 and "No local changes" not in r.stdout

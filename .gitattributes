@@ -6,7 +6,3 @@
 
 # Batch — zawsze CRLF (Windows wymaga)
 *.bat text eol=crlf
-
-# CLAUDE.md — przy merge zawsze zachowaj lokalną wersję.
-# Git ma bootstrap (krótki), lokalnie po regenerate jest pełna wersja.
-CLAUDE.md merge=ours
