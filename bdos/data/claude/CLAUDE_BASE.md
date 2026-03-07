@@ -173,6 +173,7 @@ from bdos.core.mutations import (
 - **Limit PMax**: max 100 kampanii/konto (enabled+paused, nie removed). Gdy limit blokuje tworzenie nowej → poinformuj użytkownika, pokaż kandydatów do usunięcia (najstarsze paused bez wydatków) i **czekaj na zgodę** przed usunięciem
 - **ZAWSZE `engine.execute()`** zamiast surowego GAQL — engine agreguje wiersze dzienne, obsługuje _by_conversion_date, cache. NIE pisz surowego GAQL z `metrics.conversions` jako obejście
 - **Puste proto = silent no-op**: samo dotknięcie pola proto bez ustawienia wartości → sukces ale brak zmiany
+- **Wykluczenia mobile apps**: to `MOBILE_APP_CATEGORY` na `customer_negative_criterion`, NIE placementy. **Sprawdzaj przez `exclude_mobile_apps(ctx, dry_run=True)`** — zwraca `already_excluded` i `to_exclude`. NIE szukaj ręcznie przez GAQL z placement/url
 
 ## Ściągawka domenowa
 
