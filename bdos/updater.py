@@ -905,15 +905,21 @@ def _python_cmd(module: str) -> str:
     """Komenda do uruchomienia modułu Pythona.
 
     Generuje shell wrapper który:
-    1. Próbuje python3.13, python3.12, python3, python — z weryfikacją wersji >= 3.12
-    2. Na macOS systemowe python3 (3.9) jest pomijane, Homebrew python3.12 wygrywwa
-    3. Windows Store stub (python3) zwraca exit code — pomijany, próbuje dalej
-    4. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
+    1. Dodaje Homebrew do PATH (macOS — /opt/homebrew/bin lub /usr/local/bin)
+    2. Próbuje python3.13, python3.12, python3, python — z weryfikacją wersji >= 3.12
+    3. Na macOS systemowe python3 (3.9) jest pomijane, Homebrew python3.12 wygrywa
+    4. Windows Store stub (python3) zwraca exit code — pomijany, próbuje dalej
+    5. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
 
     Dzięki temu hooki nie failują gdy Python nie jest jeszcze zainstalowany
     (np. świeży clone przed instalacją) ani gdy python3 to starsza wersja.
+    Homebrew PATH jest dodawany bo hooki Claude Code uruchamiają się w bash
+    który nie ładuje .zshrc/.zprofile — bez tego Homebrew Python jest niewidoczny.
     """
     return (
+        # macOS: Homebrew nie jest w PATH w czystym bashu (hooki Claude Code)
+        f'[ -d /opt/homebrew/bin ] && export PATH="/opt/homebrew/bin:$PATH"; '
+        f'[ -d /usr/local/bin ] && export PATH="/usr/local/bin:$PATH"; '
         f'PY=""; for p in python3.13 python3.12 python3 python; do '
         f"$p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' "
         f"2>/dev/null && PY=$p && break; done; "
