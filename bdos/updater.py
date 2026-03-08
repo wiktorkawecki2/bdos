@@ -1539,10 +1539,23 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
             "Uruchom ręcznie: pip install -e .[all]"
         )
 
-    # 6. Regeneruj
-    regenerate_claude_md()
-    sync_skills_and_commands()
-    report["regenerate"] = "OK"
+    # 6. Regeneruj — jako subprocess żeby użyć NOWEGO kodu po git pull
+    # (w bieżącym procesie Python ma w pamięci stare moduły sprzed pull)
+    r = subprocess.run(
+        [sys.executable, "-m", "bdos.updater", "regenerate"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    if r.returncode == 0:
+        report["regenerate"] = "OK"
+    else:
+        report["regenerate"] = f"Błąd: {r.stderr.strip()[:200]}"
+        # Fallback: spróbuj z bieżącego procesu (lepsze niż nic)
+        try:
+            regenerate_claude_md()
+            sync_skills_and_commands()
+            report["regenerate"] = "OK (fallback)"
+        except Exception as e:
+            report["regenerate"] = f"Błąd regeneracji: {e}"
 
     # 7. Testy (tylko dla developerów)
     cfg_dev = load_config()
