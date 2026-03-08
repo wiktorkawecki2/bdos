@@ -55,21 +55,22 @@ else:
 
 Pokaż użytkownikowi listę:
 
-> Aktualizacja nadpisała pliki, w których miałeś zmiany:
+> Po aktualizacji masz zmiany do przywrócenia:
 >
-> | Plik | Zmiana |
-> |------|--------|
-> | bdos/core/client.py | Dodaj retry 3x przy timeout |
+> | Plik | Zmiana | Status |
+> |------|--------|--------|
+> | bdos/core/client.py | Dodaj retry 3x przy timeout | do wdrożenia |
+> | bdos/engine/query_engine.py | Fix agregacji | już w kodzie ✓ |
 >
-> Chcesz przywrócić te zmiany na nowej wersji kodu?
+> Chcesz przywrócić zmiany które jeszcze nie są w kodzie?
 
-**Jeśli użytkownik się zgodzi**, dla każdego intentu:
+**Intenty ze statusem `already_in_code`** — kod z intentu jest już w aktualnym pliku (deweloper wdrożył tę samą zmianę w releaseie). **Od razu usuń** te intenty z `my/intents.yaml` — nie pytaj użytkownika o reimplementację. Poinformuj: "X zmian było już w nowej wersji — usunięte automatycznie."
+
+**Pozostałe intenty** — jeśli użytkownik się zgodzi, dla każdego:
 
 1. Przeczytaj **nową wersję pliku** (po aktualizacji)
-2. Sprawdź czy nowa wersja **już zawiera** tę funkcjonalność (np. developer dodał ją do nowego release)
-   - **Tak** → poinformuj użytkownika, zaproponuj usunięcie intentu
-   - **Nie** → użyj pola `code` z intentu, aby wstawić snippet w odpowiednie miejsce (`where`)
-3. Po wdrożeniu **każdego** intentu uruchom testy (`python -m pytest tests/ -q`) żeby upewnić się, że nic nie zepsuło
+2. Użyj pola `code` z intentu, aby wstawić snippet w odpowiednie miejsce (`where`)
+3. Po wdrożeniu **każdego** intentu uruchom testy żeby upewnić się, że nic nie zepsuło
 4. Usuń wdrożony intent z `my/intents.yaml`
 
 **Jeśli użytkownik odmówi** — zostaw intenty w pliku. Będą czekać na kolejną sesję.

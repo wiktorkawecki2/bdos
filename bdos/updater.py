@@ -710,20 +710,40 @@ def _read_intents() -> list[dict]:
 
 
 def get_pending_intents() -> list[dict]:
-    """Zwróć WSZYSTKIE intenty po aktualizacji.
+    """Zwróć WSZYSTKIE intenty po aktualizacji z weryfikacją czy już w kodzie.
 
     Intent aktywuje się raz — przy pierwszym update po zapisaniu.
-    Użytkownik decyduje: reimplementuj lub usuń. Potem intent znika.
+    Jeśli kod z intentu już jest w aktualnym pliku (np. deweloper wdrożył
+    tę samą zmianę) → intent dostaje status "already_in_code".
 
     Returns:
-        Lista wszystkich intentów z my/intents.yaml.
+        Lista intentów z my/intents.yaml (z opcjonalnym status).
         Pusta lista jeśli brak intentów lub nie było update'u.
     """
     before, after = _read_update_sha()
     if not before or not after or before == after:
         return []
 
-    return _read_intents()
+    intents = _read_intents()
+
+    for intent in intents:
+        filepath = PROJECT_ROOT / intent.get("file", "")
+        code_snippet = intent.get("code", "")
+        if filepath.exists() and code_snippet:
+            try:
+                content = filepath.read_text(encoding="utf-8")
+                key_lines = [
+                    l.strip() for l in code_snippet.splitlines()
+                    if l.strip() and not l.strip().startswith("#")
+                ]
+                if key_lines:
+                    matches = sum(1 for l in key_lines if l in content)
+                    if matches >= len(key_lines) * 0.7:
+                        intent["status"] = "already_in_code"
+            except Exception:
+                pass
+
+    return intents
 
 
 # --- Regeneracja CLAUDE.md ---

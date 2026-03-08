@@ -143,6 +143,56 @@ def test_pending_intents_returns_all(tmp_my):
     assert pending[1]["file"] == "bdos/cli.py"
 
 
+def test_pending_intents_already_in_code(tmp_my, tmp_path, monkeypatch):
+    """Intent z kodem który już jest w pliku → status already_in_code."""
+    save_update_sha("aaa111", "bbb222")
+
+    # Stwórz "plik core" z kodem
+    bdos_dir = tmp_path / "bdos" / "core"
+    bdos_dir.mkdir(parents=True)
+    (bdos_dir / "client.py").write_text(
+        "def query():\n    for attempt in range(3):\n        return self._client.search(query)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("bdos.updater.PROJECT_ROOT", tmp_path)
+
+    intents = [{
+        "file": "bdos/core/client.py",
+        "goal": "Retry 3x",
+        "code": "for attempt in range(3):\n    return self._client.search(query)",
+    }]
+    (tmp_my / "intents.yaml").write_text(
+        yaml.dump(intents, allow_unicode=True), encoding="utf-8"
+    )
+
+    pending = get_pending_intents()
+    assert len(pending) == 1
+    assert pending[0].get("status") == "already_in_code"
+
+
+def test_pending_intents_not_in_code(tmp_my, tmp_path, monkeypatch):
+    """Intent z kodem którego NIE ma w pliku → brak statusu."""
+    save_update_sha("aaa111", "bbb222")
+
+    bdos_dir = tmp_path / "bdos" / "core"
+    bdos_dir.mkdir(parents=True)
+    (bdos_dir / "client.py").write_text("def query():\n    pass\n", encoding="utf-8")
+    monkeypatch.setattr("bdos.updater.PROJECT_ROOT", tmp_path)
+
+    intents = [{
+        "file": "bdos/core/client.py",
+        "goal": "Retry 3x",
+        "code": "for attempt in range(3):\n    return self._client.search(query)",
+    }]
+    (tmp_my / "intents.yaml").write_text(
+        yaml.dump(intents, allow_unicode=True), encoding="utf-8"
+    )
+
+    pending = get_pending_intents()
+    assert len(pending) == 1
+    assert "status" not in pending[0]
+
+
 def test_pending_intents_no_sha_file(tmp_my):
     """Brak pliku SHA → pusta lista."""
     intents = [{"file": "bdos/core/client.py", "goal": "Retry"}]
