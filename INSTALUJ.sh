@@ -41,6 +41,7 @@ else
     exit 1
 fi
 
+
 MIN_MINOR=12  # wymagany Python 3.12+
 
 # --- Znajdz najlepszy Python (Homebrew > systemowy) ---

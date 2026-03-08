@@ -26,7 +26,7 @@ winget --version >nul 2>&1
 if %errorlevel% neq 0 goto :nogitwinget
 
 echo  Instaluje Git automatycznie (winget)...
-winget install Git.Git --accept-package-agreements --accept-source-agreements --silent
+winget install Git.Git --source winget --accept-package-agreements --accept-source-agreements --silent
 if %errorlevel% equ 0 (
     echo.
     echo  [OK] Git zainstalowany
@@ -88,7 +88,7 @@ echo.
 set "PY_INSTALLED=0"
 for %%V in (3.13 3.12) do (
     if "!PY_INSTALLED!"=="0" (
-        winget install Python.Python.%%V --accept-package-agreements --accept-source-agreements --silent >nul 2>&1
+        winget install Python.Python.%%V --source winget --accept-package-agreements --accept-source-agreements --silent >nul 2>&1
         if !errorlevel! equ 0 set "PY_INSTALLED=1"
     )
 )
