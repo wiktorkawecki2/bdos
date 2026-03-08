@@ -907,16 +907,18 @@ def _python_cmd(module: str) -> str:
     """Komenda do uruchomienia modułu Pythona.
 
     Generuje shell wrapper który:
-    1. Próbuje python3, potem python — sprawdzając --version (nie tylko PATH)
-    2. Windows Store stub (python3) zwraca exit 49 — pomijany, próbuje python
-    3. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
+    1. Próbuje python3.13, python3.12, python3, python — z weryfikacją wersji >= 3.12
+    2. Na macOS systemowe python3 (3.9) jest pomijane, Homebrew python3.12 wygrywwa
+    3. Windows Store stub (python3) zwraca exit code — pomijany, próbuje dalej
+    4. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
 
     Dzięki temu hooki nie failują gdy Python nie jest jeszcze zainstalowany
-    (np. świeży clone przed instalacją) ani gdy python3 to Windows Store stub.
+    (np. świeży clone przed instalacją) ani gdy python3 to starsza wersja.
     """
     return (
-        f'PY=""; python3 --version >/dev/null 2>&1 && PY=python3 '
-        f"|| {{ python --version >/dev/null 2>&1 && PY=python; }}; "
+        f'PY=""; for p in python3.13 python3.12 python3 python; do '
+        f"$p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' "
+        f"2>/dev/null && PY=$p && break; done; "
         f'[ -z "$PY" ] && exit 0; '
         f"$PY -m {module}"
     )
