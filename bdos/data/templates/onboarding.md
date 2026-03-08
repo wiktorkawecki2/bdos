@@ -4,6 +4,16 @@ Cześć! Ten dokument przeprowadzi Cię krok po kroku przez instalację i konfig
 
 ---
 
+### Potrzebujesz pomocy?
+
+Jeśli na którymkolwiek etapie pojawi się problem — wklej tę instrukcję (PDF) do Claude wraz z informacją, na którym kroku utknąłeś, i dołącz screenshot błędu. Claude przeanalizuje Twoją konkretną sytuację i pomoże ją rozwiązać.
+
+W razie czego napisz na kanale **#support** na Discordzie.
+
+> **Bezpieczeństwo:** Nigdy nie wklejaj swoich credentials (Client ID, Client Secret, Developer Token, Refresh Token) do okna Claude AI ani Claude Code. Credentials uzupełniasz wyłącznie ręcznie w pliku `credentials.yaml` — instalator otworzy go w edytorze tekstu.
+
+---
+
 ## 1. Skąd wziąć credentials
 
 Żeby BDOS mógł łączyć się z Google Ads, potrzebujesz **3 danych** (credentials), które sam pobierzesz z Google. Czwarta (Refresh Token) generuje się automatycznie.
@@ -100,7 +110,7 @@ Po założeniu konta na GitHub wypełnij krótki formularz, żebyśmy mogli nada
 
 W formularzu podajesz:
 
-- **Adres email** z którego zostało dokonane zamówienie BDOS.ai
+- **Adres email,** z którego zostało dokonane zamówienie BDOS.ai
 - **Login z GitHub** (widoczny na profilu) — np. wpisz `andrzejkowalski` jeśli Twój link to `github.com/andrzejkowalski`
 
 ### Zaakceptuj zaproszenie do repozytorium
@@ -145,6 +155,11 @@ W nowym terminalu wklej (każdą komendę osobno, zatwierdź Enterem):
 
 ```
 winget install GitHub.cli --source winget
+```
+
+Po instalacji wklej:
+
+```
 gh auth login
 ```
 
@@ -163,7 +178,13 @@ Wklej w terminal (każdą komendę osobno, zatwierdź Enterem):
 
 ```
 git clone https://github.com/liveads-pl/BDOS-AI.git
+```
+
+```
 cd BDOS-AI
+```
+
+```
 INSTALUJ.bat
 ```
 
@@ -194,6 +215,9 @@ Po instalacji wklej te dwie komendy — aktywują Homebrew w terminalu (wystarcz
 
 ```
 echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+```
+
+```
 eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
@@ -213,6 +237,13 @@ Wklej w terminal (każdą komendę osobno, zatwierdź Enterem):
 
 ```
 curl -sS https://webi.sh/gh | sh
+```
+
+Po zakończeniu **zamknij terminal i otwórz nowy** (żeby komenda `gh` była dostępna).
+
+W nowym terminalu wklej:
+
+```
 gh auth login
 ```
 
@@ -231,7 +262,13 @@ Wklej w terminal (każdą komendę osobno, zatwierdź Enterem):
 
 ```
 git clone https://github.com/liveads-pl/BDOS-AI.git
+```
+
+```
 cd BDOS-AI
+```
+
+```
 bash INSTALUJ.sh
 ```
 
@@ -256,7 +293,7 @@ Nie musisz rozumieć każdego kroku — instalator zrobi wszystko sam. Dla orien
 7. **Uruchamia Claude Code** — po zakończeniu instalator od razu odpala Claude Code. Przy pierwszym uruchomieniu zobaczysz kilka ekranów konfiguracyjnych:
    - **Wybór motywu** (theme) — wybierz jaki Ci się podoba
    - **Autoryzacja** — zaloguj się kontem Claude (Pro)
-   - **Ostrzeżenie że Claude może popełniać błędy** — potwierdź
+   - **Ostrzeżenie, że Claude może popełniać błędy** — potwierdź
    - **Czy ufasz temu folderowi?** — potwierdź (to folder BDOS, jest bezpieczny)
    - Po przejściu tych kroków napisz **"Dodaj konto"** żeby podpiąć swoje konta Google Ads
 
@@ -290,10 +327,13 @@ Po zapisaniu pliku otwórz terminal, wejdź do katalogu BDOS-AI i wpisz `bdos au
 
 ## 4. Jak zacząć pracę
 
-Po zainstalowaniu — za każdym razem gdy chcesz pracować z BDOS, otwierasz terminal i wpisujesz:
+Po zainstalowaniu — za każdym razem, gdy chcesz pracować z BDOS, otwierasz terminal i wpisujesz:
 
 ```
 cd BDOS-AI
+```
+
+```
 claude
 ```
 
@@ -314,7 +354,7 @@ Przykładowe komendy (piszesz po polsku):
 
 BDOS AI to narzędzie wspomagające — nie autonomiczny system. Traktuj go jak bardzo zdolnego asystenta.
 
-- **Weryfikuj zmiany przed zatwierdzeniem** — system domyślnie pokazuje co zamierza zrobić i pyta o zgodę, ale Twoją odpowiedzialnością jest sprawdzenie, czy zmiana jest prawidłowa
+- **Weryfikuj zmiany przed zatwierdzeniem** — system domyślnie pokazuje, co zamierza zrobić i pyta o zgodę, ale Twoją odpowiedzialnością jest sprawdzenie, czy zmiana jest prawidłowa
 - **Chroń plik credentials.yaml** — zawiera Twoje klucze dostępu do Google Ads. Nie udostępniaj go nikomu i nie wklejaj jego zawartości w czaty ani maile
 - **Credentials przechowywane są lokalnie** — plik credentials.yaml znajduje się na Twoim komputerze w katalogu ~/.bdos/ i jest chroniony uprawnieniami systemowymi
 

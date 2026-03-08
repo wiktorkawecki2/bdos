@@ -671,6 +671,9 @@ class BdosPdf(FPDF):
                 total = heading_h + section_h
                 if total < 120:  # sekcja mieści się na stronie → nie dziel
                     self._ensure_space(total)
+                else:
+                    # Duża sekcja — nie mieści się, ale nagłówek nie może być osierocony
+                    self._ensure_space(heading_h + min(section_h, 50))
                 self.heading(self._strip_md(m.group(2)), level=level)
                 i += 1
                 continue

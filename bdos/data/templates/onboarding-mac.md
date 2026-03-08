@@ -10,6 +10,8 @@ Jeśli na którymkolwiek etapie pojawi się problem — wklej tę instrukcję (P
 
 W razie czego napisz na kanale **#support** na Discordzie.
 
+> **Bezpieczeństwo:** Nigdy nie wklejaj swoich credentials (Client ID, Client Secret, Developer Token, Refresh Token) do okna Claude AI ani Claude Code. Credentials uzupełniasz wyłącznie ręcznie w pliku `credentials.yaml` — instalator otworzy go w edytorze tekstu.
+
 ---
 
 ## 1. Skąd wziąć credentials
@@ -100,13 +102,15 @@ GitHub to serwis, z którego BDOS pobiera aktualizacje. Potrzebujesz darmowego k
 
 ### Wypełnij formularz rejestracyjny
 
+Bez tego kroku nie otrzymasz dostępu do repozytorium — `git clone` w punkcie 3 nie zadziała.
+
 Po założeniu konta na GitHub wypełnij krótki formularz, żebyśmy mogli nadać Ci dostęp:
 
 **https://docs.google.com/forms/d/e/1FAIpQLSd2IVtsq220lAhS0tVA_cT2LBeF-5CwEt6T_Xcr088h5XBztQ/viewform**
 
 W formularzu podajesz:
 
-- **Adres email** z którego zostało dokonane zamówienie BDOS.ai
+- **Adres email,** z którego zostało dokonane zamówienie BDOS.ai
 - **Login z GitHub** (widoczny na profilu) — np. wpisz `andrzejkowalski` jeśli Twój link to `github.com/andrzejkowalski`
 
 ### Zaakceptuj zaproszenie do repozytorium
@@ -131,9 +135,9 @@ Jeśli nie masz jeszcze tych danych — wróć do punktu 1 i przejdź go krok po
 
 Otwórz terminal: naciśnij **Cmd + Spacja**, wpisz **Terminal** i naciśnij Enter.
 
-**Krok 1: Zainstaluj Homebrew**
+### Krok 1: Zainstaluj Homebrew
 
-Homebrew to menedżer pakietów na Maca — potrzebny do instalacji BDOS. Wklej w terminal:
+Homebrew to menedżer pakietów na Maca — potrzebny do instalacji BDOS. Wklej w terminal i naciśnij Enter:
 
 ```
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -141,16 +145,19 @@ Homebrew to menedżer pakietów na Maca — potrzebny do instalacji BDOS. Wklej 
 
 Terminal poprosi o hasło do Maca — wpisz je (nie będzie widoczne) i naciśnij Enter. Instalacja trwa 2-5 minut.
 
-Po instalacji wklej te dwie komendy — aktywują Homebrew w terminalu (wystarczy zrobić to raz):
+Po instalacji wklej każdą komendę osobno i naciśnij Enter — aktywują Homebrew w terminalu (wystarczy zrobić to raz):
 
 ```
 echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+```
+
+```
 eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
-**Krok 2: Zainstaluj Git**
+### Krok 2: Zainstaluj Git
 
-Wklej w terminal:
+Wklej w terminal i naciśnij Enter:
 
 ```
 xcode-select --install
@@ -158,9 +165,9 @@ xcode-select --install
 
 Pojawi się okno systemowe — kliknij **Zainstaluj** (Install). **Trwa ok. 6 minut** — na świeżym Macu nawet 15+ minut. Poczekaj aż się zakończy.
 
-**Krok 3: Zaloguj się do GitHub**
+### Krok 3: Zaloguj się do GitHub
 
-Wklej w terminal:
+Wklej w terminal i naciśnij Enter:
 
 ```
 curl -sS https://webi.sh/gh | sh
@@ -168,7 +175,7 @@ curl -sS https://webi.sh/gh | sh
 
 Po zakończeniu **zamknij terminal i otwórz nowy** (żeby komenda `gh` była dostępna).
 
-W nowym terminalu wklej:
+W nowym terminalu wklej i naciśnij Enter:
 
 ```
 gh auth login
@@ -183,13 +190,19 @@ Pojawią się pytania (odpowiadaj strzałkami i Enterem):
 5. Skopiuj wyświetlony kod, naciśnij Enter — otworzy się przeglądarka
 6. Wklej kod w przeglądarce i zatwierdź dostęp
 
-**Krok 4: Pobierz i zainstaluj BDOS**
+### Krok 4: Pobierz i zainstaluj BDOS
 
-Wklej w terminal (każdą komendę osobno, zatwierdź Enterem):
+Wklej każdą komendę osobno i naciśnij Enter:
 
 ```
 git clone https://github.com/liveads-pl/BDOS-AI.git
+```
+
+```
 cd BDOS-AI
+```
+
+```
 bash INSTALUJ.sh
 ```
 
@@ -212,7 +225,7 @@ Nie musisz rozumieć każdego kroku — instalator zrobi wszystko sam. Dla orien
 7. **Uruchamia Claude Code** — po zakończeniu instalator od razu odpala Claude Code. Przy pierwszym uruchomieniu zobaczysz kilka ekranów konfiguracyjnych:
    - **Wybór motywu** (theme) — wybierz jaki Ci się podoba
    - **Autoryzacja** — zaloguj się kontem Claude (Pro)
-   - **Ostrzeżenie że Claude może popełniać błędy** — potwierdź
+   - **Ostrzeżenie, że Claude może popełniać błędy** — potwierdź
    - **Czy ufasz temu folderowi?** — potwierdź (to folder BDOS, jest bezpieczny)
    - Po przejściu tych kroków napisz **"Dodaj konto"** żeby podpiąć swoje konta Google Ads
 
@@ -240,23 +253,33 @@ Po zapisaniu pliku otwórz terminal, wejdź do katalogu BDOS-AI i wpisz `bdos au
 
 ## 4. Jak zacząć pracę
 
-Po zainstalowaniu — za każdym razem gdy chcesz pracować z BDOS, otwierasz terminal i wpisujesz:
+Po zainstalowaniu — za każdym razem, gdy chcesz pracować z BDOS, otwórz terminal i wklej każdą komendę osobno (naciśnij Enter po każdej):
 
 ```
 cd BDOS-AI
+```
+
+```
 claude
 ```
 
 To uruchamia Claude Code z BDOS. Piszesz po polsku, a system odpowiada i wykonuje operacje na Twoich kontach Google Ads.
 
-Przykładowe komendy (piszesz po polsku):
+### Co potrafi BDOS
 
-- **"Pokaż moje konta"** — lista podpiętych kont Google Ads
-- **"Zdiagnozuj konto"** — analiza kondycji kampanii, wyniki, problemy
-- **"Jakie frazy marnują budżet?"** — analiza wyszukiwanych haseł
-- **"Porównaj wyniki tego tygodnia z poprzednim"** — porównanie okresów
-- **"Podnieś budżet kampanii Brand o 20%"** — zmiana budżetu
-- **"Wyklucz frazy: darmowe, torrent"** — negatywne słowa kluczowe
+| Komenda | Co robi |
+|---------|---------|
+| **"Pokaż moje konta"** | Lista podpiętych kont Google Ads |
+| **"Dodaj konto"** | Podpięcie nowego konta Google Ads |
+| **"Zdiagnozuj konto"** | Analiza kondycji kampanii — wyniki, problemy, rekomendacje |
+| **"Skonfiguruj konto"** | Ustawienie reguł, celów i KPI dla konta |
+| **"Stwórz kampanię"** | Tworzenie kampanii Search, PMax, Shopping, reklam RSA, słów kluczowych |
+| **"Zmień budżet / wstrzymaj / wyklucz frazy"** | Zarządzanie kampaniami — budżety, statusy, wykluczenia |
+| **"Strategia kampanii"** | Analiza bid strategy, skalowanie, optymalizacja |
+| **"Zbadaj słowa kluczowe"** | Propozycje fraz, wolumeny wyszukiwań, stawki CPC |
+| **"Co się zmieniło na koncie?"** | Historia zmian — kto, co i kiedy zmienił |
+| **"Analiza cen"** | Wpływ cen produktów na wyniki kampanii |
+| **"Wygeneruj raport PDF"** | Raport z danymi kampanii w formacie PDF |
 
 ---
 
@@ -264,7 +287,7 @@ Przykładowe komendy (piszesz po polsku):
 
 BDOS AI to narzędzie wspomagające — nie autonomiczny system. Traktuj go jak bardzo zdolnego asystenta.
 
-- **Weryfikuj zmiany przed zatwierdzeniem** — system domyślnie pokazuje co zamierza zrobić i pyta o zgodę, ale Twoją odpowiedzialnością jest sprawdzenie, czy zmiana jest prawidłowa
+- **Weryfikuj zmiany przed zatwierdzeniem** — system domyślnie pokazuje, co zamierza zrobić i pyta o zgodę, ale Twoją odpowiedzialnością jest sprawdzenie, czy zmiana jest prawidłowa
 - **Chroń plik credentials.yaml** — zawiera Twoje klucze dostępu do Google Ads. Nie udostępniaj go nikomu i nie wklejaj jego zawartości w czaty ani maile
 - **Credentials przechowywane są lokalnie** — plik credentials.yaml znajduje się na Twoim komputerze w katalogu ~/.bdos/ i jest chroniony uprawnieniami systemowymi
 
