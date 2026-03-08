@@ -710,42 +710,20 @@ def _read_intents() -> list[dict]:
 
 
 def get_pending_intents() -> list[dict]:
-    """Zwróć intenty wymagające re-aplikacji (pliki zmienione w ostatnim update).
+    """Zwróć WSZYSTKIE intenty po aktualizacji.
+
+    Intent aktywuje się raz — przy pierwszym update po zapisaniu.
+    Użytkownik decyduje: reimplementuj lub usuń. Potem intent znika.
 
     Returns:
-        Lista intentów których plik pojawił się w git diff between before/after SHA.
-        Pusta lista jeśli brak SHA, brak intentów lub brak overlapu.
+        Lista wszystkich intentów z my/intents.yaml.
+        Pusta lista jeśli brak intentów lub nie było update'u.
     """
     before, after = _read_update_sha()
     if not before or not after or before == after:
         return []
 
-    intents = _read_intents()
-    if not intents:
-        return []
-
-    # Git diff — lista zmienionych plików między SHA
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--name-only", before, after],
-            capture_output=True, text=True, cwd=PROJECT_ROOT,
-        )
-        if result.returncode != 0:
-            return []
-        changed_files = set(result.stdout.strip().splitlines())
-    except FileNotFoundError:
-        return []
-
-    # Overlap: intenty których plik jest w liście zmienionych
-    pending = []
-    for intent in intents:
-        intent_file = intent.get("file", "")
-        # Normalizuj separatory (Windows → Unix)
-        intent_file_norm = intent_file.replace("\\", "/")
-        if intent_file_norm in changed_files:
-            pending.append(intent)
-
-    return pending
+    return _read_intents()
 
 
 # --- Regeneracja CLAUDE.md ---

@@ -125,12 +125,10 @@ def test_read_intents_not_a_list(tmp_my):
 
 # --- get_pending_intents ---
 
-def test_pending_intents_with_overlap(tmp_my, monkeypatch):
-    """Intenty z overlapem → zwraca pending."""
-    # SHA
+def test_pending_intents_returns_all(tmp_my):
+    """Po update (różne SHA) → zwraca WSZYSTKIE intenty."""
     save_update_sha("aaa111", "bbb222")
 
-    # Intenty
     intents = [
         {"file": "bdos/core/client.py", "goal": "Retry"},
         {"file": "bdos/cli.py", "goal": "Nowa komenda"},
@@ -139,32 +137,10 @@ def test_pending_intents_with_overlap(tmp_my, monkeypatch):
         yaml.dump(intents, allow_unicode=True), encoding="utf-8"
     )
 
-    # Mock git diff — tylko client.py się zmienił
-    mock_result = MagicMock()
-    mock_result.returncode = 0
-    mock_result.stdout = "bdos/core/client.py\nbdos/startup.py\n"
-    monkeypatch.setattr("bdos.updater.subprocess.run", lambda *a, **kw: mock_result)
-
     pending = get_pending_intents()
-    assert len(pending) == 1
+    assert len(pending) == 2
     assert pending[0]["file"] == "bdos/core/client.py"
-
-
-def test_pending_intents_no_overlap(tmp_my, monkeypatch):
-    """Intenty bez overlapu → pusta lista."""
-    save_update_sha("aaa111", "bbb222")
-
-    intents = [{"file": "bdos/core/client.py", "goal": "Retry"}]
-    (tmp_my / "intents.yaml").write_text(
-        yaml.dump(intents, allow_unicode=True), encoding="utf-8"
-    )
-
-    mock_result = MagicMock()
-    mock_result.returncode = 0
-    mock_result.stdout = "bdos/startup.py\nbdos/cli.py\n"
-    monkeypatch.setattr("bdos.updater.subprocess.run", lambda *a, **kw: mock_result)
-
-    assert get_pending_intents() == []
+    assert pending[1]["file"] == "bdos/cli.py"
 
 
 def test_pending_intents_no_sha_file(tmp_my):
