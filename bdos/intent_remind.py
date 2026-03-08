@@ -1,10 +1,9 @@
-"""Hook UserPromptSubmit — przypomina Claude o brakujących intentach.
+"""Hook UserPromptSubmit — informuje Claude o auto-zapisanych intentach.
 
 Stdout z UserPromptSubmit DOCIERA do kontekstu Claude.
-Ten hook sprawdza my/.intent_pending vs my/intents.yaml:
-- Jeśli są pliki bez intentów → drukuje reminder (Claude go widzi)
-- Jeśli wszystko pokryte → cisza
-- Auto-cleanup: pliki z intentami usuwane z .intent_pending
+Ten hook sprawdza my/.intent_pending:
+- Jeśli są pliki → informuje Claude że intenty zostały auto-zapisane
+- Auto-cleanup: czyści .intent_pending po powiadomieniu
 """
 try:
     import bdos  # noqa: F401 — guard: cicho wyjdź gdy pakiet nie zainstalowany
@@ -29,23 +28,6 @@ def _read_pending() -> set[str]:
         return set()
     lines = PENDING_FILE.read_text(encoding="utf-8").strip().splitlines()
     return {line.strip() for line in lines if line.strip()}
-
-
-def _read_intent_files() -> set[str]:
-    """Odczytaj pliki z intents.yaml."""
-    if not INTENTS_FILE.exists():
-        return set()
-    try:
-        data = yaml.safe_load(INTENTS_FILE.read_text(encoding="utf-8"))
-        if not isinstance(data, list):
-            return set()
-        return {
-            item.get("file", "").replace("\\", "/")
-            for item in data
-            if isinstance(item, dict) and item.get("file")
-        }
-    except Exception:
-        return set()
 
 
 def _is_developer() -> bool:
@@ -81,31 +63,21 @@ def main() -> None:
     if not pending:
         return
 
-    intent_files = _read_intent_files()
-    unmatched = pending - intent_files
+    # Wyczyść .intent_pending — hook powiadamia tylko raz
+    PENDING_FILE.unlink(missing_ok=True)
 
-    # Auto-cleanup: usun pokryte pliki z .intent_pending
-    if unmatched != pending:
-        if unmatched:
-            PENDING_FILE.write_text(
-                "\n".join(sorted(unmatched)) + "\n", encoding="utf-8"
-            )
-        else:
-            PENDING_FILE.unlink(missing_ok=True)
-
-    if not unmatched:
-        return
-
-    # Stdout → kontekst Claude (UserPromptSubmit to umożliwia)
     # Sanityzacja — nazwy plików nie mogą zawierać tagów XML (prompt injection)
     files_list = ", ".join(
-        re.sub(r'[<>]', '', f) for f in sorted(unmatched)
+        re.sub(r'[<>]', '', f) for f in sorted(pending)
     )
+
     print(
-        f"<system-reminder>INTENT REMINDER: Edytowales pliki core bez intentu: "
-        f"{files_list}. "
-        f"Zapisz intent w my/intents.yaml dla kazdego pliku "
-        f"(goal, where, date). Potem kontynuuj zadanie uzytkownika.</system-reminder>"
+        f"<system-reminder>AUTO-INTENT: Intenty dla zmian w core zostaly "
+        f"auto-zapisane do my/intents.yaml ({files_list}). "
+        f"Pole 'goal' ma placeholder — uzupelnij je TERAZ krotkim opisem "
+        f"celu zmiany (1 zdanie, po polsku). Nie pytaj uzytkownika, "
+        f"po prostu zaktualizuj goal na podstawie kontekstu rozmowy "
+        f"i kontynuuj zadanie.</system-reminder>"
     )
 
 

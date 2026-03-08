@@ -244,11 +244,16 @@ bdos/
 
 ## Intenty — śledzenie zmian w core
 
-Gdy edytujesz plik w `bdos/` (core), hook PostToolUse przypomni: **zapisz intent**.
+Intenty zapisują zmiany w plikach `bdos/` (core) żeby przetrwały aktualizację. **Intenty zapisują się automatycznie** — hook PostToolUse wykrywa edycje core i zapisuje intent z kodem.
 
-**Kiedy zapisywać:** Edycja pliku w `bdos/` → tak. Edycja pliku w `my/`, `tests/`, `.claude/` → nie.
+**Co robi hook automatycznie:**
+- Wykrywa Edit/Write na plikach w `bdos/`
+- Zapisuje intent do `my/intents.yaml` z kodem ze zmiany (`new_string` lub `content`)
+- Pole `goal` ma placeholder — **uzupełnij je** krótkim opisem celu zmiany (1 zdanie)
 
-**Tryb developera:** Jeśli `my/config.yaml` zawiera `developer: true`, intenty są wyłączone (zmiany core idą w git).
+**Twoja jedyna odpowiedzialność:** Gdy hook UserPromptSubmit poinformuje Cię o auto-zapisanym intencie → **uzupełnij pole `goal`** na podstawie kontekstu rozmowy. Nie pytaj użytkownika — po prostu zaktualizuj i kontynuuj.
+
+**Wyłączone dla:** developer mode (`my/config.yaml` → `developer: true`) i fork mode — tam zmiany core idą w git.
 
 **Format `my/intents.yaml`:**
 ```yaml
@@ -265,15 +270,8 @@ Gdy edytujesz plik w `bdos/` (core), hook PostToolUse przypomni: **zapisz intent
             else:
                 raise
   date: "2026-02-25"
+  auto: true
 ```
-
-**Zasady:**
-- Pisz **CEL** (co zmiana robi), nie opis kodu
-- Jeden intent per zmieniony plik (jeśli edytujesz 2 pliki w `bdos/` → 2 intenty)
-- `where` = miejsce w kodzie (funkcja, klasa, sekcja)
-- `code` = **dokładny snippet kodu** do wstawienia (OBOWIĄZKOWE — bez niego reimplementacja jest zgadywaniem)
-- Jeśli intent już istnieje dla tego pliku — **zaktualizuj** go, nie dodawaj nowego
-- Jeśli zmiana jest trywialna (fix literówki, formatting) — nie zapisuj intentu
 
 ### Pending intents — ponowne wdrożenie
 

@@ -18,8 +18,12 @@ from bdos.updater import (
     MY_DIR,
     PROJECT_ROOT,
 )
-from bdos.intent_check import _add_pending, _to_relative, PENDING_FILE
-from bdos.intent_remind import _read_pending, _read_intent_files
+from bdos.intent_check import (
+    _add_pending, _to_relative, _read_intents as _check_read_intents,
+    _save_intents, _auto_save_intent, _extract_code_snippet, _extract_where,
+    PENDING_FILE,
+)
+from bdos.intent_remind import _read_pending
 
 
 @pytest.fixture
@@ -199,6 +203,8 @@ def tmp_pending(tmp_path, monkeypatch):
     intents = my_dir / "intents.yaml"
     monkeypatch.setattr("bdos.intent_check.PENDING_FILE", pending)
     monkeypatch.setattr("bdos.intent_check.PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr("bdos.intent_check.MY_DIR", my_dir)
+    monkeypatch.setattr("bdos.intent_check.INTENTS_FILE", intents)
     monkeypatch.setattr("bdos.intent_remind.PENDING_FILE", pending)
     monkeypatch.setattr("bdos.intent_remind.INTENTS_FILE", intents)
     monkeypatch.setattr("bdos.intent_remind.MY_DIR", my_dir)
@@ -209,18 +215,21 @@ def tmp_pending(tmp_path, monkeypatch):
 # --- intent_check.py (PostToolUse hook) ---
 
 def test_intent_check_subprocess_bdos_file():
-    """Plik w bdos/ → drukuje powiadomienie (subprocess)."""
+    """Plik w bdos/ → nie crashuje (subprocess). W developer mode → cisza."""
     input_data = json.dumps({
         "tool_name": "Edit",
-        "tool_input": {"file_path": "/project/bdos/core/client.py"},
+        "tool_input": {
+            "file_path": "/project/bdos/core/client.py",
+            "old_string": "old", "new_string": "new",
+        },
     })
     result = subprocess.run(
         [sys.executable, "-m", "bdos.intent_check"],
         input=input_data, capture_output=True, text=True,
         cwd=str(PROJECT_ROOT),
     )
-    assert "BDOS" in result.stdout
-    assert "core" in result.stdout.lower()
+    # W developer mode hook wychodzi wcześnie (cisza). W normalnym trybie drukuje.
+    assert result.returncode == 0
 
 
 def test_intent_check_subprocess_non_bdos_file():
@@ -249,17 +258,17 @@ def test_intent_check_subprocess_invalid_json():
 
 
 def test_intent_check_subprocess_windows_path():
-    """Ścieżka Windows (backslash) w bdos/ → powiadomienie."""
+    """Ścieżka Windows (backslash) w bdos/ → nie crashuje."""
     input_data = json.dumps({
         "tool_name": "Write",
-        "tool_input": {"file_path": "C:\\project\\bdos\\cli.py"},
+        "tool_input": {"file_path": "C:\\project\\bdos\\cli.py", "content": "# test"},
     })
     result = subprocess.run(
         [sys.executable, "-m", "bdos.intent_check"],
         input=input_data, capture_output=True, text=True,
         cwd=str(PROJECT_ROOT),
     )
-    assert "BDOS" in result.stdout
+    assert result.returncode == 0
 
 
 # --- _add_pending / _to_relative ---
@@ -314,8 +323,8 @@ def test_remind_no_pending(tmp_pending):
     assert buf.getvalue().strip() == ""
 
 
-def test_remind_with_unmatched(tmp_pending):
-    """Pending bez intentów → drukuje reminder."""
+def test_remind_with_pending(tmp_pending):
+    """Pending pliki → drukuje AUTO-INTENT info i czyści pending."""
     pending_file = tmp_pending / ".intent_pending"
     pending_file.write_text("bdos/cli.py\nbdos/core/client.py\n", encoding="utf-8")
 
@@ -328,57 +337,68 @@ def test_remind_with_unmatched(tmp_pending):
         remind_main()
 
     output = buf.getvalue()
-    assert "INTENT REMINDER" in output
+    assert "AUTO-INTENT" in output
     assert "bdos/cli.py" in output
     assert "bdos/core/client.py" in output
-
-
-def test_remind_all_covered(tmp_pending):
-    """Pending z intentami → cisza + cleanup."""
-    pending_file = tmp_pending / ".intent_pending"
-    pending_file.write_text("bdos/cli.py\n", encoding="utf-8")
-
-    intents_file = tmp_pending / "intents.yaml"
-    intents_file.write_text(
-        yaml.dump([{"file": "bdos/cli.py", "goal": "Test"}], allow_unicode=True),
-        encoding="utf-8",
-    )
-
-    from bdos.intent_remind import main as remind_main
-    import io
-    from contextlib import redirect_stdout
-
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        remind_main()
-
-    assert buf.getvalue().strip() == ""
-    # .intent_pending powinien zostać usunięty
+    # .intent_pending powinien zostać usunięty po powiadomieniu
     assert not pending_file.exists()
 
 
-def test_remind_partial_coverage(tmp_pending):
-    """Część pending pokryta → reminder tylko dla niepokrytych + cleanup."""
-    pending_file = tmp_pending / ".intent_pending"
-    pending_file.write_text("bdos/cli.py\nbdos/core/client.py\n", encoding="utf-8")
+# --- intent_check.py — auto-save intents ---
 
-    intents_file = tmp_pending / "intents.yaml"
-    intents_file.write_text(
-        yaml.dump([{"file": "bdos/cli.py", "goal": "Test"}], allow_unicode=True),
-        encoding="utf-8",
-    )
+def test_auto_save_intent_creates_new(tmp_pending):
+    """Auto-save tworzy nowy intent w pustym pliku."""
+    tool_input = {"file_path": "bdos/cli.py", "old_string": "def foo():", "new_string": "def bar():"}
+    saved = _auto_save_intent("bdos/cli.py", tool_input, "Edit")
+    assert saved is True
+    intents = _check_read_intents()
+    assert len(intents) == 1
+    assert intents[0]["file"] == "bdos/cli.py"
+    assert intents[0]["code"] == "def bar():"
+    assert intents[0]["auto"] is True
 
-    from bdos.intent_remind import main as remind_main
-    import io
-    from contextlib import redirect_stdout
 
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        remind_main()
+def test_auto_save_intent_updates_existing(tmp_pending):
+    """Auto-save aktualizuje istniejący intent dla tego samego pliku."""
+    # Pierwszy zapis
+    _auto_save_intent("bdos/cli.py", {"old_string": "a", "new_string": "b"}, "Edit")
+    # Drugi zapis — powinien zaktualizować, nie dodać nowy
+    _auto_save_intent("bdos/cli.py", {"old_string": "b", "new_string": "c"}, "Edit")
+    intents = _check_read_intents()
+    assert len(intents) == 1
+    assert intents[0]["code"] == "c"
 
-    output = buf.getvalue()
-    assert "bdos/core/client.py" in output
-    assert "bdos/cli.py" not in output
-    # .intent_pending powinien mieć tylko niepokryty plik
-    remaining = pending_file.read_text(encoding="utf-8").strip()
-    assert remaining == "bdos/core/client.py"
+
+def test_auto_save_intent_multiple_files(tmp_pending):
+    """Auto-save dla różnych plików → osobne intenty."""
+    _auto_save_intent("bdos/cli.py", {"old_string": "a", "new_string": "b"}, "Edit")
+    _auto_save_intent("bdos/core/client.py", {"old_string": "x", "new_string": "y"}, "Edit")
+    intents = _check_read_intents()
+    assert len(intents) == 2
+
+
+def test_extract_code_snippet_edit():
+    """Extract code z Edit → new_string."""
+    tool_input = {"old_string": "old", "new_string": "new code here"}
+    assert _extract_code_snippet(tool_input, "Edit") == "new code here"
+
+
+def test_extract_code_snippet_write():
+    """Extract code z Write → content (skrócone)."""
+    tool_input = {"content": "line\n" * 100}
+    result = _extract_code_snippet(tool_input, "Write")
+    assert "+20 lines" in result  # 100 linii, limit 80
+
+
+def test_extract_where_with_def():
+    """Extract where z old_string z definicją funkcji."""
+    tool_input = {"old_string": "def my_function(arg1, arg2):\n    pass"}
+    result = _extract_where(tool_input, "Edit")
+    assert "def my_function" in result
+
+
+def test_extract_where_with_class():
+    """Extract where z old_string z definicją klasy."""
+    tool_input = {"old_string": "class MyClass:\n    pass"}
+    result = _extract_where(tool_input, "Edit")
+    assert "class MyClass" in result

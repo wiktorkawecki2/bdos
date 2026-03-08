@@ -246,6 +246,25 @@ def _build_geo_operations(campaign_rn: str, geo_targets: list[str]) -> list:
     return ops
 
 
+def _verify_campaign_geo(ctx, campaign_id: str) -> dict | None:
+    """Sprawdź czy kampania ma geo targeting. Zwraca warning dict jeśli brak."""
+    cid = _cid(ctx)
+    rows = ctx.client.query(
+        "SELECT campaign_criterion.location.geo_target_constant, campaign.id "
+        "FROM campaign_criterion "
+        f"WHERE campaign.id = {campaign_id} "
+        "AND campaign_criterion.type = 'LOCATION' "
+        "LIMIT 1",
+        cid,
+    )
+    if not rows:
+        return {
+            "warning": f"UWAGA: Kampania {campaign_id} nie ma targetowania geograficznego! "
+            "Bez geo kampania może targetować cały świat. Dodaj lokalizację."
+        }
+    return None
+
+
 def _apply_label(ctx, campaign_ids: list[str]):
     if ctx.account.skip_labels:
         return
@@ -633,15 +652,36 @@ def create_pmax_feed_only(
         )
         ctx.client.mutate(filter_ops, dry_run=False)
 
-    except GoogleAdsException as e:
-        return {"success": False, "error": f"Kampania utworzona (ID: {campaign_id}), ale filtry nie powiodły się: {_friendly_error(e)}"}
+    except (GoogleAdsException, Exception) as e:
+        # Kampania istnieje bez filtrów — wstrzymaj ją żeby nie targetowała wszystkich produktów
+        try:
+            op = CampaignOperation()
+            op.update.resource_name = campaign_rn
+            op.update.status = PAUSED
+            op.update_mask = FieldMask(paths=["status"])
+            ctx.client.mutate([MutateOperation(campaign_operation=op)], dry_run=False)
+        except Exception:
+            pass  # Kampania i tak jest PAUSED z create, ale gdyby ktoś zmienił default...
+
+        return {
+            "success": False,
+            "error": (
+                f"Kampania utworzona (ID: {campaign_id}) ale filtry produktów nie powiodły się. "
+                f"Kampania została WSTRZYMANA żeby nie targetowała wszystkich produktów. "
+                f"Napraw filtry i spróbuj ponownie przez manage_listing_groups(). "
+                f"Szczegóły: {_friendly_error(e)}"
+            ),
+            "campaign_id": campaign_id,
+            "campaign_name": name,
+            "rollback_status": "PAUSED",
+        }
 
     try:
         _apply_label(ctx, [campaign_id])
     except (GoogleAdsException, RuntimeError):
         pass  # Labeling nie blokuje tworzenia kampanii
 
-    return {
+    result = {
         "success": True, "dry_run": False,
         "campaign_id": campaign_id, "campaign_name": name,
         "budget_daily": budget_daily, "currency": ctx.account.currency,
@@ -649,6 +689,13 @@ def create_pmax_feed_only(
         "merchant_id": merchant_id, "listing_filters": listing_filters,
         "status": "PAUSED",
     }
+
+    # Post-create: weryfikacja geo
+    geo_warning = _verify_campaign_geo(ctx, campaign_id)
+    if geo_warning:
+        result["geo_warning"] = geo_warning["warning"]
+
+    return result
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -872,7 +919,7 @@ def create_search_campaign(
     except (GoogleAdsException, RuntimeError):
         pass
 
-    return {
+    result = {
         "success": True, "dry_run": False,
         "campaign_id": campaign_id, "campaign_name": name,
         "budget_daily": budget_daily, "currency": ctx.account.currency,
@@ -883,6 +930,13 @@ def create_search_campaign(
         "geo_targets": geo_targets,
         "status": status.upper(),
     }
+
+    # Post-create: weryfikacja geo
+    geo_warning = _verify_campaign_geo(ctx, campaign_id)
+    if geo_warning:
+        result["geo_warning"] = geo_warning["warning"]
+
+    return result
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -2387,7 +2441,7 @@ def create_shopping_campaign(
 
         _apply_label(ctx, [camp_id])
 
-        return {
+        result = {
             "success": True, "dry_run": False,
             "campaign_name": name,
             "campaign_id": camp_id,
@@ -2396,6 +2450,13 @@ def create_shopping_campaign(
             "bidding": f"Max Conv Value" + (f" tROAS {target_roas}%" if target_roas else ""),
             "priority": priority,
         }
+
+        # Post-create: weryfikacja geo
+        geo_warning = _verify_campaign_geo(ctx, camp_id)
+        if geo_warning:
+            result["geo_warning"] = geo_warning["warning"]
+
+        return result
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd tworzenia Shopping: {_friendly_error(e)}"}
 
