@@ -1,11 +1,9 @@
 """PreToolUse hook — feedback loop dla znanych bledow i literowek.
 
 Dwa poziomy:
-  BLOCK (exit 2) — explicitly_shared=True, service.mutate()
-                   Shared budget: literalna wartosc, nie pokryta przez SafetyLimits.
-                   service.mutate(): omija SafetyLimits, wymusza dodanie
-                   funkcji do mutations.py (guardrail architektoniczny).
-  WARN  (exit 0) — engine typos, GAQL bledy, encoding, architektura
+  BLOCK (exit 2) — explicitly_shared=True, service.mutate(),
+                   engine.execute() bledne parametry (i tak nie przejda runtime).
+  WARN  (exit 0) — GAQL bledy, encoding, architektura
                    Claude sam sie poprawi po zobaczeniu ostrzezenia.
 
 Realna ochrona przed niebezpiecznymi operacjami jest gdzie indziej:
@@ -104,31 +102,28 @@ if "explicitly_shared" in command and "True" in command:
         "zawsze explicitly_shared=False"
     )
 
-# ── engine.execute() wrong params (warn) ────────────────────────
+# ── engine.execute() wrong params (BLOCK — skrypt i tak nie przejdzie) ──
 
 if "engine.execute(" in command:
     _ENGINE_TYPOS = {
-        "order_by":   "sort='-cost'",
-        "orderby":    "sort='-cost'",
-        "order":      "sort='-cost'",
-        "sorting":    "sort='-cost'",
-        "where":      "filters=[\"status = 'ENABLED'\"]",
-        "filter":     "filters=[\"status = 'ENABLED'\"]",
-        "conditions": "filters=[\"status = 'ENABLED'\", 'cost > 0']",
-        "condition":  "filters=[\"status = 'ENABLED'\"]",
-        "segment":    "segment_by='date'",
-        "segments":   "segment_by='date'",
-        "max_rows":   "limit=50",
+        "order_by":     "sort='-cost'",
+        "orderby":      "sort='-cost'",
+        "sorting":      "sort='-cost'",
+        "conditions":   "filters=[\"status = 'ENABLED'\", 'cost > 0']",
+        "max_rows":     "limit=50",
+        "extra_fields": "fields=['name', 'status', ...] (lista pol w fields=)",
+        "extra_metrics":"metrics=['clicks', 'cost', ...] (lista metryk w metrics=)",
+        "columns":      "fields=['name', 'status', ...] (lista pol w fields=)",
     }
     for typo, fix in _ENGINE_TYPOS.items():
         if re.search(rf"\b{typo}\s*=", command):
-            warnings.append(
+            blocks.append(
                 f"engine.execute(): '{typo}' nie istnieje -> uzyj {fix}"
             )
 
     # filters="string" lub filters={dict} — ale NIE filters=[lista] (poprawne)
     if re.search(r"\bfilters\s*=\s*[\"'{]", command) and not re.search(r"\bfilters\s*=\s*\[", command):
-        warnings.append(
+        blocks.append(
             "filters musi byc lista, nie string/dict -> "
             "filters=[\"status = 'ENABLED'\", 'cost > 0']"
         )
