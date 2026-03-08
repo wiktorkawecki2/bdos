@@ -952,36 +952,54 @@ def generate_report(
     return output_path
 
 
-def generate_onboarding(output_path: Optional[str | Path] = None) -> Path:
+def generate_onboarding(
+    output_path: Optional[str | Path] = None,
+    platform: Optional[str] = None,
+) -> Path:
     """Generuj PDF onboardingowy z szablonu — w kolorystyce BDOS.
 
     Używa logo i kolorów BDOS (zielony neon + ciemne tło) zamiast brandingu agencji.
 
     Args:
-        output_path: Ścieżka docelowa. Domyślnie: onboarding.pdf w bieżącym katalogu.
+        output_path: Ścieżka docelowa. Domyślnie: onboarding-{platform}.pdf w bieżącym katalogu.
+        platform: "windows" lub "mac". Domyślnie: oba pliki.
 
     Returns:
-        Ścieżka do wygenerowanego pliku.
+        Ścieżka do wygenerowanego pliku (lub ostatniego pliku gdy oba).
     """
-    if output_path is None:
-        output_path = Path.cwd() / "onboarding.pdf"
+    templates_dir = Path(__file__).parent.parent / "data" / "templates"
+
+    if platform:
+        platforms = [platform.lower()]
     else:
-        output_path = Path(output_path)
+        platforms = ["windows", "mac"]
 
-    template = Path(__file__).parent.parent / "data" / "templates" / "onboarding.md"
-    if not template.exists():
-        raise FileNotFoundError(f"Brak szablonu: {template}")
+    last_path = None
+    for plat in platforms:
+        template = templates_dir / f"onboarding-{plat}.md"
+        if not template.exists():
+            # Fallback na stary plik uniwersalny
+            template = templates_dir / "onboarding.md"
+        if not template.exists():
+            raise FileNotFoundError(f"Brak szablonu: {template}")
 
-    pdf = BdosPdf(title="Instrukcja instalacji")
+        if output_path and len(platforms) == 1:
+            out = Path(output_path)
+        else:
+            out = Path.cwd() / f"onboarding-{plat}.pdf"
 
-    # Onboarding = dokument systemu → ZAWSZE branding BDOS, ignoruj branding klienta
-    pdf._brand_name = None          # → "BDOS AI"
-    pdf._brand_color = None         # → domyślny zielony COLOR_ACCENT
-    bdos_logo = Path(__file__).resolve().parent.parent / "data" / "assets" / "bdos-logo.png"
-    if bdos_logo.exists():
-        pdf._brand_logo = bdos_logo
+        pdf = BdosPdf(title="Instrukcja instalacji")
 
-    pdf.from_markdown(template)
+        # Onboarding = dokument systemu → ZAWSZE branding BDOS, ignoruj branding klienta
+        pdf._brand_name = None          # → "BDOS AI"
+        pdf._brand_color = None         # → domyślny zielony COLOR_ACCENT
+        bdos_logo = Path(__file__).resolve().parent.parent / "data" / "assets" / "bdos-logo.png"
+        if bdos_logo.exists():
+            pdf._brand_logo = bdos_logo
 
-    pdf.save(output_path)
-    return output_path
+        pdf.from_markdown(template)
+
+        pdf.save(out)
+        last_path = out
+
+    return last_path

@@ -632,20 +632,25 @@ def pdf(
     template: str = typer.Argument(help="Szablon: onboarding"),
     output: Optional[str] = typer.Option(None, "-o", "--output", help="Ścieżka do pliku PDF"),
 ):
-    """Generuj PDF z szablonu BDOS."""
+    """Generuj PDF z szablonu BDOS.
+
+    Szablony: onboarding (oba systemy), onboarding-windows, onboarding-mac
+    """
     from bdos.integrations.pdf import generate_onboarding
 
-    templates_map = {
-        "onboarding": generate_onboarding,
+    platform_map = {
+        "onboarding": None,
+        "onboarding-windows": "windows",
+        "onboarding-mac": "mac",
     }
 
-    if template not in templates_map:
+    if template not in platform_map:
         console.print(f"[red]Nieznany szablon: {template}[/red]")
-        console.print(f"  Dostępne: {', '.join(templates_map.keys())}")
+        console.print(f"  Dostępne: {', '.join(platform_map.keys())}")
         return
 
     try:
-        path = templates_map[template](output_path=output)
+        path = generate_onboarding(output_path=output, platform=platform_map[template])
         console.print(f"\n  [green]PDF wygenerowany:[/green] [bold]{path}[/bold]\n")
     except Exception as exc:
         console.print(f"[red]Błąd: {exc}[/red]")
