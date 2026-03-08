@@ -26,7 +26,7 @@ def banner() -> str:
         info.append(f"Google Ads API {SCHEMA_API_VERSION}")
     except Exception:
         pass
-    info.append(f"Python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}")
+    info.append(f"Python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} | {sys.executable}")
 
     parts.append(" | ".join(info))
 

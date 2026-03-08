@@ -72,11 +72,11 @@ Gdy w kontekście widzisz output z hooka `SessionStart` (zawiera "BDOS AI v"), *
 
 ```
 BDOS AI v{wersja} by Krzysztof & Karol
-Google Ads API {wersja_api} | Python {wersja_python}
+Google Ads API {wersja_api} | Python {wersja_python} | {ścieżka_python}
 Kont: {ilość} | Credentials: {status}
 ```
 
-Wypisz dokładnie to co zwrócił hook (z rzeczywistymi wartościami) — bez komentarza, bez dodatkowego tekstu. Po bannerze czekaj na wiadomość użytkownika.
+Wypisz dokładnie to co zwrócił hook (z rzeczywistymi wartościami) — bez komentarza, bez dodatkowego tekstu. **Zapamiętaj ścieżkę Pythona z bannera** — używaj jej do uruchamiania ad-hoc skryptów (np. `/opt/homebrew/bin/python3.12 -c "..."`). Po bannerze czekaj na wiadomość użytkownika.
 
 ### Pierwsze uruchomienie
 Jeśli brak kont → zaproponuj `/bdos-add-account`.
@@ -122,6 +122,7 @@ Zakaz edycji `bdos/` dotyczy TYLKO zapisywania/modyfikowania plików w tym katal
 Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 
 **Ad-hoc skrypty**: `from bdos import connect; ctx = connect("alias")` — NIGDY ręczne importy.
+**Python binary**: Banner startup (SessionStart hook) zawiera ścieżkę do Pythona (np. `/opt/homebrew/bin/python3.12` lub `C:\...\python.exe`). **ZAWSZE używaj tej ścieżki** do uruchamiania ad-hoc skryptów. NIGDY nie pisz `python -c` ani `python3 -c` na ślepo — na macOS `python3` może wskazywać na systemowe 3.9.
 **Aliasy kont**: NIGDY nie zgaduj aliasu z nazwy konta! Zawsze najpierw `Registry().aliases()` → sprawdź dostępne aliasy → dopiero `connect("alias")`. Alias ≠ nazwa konta (np. konto "Lane Perfumy" ma alias "lane-perfumy.com").
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
 
