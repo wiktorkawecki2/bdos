@@ -131,7 +131,7 @@ echo ""
 
 # --- Instalacja BDOS ---
 echo "  Instaluje BDOS..."
-echo "  Pobieranie i instalacja pakietow — to moze zajac 2-3 minuty."
+echo "  Pobieranie i instalacja pakietow — to moze zajac do 10 minut."
 echo "  Prosze czekac..."
 echo ""
 $PYTHON -m pip install -e ".[all]" --quiet --disable-pip-version-check --no-warn-script-location --break-system-packages 2>/dev/null

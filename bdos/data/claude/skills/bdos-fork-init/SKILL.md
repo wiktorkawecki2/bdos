@@ -48,12 +48,32 @@ To automatycznie:
 ## Krok 5 — Pierwszy commit i push
 
 ```bash
-git add -A
+git add my/ bdos_config.yaml .gitignore
 git commit -m "Initial fork setup"
 git push -u origin master
 ```
 
-## Krok 6 — Wyjaśnij jak działa aktualizacja
+**WAŻNE:** Używaj selektywnego `git add` (jak wyżej) — NIE `git add -A`, które może wciągnąć cache, `__pycache__`, `store.db` i inne pliki, które nie powinny trafić do repo.
+
+**Jeśli push się nie powiódł:**
+- `remote: Repository not found` → sprawdź URL repo i uprawnienia na GitHubie
+- `failed to push` / `rejected` → repo nie jest puste — usuń je na GitHubie i stwórz nowe (puste)
+- `Permission denied` → sprawdź czy jesteś zalogowany: `gh auth status` lub ustaw token
+
+## Krok 6 — Zweryfikuj
+
+Sprawdź czy wszystko działa:
+```bash
+git remote -v
+git log --oneline -1
+```
+
+Powinieneś widzieć:
+- `origin` → Twoje repo
+- `upstream` → oficjalne BDOS
+- Ostatni commit: "Initial fork setup"
+
+## Krok 7 — Wyjaśnij jak działa aktualizacja
 
 > Od teraz `bdos update` pobiera zmiany z oficjalnego BDOS i merguje do Twojego repo.
 >
@@ -64,9 +84,13 @@ git push -u origin master
 >
 > **Codzienny workflow:**
 > 1. Pracujesz z BDOS normalnie
-> 2. Commituj ważne zmiany: `git add -A && git commit -m "opis"`
+> 2. Commituj ważne zmiany: `git add my/ bdos_config.yaml && git commit -m "opis"`
 > 3. Push na swoje repo: `git push`
 > 4. Gdy wyjdzie update BDOS: `bdos update`
+>
+> **Gdy coś pójdzie nie tak:**
+> - `bdos update --rollback` — przywraca stan sprzed ostatniej aktualizacji
+> - Jeśli aktualizacja zostawiła bałagan: `git merge --abort` (podczas trwającego merge) lub `git reset --hard HEAD~1` (po złym merge)
 
 ## Bezpieczeństwo
 

@@ -129,7 +129,7 @@ exit /b 1
 :: --- Instalacja BDOS ---
 :install
 echo  Instaluje BDOS...
-echo  Pobieranie i instalacja pakietow — to moze zajac 2-3 minuty.
+echo  Pobieranie i instalacja pakietow — to moze zajac do 10 minut.
 echo  Prosze czekac...
 echo.
 python -m pip install -e ".[all]" --quiet --disable-pip-version-check --no-warn-script-location 2>nul

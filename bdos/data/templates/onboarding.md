@@ -253,7 +253,12 @@ Nie musisz rozumieć każdego kroku — instalator zrobi wszystko sam. Dla orien
 4. **Otwiera plik credentials** — tutaj wklejasz 3 dane z punktu 1 (Developer Token, Client ID, Client Secret). Plik otworzy się w Notatniku (Windows) lub TextEdit (Mac). Zamień tekst `WKLEJ_TUTAJ` na swoje wartości, zapisz plik (Ctrl+S / Cmd+S) i wróć do terminala
 5. **Generuje Refresh Token** — otworzy się przeglądarka. Zaloguj się na konto Google powiązane z Google Ads. **Zobaczysz ostrzeżenie "Ta aplikacja nie została zweryfikowana przez Google"** — to normalne i bezpieczne (autoryzujesz swoją własną aplikację). Kliknij **Zaawansowane** (Advanced) → **Otwórz BDOS (niebezpieczne)** (Open BDOS (unsafe)), a następnie kliknij **Zezwól** (Allow). Token zapisze się automatycznie
 6. **Instaluje Claude Code** — narzędzie AI, przez które będziesz używać BDOS. Wymaga konta Claude z planem Pro (patrz punkt 2)
-7. **Uruchamia Claude Code** — po zakończeniu instalator od razu odpala BDOS. Napisz "Dodaj konto" żeby podpiąć swoje konta Google Ads
+7. **Uruchamia Claude Code** — po zakończeniu instalator od razu odpala Claude Code. Przy pierwszym uruchomieniu zobaczysz kilka ekranów konfiguracyjnych:
+   - **Wybór motywu** (theme) — wybierz jaki Ci się podoba
+   - **Autoryzacja** — zaloguj się kontem Claude (Pro)
+   - **Ostrzeżenie że Claude może popełniać błędy** — potwierdź
+   - **Czy ufasz temu folderowi?** — potwierdź (to folder BDOS, jest bezpieczny)
+   - Po przejściu tych kroków napisz **"Dodaj konto"** żeby podpiąć swoje konta Google Ads
 
 > **UWAGA:** Cała instalacja może potrwać 5-15 minut (w zależności od szybkości internetu). **Nie zamykaj okna terminala** w trakcie — instalator działa w tle.
 

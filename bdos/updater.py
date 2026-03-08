@@ -292,6 +292,38 @@ def fork_init(fork_url: str) -> dict:
         report["errors"].append(f"Nieprawidłowy adres repozytorium: {fork_url}")
         return report
 
+    # 3b. Sprawdź czy fork URL jest osiągalny
+    try:
+        r = subprocess.run(
+            ["git", "ls-remote", fork_url],
+            capture_output=True, text=True, cwd=PROJECT_ROOT, timeout=15,
+        )
+        if r.returncode != 0:
+            stderr = r.stderr.strip()
+            if "not found" in stderr.lower() or "does not exist" in stderr.lower():
+                report["errors"].append(
+                    f"Repozytorium nie istnieje: {fork_url}. "
+                    "Sprawdź URL i upewnij się, że repo jest już stworzone na GitHubie."
+                )
+            elif "permission" in stderr.lower() or "denied" in stderr.lower():
+                report["errors"].append(
+                    f"Brak dostępu do repozytorium: {fork_url}. "
+                    "Sprawdź uprawnienia (gh auth status) i spróbuj ponownie."
+                )
+            else:
+                report["errors"].append(
+                    f"Nie udało się połączyć z repozytorium: {fork_url}. "
+                    f"Szczegóły: {stderr[:200]}"
+                )
+            return report
+    except subprocess.TimeoutExpired:
+        report["warnings"].append(
+            "Nie udało się zweryfikować dostępności repozytorium (timeout). "
+            "Kontynuuję — jeśli push nie zadziała, sprawdź URL i połączenie."
+        )
+    except FileNotFoundError:
+        pass  # git nie znalezione — złapane wcześniej
+
     # 4. Sprawdź istniejące remoty i ustaw upstream + origin
     r = subprocess.run(
         ["git", "remote", "-v"],
@@ -474,7 +506,7 @@ def fork_update() -> dict:
     # 5. Fetch upstream
     r = subprocess.run(
         ["git", "fetch", "upstream"],
-        capture_output=True, text=True, cwd=PROJECT_ROOT, timeout=15,
+        capture_output=True, text=True, cwd=PROJECT_ROOT, timeout=30,
     )
     if r.returncode != 0:
         report["merge_status"] = "fetch_failed"
