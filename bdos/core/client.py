@@ -589,7 +589,7 @@ class AdsClient:
         rns: list[str] = []
         for op_field in self._LABEL_OP_FIELDS:
             sub_op = getattr(op, op_field, None)
-            if sub_op is None:
+            if not sub_op:  # proto-plus zwraca pusty obiekt zamiast None
                 continue
             for action in ("create", "update"):
                 resource = getattr(sub_op, action, None)
@@ -807,10 +807,24 @@ class AdsClient:
                 campaign_label_operation=CampaignLabelOperation(create=cl)
             ))
 
-        if ops:
+        # Rozdziel remove i create — jeden failing create (ALREADY_EXISTS)
+        # nie powinien blokować remove starych etykiet
+        remove_ops = [o for o in ops if o._pb.HasField("campaign_label_operation")
+                      and o._pb.campaign_label_operation.HasField("remove")]
+        create_ops = [o for o in ops if o not in remove_ops]
+
+        if remove_ops:
             try:
                 service.mutate(
-                    customer_id=customer_id, mutate_operations=ops
+                    customer_id=customer_id, mutate_operations=remove_ops
                 )
             except GoogleAdsException as e:
-                log.debug("Etykietowanie kampanii — prawdopodobnie label już istnieje: %s", e)
+                log.debug("Usuwanie starych etykiet BDOS: %s", e)
+
+        if create_ops:
+            try:
+                service.mutate(
+                    customer_id=customer_id, mutate_operations=create_ops
+                )
+            except GoogleAdsException as e:
+                log.debug("Dodawanie etykiety BDOS (prawdopodobnie już istnieje): %s", e)
