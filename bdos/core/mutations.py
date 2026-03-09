@@ -2969,3 +2969,121 @@ def toggle_ai_max(
         }
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd zmiany AI Max: {_friendly_error(e)}"}
+
+
+def update_ad_urls(
+    ctx, campaign: str = None, ad_group: str = None,
+    final_url: str = None, mobile_final_url: str = None,
+    dry_run: bool = True, **kwargs,
+) -> dict:
+    """Zmień Final URL (i opcjonalnie Mobile Final URL) na reklamach w grupie reklam.
+
+    Zmienia URL na WSZYSTKICH aktywnych reklamach w podanej grupie.
+    Jeśli ad_group nie podany — zmienia na wszystkich grupach w kampanii.
+    """
+    _validate_kwargs("update_ad_urls", kwargs, {
+        "campaign_name": "Użyj: campaign=<nazwa lub ID>",
+        "campaign_id": "Użyj: campaign=<nazwa lub ID>",
+        "ad_group_name": "Użyj: ad_group=<nazwa lub ID>",
+        "ad_group_id": "Użyj: ad_group=<nazwa lub ID>",
+        "url": "Użyj: final_url=<URL>",
+    })
+    if campaign is None:
+        return {"success": False, "error": "Parametr 'campaign' jest wymagany"}
+    if not final_url:
+        return {"success": False, "error": "Parametr 'final_url' jest wymagany"}
+    if not final_url.startswith("http"):
+        return {"success": False, "error": f"final_url musi zaczynać się od http:// lub https://: '{final_url}'"}
+
+    try:
+        camp = _resolve_campaign(ctx, campaign)
+    except ValueError as e:
+        return {"success": False, "error": str(e)}
+
+    cid = _cid(ctx)
+
+    # Pobierz reklamy
+    ag_filter = ""
+    if ad_group:
+        safe_ag = ad_group.replace("'", "\\'")
+        if ad_group.strip().isdigit():
+            ag_filter = f" AND ad_group.id = {ad_group.strip()}"
+        else:
+            ag_filter = f" AND ad_group.name = '{safe_ag}'"
+
+    ad_rows = ctx.client.query(
+        f"SELECT ad_group_ad.resource_name, ad_group_ad.ad.id, ad_group_ad.ad.final_urls, "
+        f"ad_group_ad.ad.type, ad_group_ad.status, "
+        f"ad_group.id, ad_group.name "
+        f"FROM ad_group_ad "
+        f"WHERE campaign.id = {camp['id']}"
+        f" AND ad_group_ad.status = 'ENABLED'"
+        f"{ag_filter}"
+    )
+
+    if not ad_rows:
+        msg = f"kampanii '{camp['name']}'"
+        if ad_group:
+            msg = f"grupie '{ad_group}' w " + msg
+        return {"success": False, "error": f"Nie znaleziono aktywnych reklam w {msg}"}
+
+    # Preview
+    changes = []
+    for row in ad_rows:
+        ad_id = str(row.get("ad_id", row.get("id", "")))
+        ad_group_ad_rn = row.get("resource_name", "")
+        old_urls = row.get("ad_final_urls", row.get("final_urls", []))
+        if isinstance(old_urls, str):
+            old_urls = [old_urls]
+        elif hasattr(old_urls, '__iter__') and not isinstance(old_urls, list):
+            old_urls = list(old_urls)
+        ag_name = row.get("ad_group_name", "")
+        ag_id = str(row.get("ad_group_id", ""))
+        changes.append({
+            "ad_id": ad_id,
+            "ad_group_ad_rn": ad_group_ad_rn,
+            "ad_group_name": ag_name,
+            "ad_group_id": ag_id,
+            "old_url": old_urls[0] if old_urls else "",
+            "new_url": final_url,
+        })
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "preview": {
+                "campaign_id": camp["id"],
+                "campaign_name": camp["name"],
+                "ads_count": len(changes),
+                "changes": changes,
+            },
+        }
+
+    # Execute — update through AdOperation (final_urls mutable na RSA)
+    ops = []
+    for ch in changes:
+        ad_rn = f"customers/{cid}/ads/{ch['ad_id']}"
+        op = MutateOperation()
+        ad_op = op.ad_operation
+        ad_op.update.resource_name = ad_rn
+        ad_op.update.final_urls.append(final_url)
+        if mobile_final_url:
+            ad_op.update.final_mobile_urls.append(mobile_final_url)
+
+        paths = ["final_urls"]
+        if mobile_final_url:
+            paths.append("final_mobile_urls")
+        ad_op.update_mask.CopyFrom(FieldMask(paths=paths))
+        ops.append(op)
+
+    try:
+        ctx.client.mutate(ops, dry_run=False)
+        return {
+            "success": True, "dry_run": False,
+            "campaign_id": camp["id"], "campaign_name": camp["name"],
+            "ads_updated": len(ops),
+            "new_url": final_url,
+            "changes": changes,
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd zmiany URL: {_friendly_error(e)}"}
