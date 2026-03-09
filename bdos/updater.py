@@ -1079,12 +1079,13 @@ def regenerate_settings() -> str:
         user_entries = [e for e in current if not _is_bdos_hook(e)]
         existing_hooks[event] = bdos_entries + user_entries
 
-    # Buduj czysty plik — TYLKO systemowe klucze.
-    # permissions/allowedTools celowo pominięte (settings.local.json).
-    clean: dict = {
-        "hooks": existing_hooks,
-        "statusLine": _build_status_line(),
-    }
+    # Podmień TYLKO klucze BDOS — reszta (mcpServers, inne) zostaje nietknięta.
+    # permissions/allowedTools celowo usunięte (settings.local.json).
+    existing.pop("permissions", None)
+    existing.pop("allowedTools", None)
+    existing["hooks"] = existing_hooks
+    existing["statusLine"] = _build_status_line()
+    clean = existing
 
     SETTINGS_FILE.write_text(
         json.dumps(clean, indent=2, ensure_ascii=False) + "\n",
