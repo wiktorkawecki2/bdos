@@ -59,8 +59,8 @@ if HAS_GAQL and re.search(
     r"\s*!=\s*",
     command,
 ):
-    warnings.append(
-        "GAQL nie obsluguje '!=' -> uzyj NOT IN. "
+    blocks.append(
+        "GAQL nie obsluguje '!=' — zapytanie ZAWSZE failuje -> uzyj NOT IN. "
         "Np. 'status != PAUSED' -> \"status NOT IN ('PAUSED')\""
     )
 
@@ -109,6 +109,7 @@ if "engine.execute(" in command:
         "order_by":     "sort='-cost'",
         "orderby":      "sort='-cost'",
         "sorting":      "sort='-cost'",
+        "sorts":        "sort='-cost'",
         "conditions":   "filters=[\"status = 'ENABLED'\", 'cost > 0']",
         "max_rows":     "limit=50",
         "extra_fields": "fields=['name', 'status', ...] (lista pol w fields=)",
@@ -244,6 +245,17 @@ if re.search(
     warnings.append(
         "Nie importuj recznie client/registry/store -> "
         "uzyj: from bdos import connect; ctx = connect('alias')"
+    )
+
+# ── client.get_type() pitfalls (block) ────────────────────────────
+
+_NOT_ADS_TYPES = {"FieldMask", "Duration", "Timestamp", "Empty", "StringValue", "Int64Value"}
+get_type_match = re.search(r"client\.get_type\(['\"](\w+)['\"]\)", command)
+if get_type_match and get_type_match.group(1) in _NOT_ADS_TYPES:
+    blocks.append(
+        f"'{get_type_match.group(1)}' to typ protobuf, nie Google Ads -> "
+        f"uzyj: from google.protobuf.{get_type_match.group(1).lower()} import ... "
+        f"lub from google.protobuf import field_mask_pb2"
     )
 
 # ── Keyword Planner pitfalls (warn) ─────────────────────────────
