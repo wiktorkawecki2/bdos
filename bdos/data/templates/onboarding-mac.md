@@ -2,86 +2,11 @@
 
 Cześć! Ten dokument przeprowadzi Cię krok po kroku przez instalację i konfigurację systemu BDOS AI do zarządzania kampaniami Google Ads.
 
----
-
-### Potrzebujesz pomocy?
-
-Jeśli na którymkolwiek etapie pojawi się problem — wklej tę instrukcję (PDF) do Claude wraz z informacją, na którym kroku utknąłeś, i dołącz screenshot błędu. Claude przeanalizuje Twoją konkretną sytuację i pomoże ją rozwiązać.
-
-W razie czego napisz na kanale **#support** na Discordzie.
-
-> **Bezpieczeństwo:** Nigdy nie wklejaj swoich credentials (Client ID, Client Secret, Developer Token, Refresh Token) do okna Claude AI ani Claude Code. Credentials uzupełniasz wyłącznie ręcznie w pliku `credentials.yaml` — instalator otworzy go w edytorze tekstu.
+BDOS działa w **terminalu** — oknie tekstowym, w którym wpisujesz polecenia zamiast klikania w przyciski. Nie musisz znać żadnych komend — terminal służy tylko do uruchomienia BDOS, a potem piszesz po polsku jak w czacie. Celem całej instalacji jest przygotowanie terminala do pracy z BDOS.
 
 ---
 
-## 1. Skąd wziąć credentials
-
-Żeby BDOS mógł łączyć się z Google Ads, potrzebujesz **3 danych** (credentials), które sam pobierzesz z Google. Czwarta (Refresh Token) generuje się automatycznie.
-
-| # | Co | Skąd |
-|---|-----|------|
-| 1 | Developer Token | Google Ads — Centrum API |
-| 2 | Client ID | Google Cloud — Credentials |
-| 3 | Client Secret | Google Cloud — Credentials (razem z Client ID) |
-| 4 | Refresh Token | Automatycznie — przy instalacji BDOS |
-
-### Developer Token
-
-Developer Token to klucz, który pozwala BDOS komunikować się z Google Ads API.
-
-1. Zaloguj się na konto MCK (Moje Centrum Klienta / Manager Account) w ads.google.com
-2. Kliknij **Narzędzia i ustawienia** (ikona klucza) i wybierz **Centrum API**
-3. Skopiuj **Developer Token**
-
-> Nie masz konta MCK? Utwórz darmowe na ads.google.com/home/tools/manager-accounts. Nowy Developer Token ma status **Test** — wystarczy do raportów. Do zmian na kontach (budżety, kampanie) potrzebny **Basic Access** — aplikujesz w Centrum API, Google przyznaje go w kilka dni.
-
-### Projekt w Google Cloud
-
-Google Cloud to platforma, w której włączysz dostęp do API. Nie kosztuje.
-
-1. Wejdź na console.cloud.google.com
-2. Na samej górze kliknij listę projektów i wybierz **Nowy projekt** (New project)
-3. Wpisz dowolną nazwę (np. "BDOS") i kliknij **Utwórz** (Create)
-4. Upewnij się, że nowy projekt jest wybrany na górze strony
-
-### Włącz Google Ads API
-
-1. W menu po lewej kliknij **Interfejs API i usługi** (APIs & Services) i potem **Biblioteka** (Library)
-2. W wyszukiwarce wpisz **Google Ads API**
-3. Kliknij wynik i wciśnij **Włącz** (Enable)
-
-### Skonfiguruj Google Auth Platform
-
-Zanim utworzysz Client ID, Google wymaga skonfigurowania aplikacji. To jednorazowy krok.
-
-1. W menu po lewej: **Interfejs API i usługi** (APIs & Services) → **Ekran zgody OAuth** (OAuth consent screen)
-2. Zobaczysz ekran **Google Auth Platform** — kliknij **Rozpocznij** (Get Started)
-3. Krok 1 — **Informacje o aplikacji** (App Information): wpisz nazwę **BDOS** i wybierz swój email jako adres pomocy
-4. Krok 2 — **Odbiorcy** (Audience): wybierz **Zewnętrzny** (External)
-5. Krok 3 — **Dane kontaktowe** (Contact Information): wpisz swój email
-6. Krok 4 — **Zakończ** (Finish): zaznacz zgodę na warunki i kliknij **Kontynuuj** (Continue)
-
-### Opublikuj aplikację
-
-Ten krok jest ważny — bez niego autoryzacja Google może nie zadziałać.
-
-1. Po zakończeniu konfiguracji trafisz na ekran **Przegląd OAuth** (OAuth overview). W menu po lewej kliknij **Odbiorcy** (Audience)
-2. Znajdź sekcję **Stan publikacji** (Publishing status) i kliknij **Opublikuj aplikację** (Publish app)
-3. Potwierdź
-
-> Nie przejmuj się — to nie publikuje niczego w internecie. To tylko informuje Google, że aplikacja jest gotowa do użycia. Bez tego Google blokuje logowanie.
-
-### Client ID i Client Secret
-
-1. W menu po lewej kliknij **Klienty** (Clients)
-2. Kliknij **+ Utwórz klienta** (+ Create client)
-3. Typ aplikacji (Application type): **Aplikacja komputerowa** (Desktop app) — nazwa dowolna
-4. Kliknij **Utwórz** (Create)
-5. Pojawi się okno z **Client ID** i **Client Secret** — zapisz oba!
-
----
-
-## 2. Przygotowanie
+## 1. Przygotowanie
 
 ### Załóż konto Claude (Anthropic)
 
@@ -90,6 +15,14 @@ BDOS działa przez Claude Code — narzędzie AI od Anthropic. Wymaga płatnej s
 1. Wejdź na **claude.ai** i załóż konto
 2. Wykup plan **Pro** — bez subskrypcji BDOS nie zadziała
 3. Zapamiętaj login i hasło — przyda się przy instalacji
+
+### Rozpoczęcie instalacji
+
+Wklej tę instrukcję (PDF) do Claude i napisz, że chcesz zainstalować BDOS. Claude przeprowadzi Cię przez całą instalację krok po kroku, odpowie na pytania, a w razie problemów przeanalizuje Twoją sytuację i pomoże ją rozwiązać.
+
+Jeśli potrzebujesz dodatkowej pomocy — napisz na kanale **#support** na Discordzie.
+
+> **Bezpieczeństwo:** Nigdy nie wklejaj swoich credentials (Client ID, Client Secret, Developer Token, Refresh Token) do okna Claude AI ani Claude Code. Credentials uzupełniasz wyłącznie ręcznie w pliku `credentials.yaml` — instalator otworzy go w edytorze tekstu.
 
 ### Załóż konto na GitHub
 
@@ -123,13 +56,82 @@ Po wypełnieniu formularza otrzymasz zaproszenie do repozytorium na adres email 
 
 ---
 
+## 2. Skąd wziąć credentials
+
+Żeby BDOS mógł łączyć się z Google Ads, potrzebujesz **3 danych** (credentials), które sam pobierzesz z Google. Czwarta (Refresh Token) generuje się automatycznie.
+
+| # | Co | Skąd |
+|---|-----|------|
+| 1 | Developer Token | Google Ads — Centrum API |
+| 2 | Client ID | Google Cloud — Credentials |
+| 3 | Client Secret | Google Cloud — Credentials (razem z Client ID) |
+| 4 | Refresh Token | Automatycznie — przy instalacji BDOS |
+
+### Developer Token
+
+Developer Token to klucz, który pozwala BDOS komunikować się z Google Ads API.
+
+1. Zaloguj się na konto MCK (Moje Centrum Klienta / Manager Account) w ads.google.com
+2. Kliknij **Narzędzia i ustawienia** (ikona klucza) i wybierz **Centrum API**
+3. Skopiuj **Developer Token**
+
+> Nie masz konta MCK? Utwórz darmowe na ads.google.com/home/tools/manager-accounts. Nowy Developer Token ma status **Test**. Do zmian na kontach (budżety, kampanie) potrzebny **Basic Access** — aplikujesz w Centrum API, Google przyznaje go w kilka dni.
+
+### Projekt w Google Cloud
+
+Google Cloud to platforma, w której włączysz dostęp do API. Nie kosztuje.
+
+1. Wejdź na console.cloud.google.com
+2. Na samej górze kliknij listę projektów i wybierz **Nowy projekt** (New project)
+3. Wpisz dowolną nazwę (np. "BDOS") i kliknij **Utwórz** (Create)
+4. Upewnij się, że nowy projekt jest wybrany na górze strony
+
+### Włącz Google Ads API
+
+1. W menu po lewej kliknij **Interfejs API i usługi** (APIs & Services) i potem **Biblioteka** (Library)
+2. W wyszukiwarce wpisz **Google Ads API**
+3. Kliknij wynik i wciśnij **Włącz** (Enable)
+
+### Skonfiguruj Google Auth Platform
+
+Zanim utworzysz Client ID, Google wymaga skonfigurowania aplikacji. To jednorazowy krok.
+
+1. W menu po lewej: **Interfejs API i usługi** (APIs & Services) → **Ekran zgody OAuth** (OAuth consent screen)
+2. Zobaczysz ekran **Google Auth Platform** — kliknij **Rozpocznij** (Get Started)
+3. Krok 1 — **Informacje o aplikacji** (App Information): wpisz nazwę **BDOS** i wybierz swój email jako adres pomocy
+4. Krok 2 — **Odbiorcy** (Audience): wybierz **Z zewnątrz** (External)
+5. Krok 3 — **Dane kontaktowe** (Contact Information): wpisz swój email
+6. Krok 4 — **Zakończ** (Finish): zaznacz zgodę na warunki i kliknij **Kontynuuj** (Continue)
+
+### Opublikuj aplikację
+
+Ten krok jest ważny — bez niego autoryzacja Google może nie zadziałać.
+
+1. Po zakończeniu konfiguracji trafisz na ekran **Przegląd OAuth** (OAuth overview). W menu po lewej kliknij **Odbiorcy** (Audience)
+2. Znajdź sekcję **Stan publikacji** (Publishing status) i kliknij **Opublikuj aplikację** (Publish app)
+3. Potwierdź
+
+Google może wyświetlić opcję dodania **użytkowników testowych** — nie musisz tego robić. Wystarczy opublikować aplikację.
+
+> Nie przejmuj się — to nie publikuje niczego w internecie. To tylko informuje Google, że aplikacja jest gotowa do użycia. Bez tego Google blokuje logowanie.
+
+### Client ID i Client Secret
+
+1. W menu po lewej kliknij **Klienty** (Clients)
+2. Kliknij **+ Utwórz klienta** (+ Create client)
+3. Typ aplikacji (Application type): **Aplikacja komputerowa** (Desktop app) — nazwa dowolna
+4. Kliknij **Utwórz** (Create)
+5. Pojawi się okno z **Client ID** i **Client Secret** — zapisz oba!
+
+---
+
 ## 3. Instalacja BDOS
 
 ### Zanim zaczniesz — przygotuj credentials
 
-Instalator w pewnym momencie poprosi Cię o wklejenie 3 danych z punktu 1 (Developer Token, Client ID, Client Secret). **Przygotuj je wcześniej** — otwórz Google Ads i Google Cloud Console w przeglądarce, żebyś miał je pod ręką. Dzięki temu instalacja przejdzie gładko, bez przerywania.
+Instalator w pewnym momencie poprosi Cię o wklejenie 3 danych z punktu 2 (Developer Token, Client ID, Client Secret). **Przygotuj je wcześniej** — otwórz Google Ads i Google Cloud Console w przeglądarce, żebyś miał je pod ręką. Dzięki temu instalacja przejdzie gładko, bez przerywania.
 
-Jeśli nie masz jeszcze tych danych — wróć do punktu 1 i przejdź go krok po kroku. Zajmie to 5-10 minut.
+Jeśli nie masz jeszcze tych danych — wróć do punktu 2 i przejdź go krok po kroku. Zajmie to 5-10 minut.
 
 ---
 
@@ -208,7 +210,8 @@ bash INSTALUJ.sh
 
 Instalator zainstaluje Python, pakiety BDOS i Claude Code. **Trwa 5-15 minut** — nie zamykaj terminala.
 
-Jeśli `git clone` nie działa — upewnij się, że zaakceptowałeś zaproszenie z GitHub (punkt 2).
+> W trakcie instalacji otworzy się przeglądarka z komunikatem „Ta aplikacja nie została zweryfikowana przez Google". To normalne — autoryzujesz swoją własną aplikację, którą właśnie utworzyłeś w Google Cloud. Kliknij **Zaawansowane** (Advanced) → **Otwórz BDOS (niebezpieczne)** (Go to BDOS (unsafe)), a następnie **Zezwól** (Allow).
+Jeśli `git clone` nie działa — upewnij się, że zaakceptowałeś zaproszenie z GitHub (punkt 1).
 
 ---
 
@@ -219,9 +222,9 @@ Nie musisz rozumieć każdego kroku — instalator zrobi wszystko sam. Dla orien
 1. **Sprawdza Git** — jeśli brak, instaluje automatycznie
 2. **Sprawdza Python** — jeśli brak, instaluje automatycznie (przez Homebrew)
 3. **Instaluje pakiety BDOS** — pobiera biblioteki potrzebne do działania systemu
-4. **Otwiera plik credentials** — tutaj wklejasz 3 dane z punktu 1 (Developer Token, Client ID, Client Secret). Plik otworzy się w TextEdit. Zamień tekst `WKLEJ_TUTAJ` na swoje wartości, zapisz plik (Cmd+S) i wróć do terminala
-5. **Generuje Refresh Token** — otworzy się przeglądarka. Zaloguj się na konto Google powiązane z Google Ads. **Zobaczysz ostrzeżenie "Ta aplikacja nie została zweryfikowana przez Google"** — to normalne i bezpieczne (autoryzujesz swoją własną aplikację). Kliknij **Zaawansowane** (Advanced) → **Otwórz BDOS (niebezpieczne)** (Open BDOS (unsafe)), a następnie kliknij **Zezwól** (Allow). Token zapisze się automatycznie
-6. **Instaluje Claude Code** — narzędzie AI, przez które będziesz używać BDOS. Wymaga konta Claude z planem Pro (patrz punkt 2)
+4. **Otwiera plik credentials** — tutaj wklejasz 3 dane z punktu 2 (Developer Token, Client ID, Client Secret). Plik otworzy się w TextEdit. Zamień tekst `WKLEJ_TUTAJ` na swoje wartości, zapisz plik (Cmd+S) i wróć do terminala
+5. **Generuje Refresh Token** — otworzy się przeglądarka. Zaloguj się na konto Google powiązane z Google Ads i zatwierdź dostęp (patrz ramka powyżej o ostrzeżeniach Google). Token zapisze się automatycznie
+6. **Instaluje Claude Code** — narzędzie AI, przez które będziesz używać BDOS. Wymaga konta Claude z planem Pro (patrz punkt 1)
 7. **Uruchamia Claude Code** — po zakończeniu instalator od razu odpala Claude Code. Przy pierwszym uruchomieniu zobaczysz kilka ekranów konfiguracyjnych:
    - **Wybór motywu** (theme) — wybierz jaki Ci się podoba
    - **Autoryzacja** — zaloguj się kontem Claude (Pro)
@@ -239,7 +242,7 @@ Nic się nie stało. Plik credentials czeka na Ciebie i możesz go uzupełnić w
 
 **Jak go otworzyć:** otwórz Terminal i wpisz `open -t ~/.bdos/credentials.yaml`
 
-**Co wpisać:** zamień tekst `WKLEJ_TUTAJ` na swoje dane (bez cudzysłowów):
+**Co wpisać:** zamień tekst WKLEJ_TUTAJ na swoje dane — przykład poniżej:
 
 ```
 client_id: 123456789-abcdef.apps.googleusercontent.com
@@ -247,7 +250,7 @@ client_secret: GOCSPX-AbCdEfGh123456
 developer_token: Ab1Cd2Ef3Gh4Ij5Kl6
 ```
 
-Po zapisaniu pliku otwórz terminal, wejdź do katalogu BDOS-AI i wpisz `bdos auth` — otworzy się przeglądarka do autoryzacji Google.
+Po zapisaniu pliku otwórz terminal, wejdź do katalogu BDOS-AI i wpisz `bdos auth`, aby przejść proces autoryzacji Google.
 
 ---
 
@@ -280,6 +283,8 @@ To uruchamia Claude Code z BDOS. Piszesz po polsku, a system odpowiada i wykonuj
 | **"Co się zmieniło na koncie?"** | Historia zmian — kto, co i kiedy zmienił |
 | **"Analiza cen"** | Wpływ cen produktów na wyniki kampanii |
 | **"Wygeneruj raport PDF"** | Raport z danymi kampanii w formacie PDF |
+
+To tylko podstawowe komendy — możliwości systemu są znacznie szersze. Przykłady optymalizacji, codzienne zastosowania, praktyczne case studies i nowości publikujemy na bieżąco w społeczności BDOS AI na Discordzie.
 
 ---
 
