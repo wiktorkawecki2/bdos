@@ -168,6 +168,12 @@ from bdos.core.mutations import (
 - **NIGDY** nie importuj surowych proto types (`MutateOperation`, `CampaignOperation` itp.)
 - **NIGDY** nie pisz `client.mutate()` ręcznie — mutations.py obsługuje proto, enumy, temp IDs, etykiety, safety, walidację
 
+**KRYTYCZNE — target_roas jako MNOŻNIK**:
+- `target_roas` we WSZYSTKICH mutacjach przyjmuje **mnożnik, nie procent**. Wartość idzie wprost do Google Ads API
+- `target_roas=9.0` = 900%, `target_roas=5.0` = 500%, `target_roas=3.0` = 300%
+- **NIGDY nie podawaj procentu** (np. 900) — to ustawi ROAS 90000%!
+- `budget_daily` i `target_cpa` — podawaj w walucie konta (np. 50 = 50 PLN). Te są OK
+
 **Top pułapki**:
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR, != i OFFSET | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time

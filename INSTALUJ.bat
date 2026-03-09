@@ -259,6 +259,7 @@ echo  UWAGA: To moze potrwac do 10 minut — nie zamykaj okna!
 echo.
 powershell -Command "irm https://claude.ai/install.ps1 | iex"
 
+:: Odswiez PATH z rejestru (installer dodaje sciezke do rejestru, ale biezacy terminal jej nie widzi)
 for /f "tokens=2*" %%a in ('reg query "HKCU\Environment" /v Path 2^>nul') do set "PATH=%%b;%PATH%"
 set "PATH=%USERPROFILE%\.local\bin;%USERPROFILE%\.claude\local\bin;%APPDATA%\npm;%PATH%"
 
@@ -269,15 +270,18 @@ if %errorlevel% equ 0 (
 )
 
 echo.
-echo  Claude Code wymaga nowego okna terminala.
+echo  [!] Claude Code zainstalowal sie, ale terminal nie widzi komendy "claude".
 echo.
 echo  Co zrobic:
 echo    1. Zamknij to okno
-echo    2. Otworz nowy terminal (cmd lub PowerShell)
-echo    3. Wpisz:
+echo    2. Otworz NOWY terminal (cmd lub PowerShell)
+echo    3. Wpisz ponizsze komendy:
+echo.
 echo       cd %CD%
 echo       claude
-echo    4. Napisz: "Dodaj konto" lub "Pokaz moje konta"
+echo.
+echo  Jesli "claude" nadal nie dziala — wklej to w nowym terminalu:
+echo    powershell -Command "irm https://claude.ai/install.ps1 | iex"
 echo.
 pause
 goto :eof

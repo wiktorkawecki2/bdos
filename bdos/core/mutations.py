@@ -513,7 +513,7 @@ def create_pmax_feed_only(
 
     Status zawsze PAUSED. Etykieta BDOS:DD.MM automatycznie.
     merchant_id auto-detect z istniejących kampanii jeśli None.
-    target_roas w procentach (np. 500 = 500%).
+    target_roas jako mnożnik (np. 5.0 = 500%, 9.0 = 900%). Wartość idzie wprost do API.
 
     Filtrowanie produktów — dwa sposoby (wymagany jeden):
 
@@ -566,7 +566,7 @@ def create_pmax_feed_only(
         if target_roas is None:
             target_roas = ctx.account.profile.target_roas
         if target_roas is None:
-            return {"success": False, "error": "target_roas wymagany dla strategii target_roas"}
+            return {"success": False, "error": "target_roas wymagany jako mnożnik (np. 5.0 = 500%, 9.0 = 900%)"}
 
     safety = ctx.account.safety
     if safety.require_confirm_above and budget_daily > safety.require_confirm_above:
@@ -611,7 +611,7 @@ def create_pmax_feed_only(
 
         if bidding == "target_roas":
             mcv = MaximizeConversionValue()
-            mcv.target_roas = target_roas / 100  # 500% → 5.0
+            mcv.target_roas = target_roas  # mnożnik: 5.0 = 500%
             campaign.maximize_conversion_value = mcv
         else:
             campaign.maximize_conversion_value = MaximizeConversionValue()
@@ -1434,7 +1434,7 @@ def change_bidding(
         if target_roas is None:
             target_roas = ctx.account.profile.target_roas
         if target_roas is None:
-            return {"success": False, "error": "target_roas wymagany w procentach (np. 500 = 500%)"}
+            return {"success": False, "error": "target_roas wymagany jako mnożnik (np. 5.0 = 500%, 9.0 = 900%)"}
 
     if strategy == "target_cpa":
         if target_cpa is None:
@@ -1480,13 +1480,13 @@ def change_bidding(
                 # Shopping: dedykowane pole campaign.target_roas
                 from google.ads.googleads.v23.common.types.bidding import TargetRoas
                 tr = TargetRoas()
-                tr.target_roas = target_roas / 100  # 700% → 7.0
+                tr.target_roas = target_roas  # mnożnik: 7.0 = 700%
                 op.update.target_roas = tr
                 mask_paths.append("target_roas.target_roas")
             else:
                 # PMax, Search: maximize_conversion_value z target_roas
                 mcv = MaximizeConversionValue()
-                mcv.target_roas = target_roas / 100  # 700% → 7.0
+                mcv.target_roas = target_roas  # mnożnik: 7.0 = 700%
                 op.update.maximize_conversion_value = mcv
                 mask_paths.append("maximize_conversion_value.target_roas")
 
@@ -2342,7 +2342,7 @@ def create_shopping_campaign(
         name: nazwa kampanii
         budget_daily: budżet dzienny w walucie konta
         merchant_id: ID Merchant Center (None = auto-detect z istniejących kampanii)
-        target_roas: docelowy ROAS w procentach (np. 900 = 900%). None = max value bez celu
+        target_roas: docelowy ROAS jako mnożnik (np. 9.0 = 900%). None = max value bez celu
         priority: priorytet kampanii (0=low, 1=medium, 2=high)
         dry_run: True = podgląd, False = wykonaj
 
@@ -2392,7 +2392,7 @@ def create_shopping_campaign(
 
     # Bidding: target_roas (Standard Shopping nie obsługuje maximize_conversion_value)
     if target_roas:
-        camp.target_roas.target_roas = target_roas / 100  # 900% -> 9.0
+        camp.target_roas.target_roas = target_roas  # mnożnik: 9.0 = 900%
     else:
         camp.manual_cpc.CopyFrom(ManualCpc())
 
@@ -2429,7 +2429,7 @@ def create_shopping_campaign(
             "campaign_name": name,
             "budget_daily": budget_daily,
             "merchant_id": merchant_id,
-            "bidding": f"Max Conv Value" + (f" tROAS {target_roas}%" if target_roas else ""),
+            "bidding": f"Max Conv Value" + (f" tROAS {target_roas*100:.0f}%" if target_roas else ""),
             "priority": priority,
             "geo_targets": geo_targets,
         }
@@ -2447,7 +2447,7 @@ def create_shopping_campaign(
             "campaign_id": camp_id,
             "budget_daily": budget_daily,
             "merchant_id": merchant_id,
-            "bidding": f"Max Conv Value" + (f" tROAS {target_roas}%" if target_roas else ""),
+            "bidding": f"Max Conv Value" + (f" tROAS {target_roas*100:.0f}%" if target_roas else ""),
             "priority": priority,
         }
 
@@ -2786,7 +2786,7 @@ def create_portfolio_bidding(
     """Utwórz portfolio bidding strategy i przypisz do kampanii.
 
     Strategie: target_roas, max_value, max_conversions, target_cpa.
-    target_roas w procentach (np. 500 = 500%).
+    target_roas jako mnożnik (np. 5.0 = 500%, 9.0 = 900%). Wartość idzie wprost do API.
     target_cpa w walucie konta.
     """
     _validate_kwargs("create_portfolio_bidding", kwargs, {
@@ -2808,7 +2808,7 @@ def create_portfolio_bidding(
         return {"success": False, "error": f"Nieznana strategia: {strategy}. Dostępne: {VALID}"}
 
     if strategy == "target_roas" and target_roas is None:
-        return {"success": False, "error": "target_roas wymagany w procentach (np. 500 = 500%)"}
+        return {"success": False, "error": "target_roas wymagany jako mnożnik (np. 5.0 = 500%, 9.0 = 900%)"}
     if strategy == "target_cpa" and target_cpa is None:
         return {"success": False, "error": f"target_cpa wymagany (w {ctx.account.currency})"}
 
@@ -2838,7 +2838,7 @@ def create_portfolio_bidding(
 
         if strategy == "target_roas":
             mcv = MaximizeConversionValue()
-            mcv.target_roas = target_roas / 100  # 500% → 5.0
+            mcv.target_roas = target_roas  # mnożnik: 5.0 = 500%
             bs.maximize_conversion_value = mcv
         elif strategy == "max_value":
             mcv = MaximizeConversionValue()
