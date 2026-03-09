@@ -1447,15 +1447,48 @@ def change_bidding(
         f"SELECT campaign.bidding_strategy_type, campaign.advertising_channel_type, campaign.id "
         f"FROM campaign WHERE campaign.id = {camp['id']}"
     )
-    old_strategy = rows[0].get("bidding_strategy_type", "unknown") if rows else "unknown"
-    channel_type = rows[0].get("advertising_channel_type", "unknown") if rows else "unknown"
+    row = rows[0] if rows else {}
+    old_strategy = row.get("bidding_strategy_type", "unknown")
+    channel_type = row.get("advertising_channel_type", "unknown")
     is_shopping = channel_type == "shopping"
+
+    # Aktualny target ROAS / CPA — osobne zapytanie (klucze by się nadpisywały w jednym SELECT)
+    old_target_roas = None
+    old_target_cpa = None
+    if is_shopping:
+        goal_rows = ctx.client.query(
+            f"SELECT campaign.target_roas.target_roas, campaign.id "
+            f"FROM campaign WHERE campaign.id = {camp['id']}"
+        )
+    else:
+        goal_rows = ctx.client.query(
+            f"SELECT campaign.maximize_conversion_value.target_roas, "
+            f"campaign.maximize_conversions.target_cpa_micros, campaign.id "
+            f"FROM campaign WHERE campaign.id = {camp['id']}"
+        )
+    if goal_rows:
+        g = goal_rows[0]
+        tr = g.get("target_roas")
+        if tr and float(tr) > 0:
+            old_target_roas = float(tr)
+        tc = g.get("target_cpa") or g.get("target_cpa_micros")
+        if tc and float(tc) > 0:
+            # client.query() konwertuje micros → walutę, więc może być już float
+            old_target_cpa = float(tc) if float(tc) < 1_000_000 else float(tc) / 1_000_000
+
+    # Czytelny opis obecnej strategii
+    old_strategy_display = old_strategy
+    if old_target_roas:
+        old_strategy_display += f" (tROAS {old_target_roas*100:.0f}%)"
+    elif old_target_cpa:
+        old_strategy_display += f" (tCPA {old_target_cpa:.0f} {ctx.account.currency})"
 
     if dry_run:
         return {"success": True, "dry_run": True, "preview": {
             "campaign_id": camp["id"], "campaign_name": camp["name"],
             "channel_type": channel_type,
-            "old_strategy": old_strategy, "new_strategy": strategy,
+            "old_strategy": old_strategy_display, "new_strategy": strategy,
+            "old_target_roas": old_target_roas, "old_target_cpa": old_target_cpa,
             "target_roas": target_roas, "target_cpa": target_cpa,
         }}
 
