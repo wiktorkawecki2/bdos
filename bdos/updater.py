@@ -1335,9 +1335,9 @@ def backup() -> str:
     BACKUP_DIR.mkdir(exist_ok=True)
     _rotate_backups()
 
-    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     target = BACKUP_DIR / stamp
-    target.mkdir()
+    target.mkdir(exist_ok=True)
 
     # bdos/
     shutil.copytree(BDOS_PKG, target / "bdos")
@@ -1510,6 +1510,17 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         ["git", "pull", remote, branch],
         capture_output=True, text=True, cwd=PROJECT_ROOT,
     )
+    if r.returncode != 0 and "settings.json" in (r.stderr + r.stdout):
+        # settings.json jest generowany — odrzuć lokalną wersję i spróbuj ponownie
+        subprocess.run(
+            ["git", "checkout", ".claude/settings.json"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        r = subprocess.run(
+            ["git", "pull", remote, branch],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+
     if r.returncode == 0:
         report["git_pull"] = "OK"
     else:
