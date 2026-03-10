@@ -128,8 +128,17 @@ Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 **Aliasy kont**: NIGDY nie zgaduj aliasu z nazwy konta! Zawsze najpierw `Registry().aliases()` → sprawdź dostępne aliasy → dopiero `connect("alias")`. Alias ≠ nazwa konta (np. konto "Lane Perfumy" ma alias "lane-perfumy.com").
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
 
+**`engine.execute()` parametry**:
+- `entity` — nazwa encji SCHEMA (poniżej)
+- `fields` — lista short keys do pobrania (opcjonalne, domyślnie wszystkie)
+- `filters` — **ZAWSZE `list[str]`**, NIGDY dict! Przykład: `filters=["status = ENABLED", "cost > 0"]`
+- `days` — okres (domyślnie 30)
+- `no_cache=True` — pomiń cache
+
 **Encje SCHEMA** (do `engine.execute(entity=...)`):
 campaigns, adgroups, keywords, search_terms, ads, ad_texts, pmax_assets, pmax_search_terms, shopping_performance, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
+
+**Klucze encji — NIE zgaduj!** Używaj TYLKO kluczy zdefiniowanych w SCHEMA danej encji. Gdy nie znasz kluczy → pobierz bez filtrów i sprawdź `list(result.data[0].keys())`. Typowe pułapki: `status` (NIE `ad_status`), `campaign_type` (NIE w pmax_assets — tam jest `base_filter`).
 
 **Atrybuty obiektów**:
 - `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.cache_age_minutes` (int|None), `.execution_ms`, `.account_id`, `.date_range`
