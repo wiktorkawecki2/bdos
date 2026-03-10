@@ -1,9 +1,9 @@
 {
   "_meta": {
     "api_version": "v23",
-    "generated": "2026-02-19T13:02:16.363692",
-    "total_fields": 944,
-    "resources": 13
+    "generated": "2026-03-10T10:10:29.106385",
+    "total_fields": 1221,
+    "resources": 16
   },
   "campaign": {
     "campaign.accessible_bidding_strategy": {
@@ -438,6 +438,14 @@
       "sortable": true,
       "selectable_with": []
     },
+    "campaign.missing_eu_political_advertising_declaration": {
+      "category": "attribute",
+      "data_type": "date",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
     "campaign.name": {
       "category": "attribute",
       "data_type": "uint64",
@@ -814,6 +822,22 @@
       "sortable": false,
       "selectable_with": []
     },
+    "campaign.text_guidelines.messaging_restrictions": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "campaign.text_guidelines.term_exclusions": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
     "campaign.third_party_integration_partners.brand_lift_integration_partners": {
       "category": "attribute",
       "data_type": "resource_name",
@@ -897,6 +921,54 @@
     "campaign.video_brand_safety_suitability": {
       "category": "attribute",
       "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "campaign.video_campaign_settings.booking_details.cancellation_date_time": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "campaign.video_campaign_settings.booking_details.hold_expiration_date_time": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "campaign.video_campaign_settings.booking_details.status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "campaign.video_campaign_settings.reservation_ad_category_self_disclosure.alcohol": {
+      "category": "attribute",
+      "data_type": "date",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "campaign.video_campaign_settings.reservation_ad_category_self_disclosure.gambling": {
+      "category": "attribute",
+      "data_type": "date",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "campaign.video_campaign_settings.reservation_ad_category_self_disclosure.politics": {
+      "category": "attribute",
+      "data_type": "date",
       "selectable": true,
       "filterable": true,
       "sortable": true,
@@ -4685,6 +4757,2116 @@
     "campaign_search_term_view.search_term": {
       "category": "attribute",
       "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    }
+  },
+  "asset": {
+    "asset.app_deep_link_asset.app_deep_link_uri": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.book_on_google_asset": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.call_to_action.call_to_action_description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.call_to_action.call_to_action_selection": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.facebook_messenger_info.page_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.message_provider": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.starter_message": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.whatsapp_info.country_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.whatsapp_info.phone_number": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.zalo_info.custom_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.business_message_asset.zalo_info.oa_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.call_asset.ad_schedule_targets": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.call_asset.call_conversion_action": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.call_asset.call_conversion_reporting_state": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.call_asset.country_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.call_asset.phone_number": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.call_to_action_asset.call_to_action": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.callout_asset.ad_schedule_targets": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.callout_asset.callout_text": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.callout_asset.end_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.callout_asset.start_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.demand_gen_carousel_card_asset.call_to_action_text": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.demand_gen_carousel_card_asset.headline": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.demand_gen_carousel_card_asset.marketing_image_asset": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.demand_gen_carousel_card_asset.portrait_marketing_image_asset": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.demand_gen_carousel_card_asset.square_marketing_image_asset": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.contextual_keywords": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.formatted_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.formatted_sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.id2": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.item_address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.item_category": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.item_description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.item_subtitle": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.item_title": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_custom_asset.similar_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.contextual_keywords": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.location_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.program_description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.program_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.program_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.school_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.similar_program_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.subject": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_education_asset.thumbnail_image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.custom_mapping": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.destination_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.destination_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.flight_description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.flight_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.flight_sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.formatted_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.formatted_sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.origin_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.origin_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_flights_asset.similar_destination_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.category": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.contextual_keywords": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.destination_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.formatted_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.formatted_sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.property_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.property_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.similar_property_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_hotels_and_rentals_asset.star_rating": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.contextual_keywords": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.job_category": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.job_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.job_subtitle": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.job_title": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.location_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.salary": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_jobs_asset.similar_job_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.category": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.contextual_keywords": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.deal_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.deal_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.formatted_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.formatted_sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.similar_deal_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_local_asset.subtitle": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.city_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.contextual_keywords": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.formatted_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.listing_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.listing_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.listing_type": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.property_type": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_real_estate_asset.similar_listing_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.android_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.category": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.contextual_keywords": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.destination_address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.destination_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.destination_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.formatted_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.formatted_sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.image_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.ios_app_link": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.ios_app_store_id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.origin_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.origin_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.sale_price": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.similar_destination_ids": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.dynamic_travel_asset.title": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.field_type_policy_summaries": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.final_mobile_urls": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.final_url_suffix": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.final_urls": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.hotel_callout_asset.language_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.hotel_callout_asset.text": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.hotel_property_asset.hotel_address": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.hotel_property_asset.hotel_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.hotel_property_asset.place_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.image_asset.file_size": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.image_asset.full_size.height_pixels": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.image_asset.full_size.url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.image_asset.full_size.width_pixels": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.image_asset.mime_type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.background_image_asset": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.business_name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.call_to_action_description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.call_to_action_type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.custom_disclosure": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.custom_question_fields": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.delivery_methods": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.desired_intent": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.fields": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.headline": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.post_submit_call_to_action_type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.post_submit_description": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.post_submit_headline": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.lead_form_asset.privacy_policy_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.location_asset.business_profile_locations": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.location_asset.location_ownership_type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.location_asset.place_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.mobile_app_asset.app_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.mobile_app_asset.app_store": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.mobile_app_asset.end_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.mobile_app_asset.link_text": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.mobile_app_asset.start_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.orientation": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.page_feed_asset.labels": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.page_feed_asset.page_url": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.policy_summary.approval_status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.policy_summary.policy_topic_entries": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.policy_summary.review_status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.price_asset.language_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.price_asset.price_offerings": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.price_asset.price_qualifier": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.price_asset.type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.ad_schedule_targets": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.discount_modifier": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.end_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.language_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.money_amount_off.amount_micros": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.money_amount_off.currency_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.occasion": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.orders_over_amount.amount_micros": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.orders_over_amount.currency_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.percent_off": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.promotion_barcode_info.barcode_content": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.promotion_barcode_info.type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.promotion_code": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.promotion_qr_code_info.qr_code_content": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.promotion_target": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.redemption_end_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.redemption_start_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.start_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.terms_and_conditions_text": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.promotion_asset.terms_and_conditions_uri": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.resource_name": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.sitelink_asset.ad_schedule_targets": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.sitelink_asset.description1": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.sitelink_asset.description2": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.sitelink_asset.end_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.sitelink_asset.link_text": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.sitelink_asset.start_date": {
+      "category": "attribute",
+      "data_type": "double",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.source": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.structured_snippet_asset.header": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.structured_snippet_asset.values": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.text_asset.text": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.tracking_url_template": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.url_custom_parameters": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.youtube_video_asset.youtube_video_id": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.youtube_video_asset.youtube_video_title": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset.youtube_video_list_asset.youtube_videos": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset.youtube_video_list_asset.youtube_videos.asset": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": false,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    }
+  },
+  "asset_group": {
+    "asset_group.ad_strength": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group.asset_coverage.ad_strength_action_items": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group.campaign": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group.final_mobile_urls": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group.final_urls": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group.id": {
+      "category": "attribute",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group.name": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group.path1": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group.path2": {
+      "category": "attribute",
+      "data_type": "uint64",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group.primary_status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group.primary_status_reasons": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group.resource_name": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group.status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    }
+  },
+  "asset_group_asset": {
+    "asset_group_asset.asset": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group_asset.asset_group": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group_asset.field_type": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group_asset.policy_summary.approval_status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group_asset.policy_summary.policy_topic_entries": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group_asset.policy_summary.review_status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group_asset.primary_status": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group_asset.primary_status_details": {
+      "category": "attribute",
+      "data_type": "resource_name",
+      "selectable": true,
+      "filterable": false,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group_asset.primary_status_reasons": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group_asset.resource_name": {
+      "category": "attribute",
+      "data_type": "string",
+      "selectable": true,
+      "filterable": true,
+      "sortable": false,
+      "selectable_with": []
+    },
+    "asset_group_asset.source": {
+      "category": "attribute",
+      "data_type": "float",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "asset_group_asset.status": {
+      "category": "attribute",
+      "data_type": "float",
       "selectable": true,
       "filterable": true,
       "sortable": true,
@@ -8743,6 +10925,8 @@
       "filterable": true,
       "sortable": true,
       "selectable_with": [
+        "ad_group",
+        "ad_group_ad",
         "campaign",
         "customer",
         "segments.ad_destination_type",
@@ -8758,7 +10942,8 @@
         "segments.quarter",
         "segments.slot",
         "segments.week",
-        "segments.year"
+        "segments.year",
+        "video"
       ]
     },
     "metrics.cost_micros": {
@@ -12291,6 +14476,8 @@
       "filterable": true,
       "sortable": true,
       "selectable_with": [
+        "ad_group",
+        "ad_group_ad",
         "campaign",
         "customer",
         "segments.ad_destination_type",
@@ -12306,7 +14493,8 @@
         "segments.quarter",
         "segments.slot",
         "segments.week",
-        "segments.year"
+        "segments.year",
+        "video"
       ]
     },
     "metrics.primary_impressions": {
@@ -13437,6 +15625,46 @@
         "segments.device"
       ]
     },
+    "metrics.unique_users_five_plus": {
+      "category": "metric",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "metrics.unique_users_four_plus": {
+      "category": "metric",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "metrics.unique_users_ten_plus": {
+      "category": "metric",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "metrics.unique_users_three_plus": {
+      "category": "metric",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
+    "metrics.unique_users_two_plus": {
+      "category": "metric",
+      "data_type": "message",
+      "selectable": true,
+      "filterable": true,
+      "sortable": true,
+      "selectable_with": []
+    },
     "metrics.units_sold": {
       "category": "metric",
       "data_type": "enum",
@@ -14425,8 +16653,21 @@
       "filterable": true,
       "sortable": true,
       "selectable_with": [
+        "ad_group",
+        "ad_group_ad",
         "campaign",
-        "segments.ad_format_type"
+        "customer",
+        "segments.ad_format_type",
+        "segments.ad_network_type",
+        "segments.ad_sub_network_type",
+        "segments.date",
+        "segments.day_of_week",
+        "segments.device",
+        "segments.month",
+        "segments.quarter",
+        "segments.week",
+        "segments.year",
+        "video"
       ]
     },
     "metrics.video_trueview_view_rate_in_stream": {
@@ -14436,8 +16677,21 @@
       "filterable": true,
       "sortable": true,
       "selectable_with": [
+        "ad_group",
+        "ad_group_ad",
         "campaign",
-        "segments.ad_format_type"
+        "customer",
+        "segments.ad_format_type",
+        "segments.ad_network_type",
+        "segments.ad_sub_network_type",
+        "segments.date",
+        "segments.day_of_week",
+        "segments.device",
+        "segments.month",
+        "segments.quarter",
+        "segments.week",
+        "segments.year",
+        "video"
       ]
     },
     "metrics.video_trueview_view_rate_shorts": {
@@ -14447,8 +16701,21 @@
       "filterable": true,
       "sortable": true,
       "selectable_with": [
+        "ad_group",
+        "ad_group_ad",
         "campaign",
-        "segments.ad_format_type"
+        "customer",
+        "segments.ad_format_type",
+        "segments.ad_network_type",
+        "segments.ad_sub_network_type",
+        "segments.date",
+        "segments.day_of_week",
+        "segments.device",
+        "segments.month",
+        "segments.quarter",
+        "segments.week",
+        "segments.year",
+        "video"
       ]
     },
     "metrics.video_trueview_views": {
@@ -15136,8 +17403,11 @@
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",
+        "segments.adjusted_age_range",
+        "segments.adjusted_gender",
         "segments.date",
         "segments.day_of_week",
+        "segments.device",
         "segments.month",
         "segments.quarter",
         "segments.week",
@@ -15373,6 +17643,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.view_through_conversions",
         "parental_status_view",
@@ -15668,6 +17941,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.view_through_conversions",
         "parental_status_view",
@@ -15825,6 +18101,7 @@
         "metrics.primary_impressions",
         "metrics.svr",
         "metrics.unique_users",
+        "segments.ad_format_type",
         "segments.adjusted_gender",
         "segments.date",
         "segments.day_of_week",
@@ -15846,6 +18123,7 @@
         "metrics.primary_impressions",
         "metrics.svr",
         "metrics.unique_users",
+        "segments.ad_format_type",
         "segments.adjusted_age_range",
         "segments.date",
         "segments.day_of_week",
@@ -16646,6 +18924,7 @@
       "selectable_with": [
         "ad_group",
         "ad_group_ad",
+        "ad_group_ad_asset_view",
         "ad_group_asset",
         "ad_group_audience_view",
         "ad_schedule_view",
@@ -17340,6 +19619,11 @@
         "metrics.top_impression_percentage",
         "metrics.trueview_average_cpv",
         "metrics.unique_users",
+        "metrics.unique_users_five_plus",
+        "metrics.unique_users_four_plus",
+        "metrics.unique_users_ten_plus",
+        "metrics.unique_users_three_plus",
+        "metrics.unique_users_two_plus",
         "metrics.units_sold",
         "metrics.valid_accelerated_mobile_pages_clicks_percentage",
         "metrics.value_adjustment",
@@ -17355,6 +19639,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",
@@ -17733,6 +20020,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",
@@ -18047,6 +20337,11 @@
         "metrics.top_impression_percentage",
         "metrics.trueview_average_cpv",
         "metrics.unique_users",
+        "metrics.unique_users_five_plus",
+        "metrics.unique_users_four_plus",
+        "metrics.unique_users_ten_plus",
+        "metrics.unique_users_three_plus",
+        "metrics.unique_users_two_plus",
         "metrics.units_sold",
         "metrics.valid_accelerated_mobile_pages_clicks_percentage",
         "metrics.value_per_all_conversions",
@@ -18061,6 +20356,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",
@@ -18074,8 +20372,11 @@
         "segments.activity_rating",
         "segments.activity_state",
         "segments.ad_destination_type",
+        "segments.ad_format_type",
         "segments.ad_network_type",
         "segments.ad_sub_network_type",
+        "segments.adjusted_age_range",
+        "segments.adjusted_gender",
         "segments.asset_interaction_target.asset",
         "segments.asset_interaction_target.interaction_on_this_asset",
         "segments.auction_insight_domain",
@@ -21098,6 +23399,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",
@@ -24391,6 +26695,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",
@@ -26095,6 +28402,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",
@@ -26465,6 +28775,9 @@
         "metrics.video_quartile_p50_rate",
         "metrics.video_quartile_p75_rate",
         "metrics.video_trueview_view_rate",
+        "metrics.video_trueview_view_rate_in_feed",
+        "metrics.video_trueview_view_rate_in_stream",
+        "metrics.video_trueview_view_rate_shorts",
         "metrics.video_trueview_views",
         "metrics.video_watch_time_duration_millis",
         "metrics.view_through_conversions",

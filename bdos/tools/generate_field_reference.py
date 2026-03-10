@@ -30,6 +30,9 @@ RESOURCES = [
     "user_location_view",
     "campaign_criterion",
     "campaign_search_term_view",
+    "asset",
+    "asset_group",
+    "asset_group_asset",
     "metrics",
     "segments",
 ]
