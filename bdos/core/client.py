@@ -193,7 +193,7 @@ class AdsClient:
             )
 
         if hard_errors:
-            msg = "Błędy w zapytaniu GAQL:\n" + "\n".join(
+            msg = "BDOS sprawdził zapytanie i poprawia przed wysłaniem do Google Ads:\n" + "\n".join(
                 f"  • {e.message}\n    → {e.suggestion}" for e in hard_errors
             )
             raise GaqlValidationError(msg, issues=hard_errors)
@@ -373,7 +373,7 @@ class AdsClient:
                        f"Szczegóły: {self._sanitize_error(raw[:300])}")
                 return RuntimeError(msg)
 
-        return RuntimeError(f"Błąd Google Ads API:\n  {self._sanitize_error(raw[:500])}")
+        return RuntimeError(f"BDOS otrzymał odpowiedź z Google Ads API do przetworzenia:\n  {self._sanitize_error(raw[:500])}")
 
     @staticmethod
     def _sanitize_error(text: str) -> str:

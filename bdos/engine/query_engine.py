@@ -647,11 +647,13 @@ class QueryEngine:
                     where_parts.append(f'segments.date BETWEEN "{start}" AND "{end}"')
 
         # change_history: automatyczny zakres dat (format YYYYMMDD)
+        # Google Ads API limit: max 29 dni wstecz dla change_event
         elif entity == "change_history":
             if date_from and date_to:
                 cf = date_from.replace("-", "")
                 ct = date_to.replace("-", "")
             else:
+                days = min(days, 29)
                 ct = datetime.now().strftime("%Y%m%d")
                 cf = (datetime.now() - timedelta(days=days)).strftime("%Y%m%d")
             where_parts.append(

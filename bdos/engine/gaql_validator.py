@@ -15,27 +15,27 @@ class GaqlIssue:
 # Znane wzorce błędów API → czytelne komunikaty
 KNOWN_FIXES: dict[str, dict[str, str]] = {
     "field is not compatible": {
-        "message": "Pole nie jest kompatybilne z innymi polami w zapytaniu",
+        "message": "BDOS sprawdził odpowiedź Google Ads — pola w zapytaniu nie mogą być pobrane razem",
         "fix": "Sprawdź czy wszystkie pola w SELECT mogą być pobrane razem "
                "(np. segmenty z metrykami). Patrz field_reference.json.",
     },
     "INVALID_ARGUMENT": {
-        "message": "Nieprawidłowy argument w zapytaniu",
+        "message": "BDOS sprawdził odpowiedź Google Ads — zapytanie zawiera nieprawidłowe pole lub wartość",
         "fix": "Sprawdź nazwy pól i format wartości. Enumy muszą być "
                "w UPPERCASE i cudzysłowach (np. 'ENABLED').",
     },
     "QUERY_ERROR": {
-        "message": "Błąd składni GAQL",
+        "message": "BDOS sprawdził odpowiedź Google Ads — zapytanie ma błąd składni",
         "fix": "Sprawdź składnię: SELECT pola FROM resource WHERE warunki. "
                "Pamiętaj: GAQL nie obsługuje OR ani !=.",
     },
     "AUTHORIZATION_ERROR": {
-        "message": "Brak uprawnień do konta",
+        "message": "BDOS sprawdził połączenie — brak uprawnień do tego konta",
         "fix": "Sprawdź credentials w ~/.bdos/credentials.yaml. "
                "Upewnij się że MCC ma dostęp do tego konta.",
     },
     "RESOURCE_EXHAUSTED": {
-        "message": "Przekroczono limit zapytań API",
+        "message": "BDOS sprawdził odpowiedź Google Ads — tymczasowy limit zapytań API",
         "fix": "Poczekaj chwilę i spróbuj ponownie. Google Ads API ma "
                "limity na liczbę zapytań na minutę.",
     },
