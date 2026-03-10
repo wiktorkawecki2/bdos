@@ -129,7 +129,7 @@ Tu minimum do pracy bez skilla (pełne szczegóły w `knowledge-scripts.md`):
 **Windows**: `import sys; sys.stdout.reconfigure(encoding='utf-8')` na początku skryptu.
 
 **Encje SCHEMA** (do `engine.execute(entity=...)`):
-campaigns, adgroups, keywords, search_terms, ads, pmax_search_terms, shopping_performance, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
+campaigns, adgroups, keywords, search_terms, ads, ad_texts, pmax_assets, pmax_search_terms, shopping_performance, geo_performance, user_locations, location_targeting, proximity, geo_settings, change_history
 
 **Atrybuty obiektów**:
 - `QueryResult`: `.data` (list[dict] — iteruj po tym!), `.gaql`, `.row_count`, `.from_cache`, `.cache_age_minutes` (int|None), `.execution_ms`, `.account_id`, `.date_range`

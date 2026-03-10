@@ -129,6 +129,20 @@ ENUM_MAPS = {
         11: "search_ads_360_post", 12: "internal_tool",
         13: "other", 14: "google_ads_recommendations_subscription",
     },
+    "asset_group_asset.field_type": {
+        0: "unspecified", 1: "unknown", 2: "headline", 3: "description",
+        4: "mandatory_ad_text", 5: "marketing_image", 6: "media_bundle",
+        7: "youtube_video", 8: "book_on_google", 9: "lead_form",
+        10: "promotion", 11: "callout", 12: "structured_snippet",
+        13: "sitelink", 14: "mobile_app", 15: "hotel_callout", 16: "call",
+        17: "long_headline", 18: "business_name",
+        19: "square_marketing_image", 20: "portrait_marketing_image",
+        21: "logo", 22: "landscape_logo", 23: "video", 24: "price",
+        25: "call_to_action_selection",
+    },
+    "asset_group_asset.status": {
+        0: "unspecified", 1: "unknown", 2: "enabled", 3: "removed", 4: "paused",
+    },
 }
 
 
