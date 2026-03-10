@@ -475,6 +475,12 @@ def fork_update() -> dict:
         return report
 
     # 1. Blokuj na uncommitted changes
+    # settings.json jest generowany — nie powinien blokować update
+    if (PROJECT_ROOT / ".claude" / "settings.json").exists():
+        subprocess.run(
+            ["git", "checkout", ".claude/settings.json"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
     uncommitted = _check_uncommitted_changes()
     if uncommitted:
         report["uncommitted_block"] = uncommitted
@@ -557,7 +563,7 @@ def fork_update() -> dict:
             if not cf:
                 continue
 
-            if cf.startswith("bdos/") or cf == "pyproject.toml":
+            if cf.startswith("bdos/") or cf == "pyproject.toml" or cf == ".claude/settings.json":
                 # Upstream wygrywa dla core
                 # Zachowaj pełny diff klienta vs upstream w raporcie
                 try:
@@ -622,6 +628,7 @@ def fork_update() -> dict:
 
     # 10. Regenerate
     regenerate_claude_md()
+    regenerate_settings()
     sync_skills_and_commands()
     report["regenerate"] = "OK"
 
@@ -636,19 +643,21 @@ def fork_update() -> dict:
     cfg["updated_at"] = date.today().isoformat()
     save_config(cfg)
 
-    # 13. Testy (best-effort)
-    try:
-        r = subprocess.run(
-            [sys.executable, "-m", "pytest", "tests/", "-q", "--tb=short"],
-            capture_output=True, text=True, cwd=PROJECT_ROOT,
-            timeout=120,
-        )
-        if r.returncode == 0:
-            report["tests"] = "OK"
-        else:
-            report["tests"] = f"Błędy: {r.stdout.strip()[-300:]}"
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        report["tests"] = "pominięte"
+    # 13. Testy (tylko dla developerów — fork mode to klienci)
+    cfg_dev = load_config()
+    if cfg_dev.get("developer"):
+        try:
+            r = subprocess.run(
+                [sys.executable, "-m", "pytest", "tests/", "-q", "--tb=short"],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+                timeout=120,
+            )
+            if r.returncode == 0:
+                report["tests"] = "OK"
+            else:
+                report["tests"] = f"Błędy: {r.stdout.strip()[-300:]}"
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            report["tests"] = "pominięte"
 
     report["success"] = True
     return report

@@ -39,6 +39,7 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 - Budżet: max +20% na tydzień (większe skoki destabilizują Smart Bidding).
 - Przed wstrzymywaniem kampanii pokaż jej udział w konwersjach i wartości na koncie.
 - **Mutacje — OBOWIĄZKOWA procedura**: 1) `dry_run=True` → 2) pokaż użytkownikowi preview → 3) **CZEKAJ na jawne potwierdzenie** ("tak", "wykonaj", "lecimy") → 4) dopiero `dry_run=False`. **NIGDY** nie wykonuj kroku 4 bez kroku 3. NIGDY nie rób dry_run=True i dry_run=False w jednej odpowiedzi.
+- **Po każdym preview (dry_run)** dodaj na końcu: *„Przed potwierdzeniem zweryfikuj szczegóły zmiany. Po wykonaniu sprawdź zmiany bezpośrednio w panelu Google Ads."*
 
 **Zakres zmian — TYLKO kampanie z raportu:**
 - Zmiany dotyczą **WYŁĄCZNIE kampanii z wydatkami w analizowanym okresie** (cost > 0, te z raportu).
