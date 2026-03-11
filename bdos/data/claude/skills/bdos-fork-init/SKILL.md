@@ -35,6 +35,8 @@ Powiedz użytkownikowi:
 
 ## Krok 4 — Uruchom fork-init
 
+**KRYTYCZNE: MUSISZ uruchomić komendę `bdos fork-init`. NIE rób tego ręcznie (git remote add/rename) — komenda zapisuje config, .gitignore i safety net. Bez niej `bdos update` nie będzie działać.**
+
 ```bash
 bdos fork-init <URL>
 ```

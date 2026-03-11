@@ -90,9 +90,29 @@ def _read_version() -> str:
 # --- Fork mode ---
 
 def is_fork_mode() -> bool:
-    """Czy system działa w trybie fork (klient ma własne repo)."""
+    """Czy system działa w trybie fork (klient ma własne repo).
+
+    Sprawdza config. Jeśli brak — sprawdza czy git remote 'upstream'
+    wskazuje na oficjalne BDOS repo i naprawia config.
+    """
     cfg = load_config()
-    return bool(cfg.get("fork", {}).get("enabled", False))
+    if cfg.get("fork", {}).get("enabled", False):
+        return True
+
+    # Fallback: upstream remote wskazujący na oficjalne BDOS = fork mode
+    try:
+        r = subprocess.run(
+            ["git", "remote", "get-url", "upstream"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode == 0 and _is_upstream_url(r.stdout.strip()):
+            cfg.setdefault("fork", {})["enabled"] = True
+            save_config(cfg)
+            return True
+    except FileNotFoundError:
+        pass
+
+    return False
 
 
 def _check_uncommitted_changes() -> list[str]:
