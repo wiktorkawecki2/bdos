@@ -64,7 +64,7 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 
 Skille zawierają **procedury** (workflow krok po kroku). Korzystają z wiedzy z plików powyżej.
 
-**NIE ZGADUJ API** — mutacje przez `mutations.py`, zapytania przez `engine.execute()`. Gdy ściągawka poniżej nie wystarcza → przeczytaj knowledge-scripts.md.
+**NIE ZGADUJ API** — mutacje najpierw przez `mutations.py`, gdy brakuje → `client.mutate()`. Zapytania przez `engine.execute()`. Gdy ściągawka poniżej nie wystarcza → przeczytaj knowledge-scripts.md.
 **Przed analizą kampanii** — przeczytaj knowledge-domain.md. Tam zasady, progi, matryca strategii.
 
 ## Workflow — co robić gdy użytkownik...
@@ -101,7 +101,7 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 ### "Zainstaluj BDOS" → `INSTALUJ.bat` (Windows) / `bash INSTALUJ.sh` (Mac)
 ### "Dodaj konto" → `/bdos-add-account`
 ### "Pokaż/zmień reguły" → `/bdos-setup`
-### "Zmień budżet / wstrzymaj / wyklucz frazy" → `bdos.core.mutations` (NIE surowe API!)
+### "Zmień budżet / wstrzymaj / wyklucz frazy" → najpierw `bdos.core.mutations`, gdy brakuje → `client.mutate()`
 ### "Twórz kampanię / reklamę / keywords" → `/bdos-create`
 ### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
 ### "Keyword research / wolumeny fraz / rozpoznawalność marki / propozycje słów kluczowych" → `/bdos-keyword-research`
@@ -152,7 +152,7 @@ campaigns, adgroups, keywords, search_terms, ads, ad_texts, pmax_assets, pmax_se
 - `get_tasks(account?)` → lista pending | `add_task(account, title, due?, priority?)` | `complete_task(account, title_fragment)`
 - Checklisty cykliczne: `get_checklist_status(period)`, `toggle_checklist_item(period, fragment)`
 
-**Mutacje — ZAWSZE przez `bdos.core.mutations`** (NIE surowe API!):
+**Mutacje — najpierw `bdos.core.mutations`, gdy brakuje → `client.mutate()`**:
 ```python
 from bdos.core.mutations import (
     create_pmax_feed_only,  # PMax feed-only z listing group filters
@@ -177,8 +177,9 @@ from bdos.core.mutations import (
 )
 ```
 - Wszystkie zwracają `dict`: `{"success": True/False, ...}` | `dry_run=True` domyślnie
-- **NIGDY** nie importuj surowych proto types (`MutateOperation`, `CampaignOperation` itp.)
-- **NIGDY** nie pisz `client.mutate()` ręcznie — mutations.py obsługuje proto, enumy, temp IDs, etykiety, safety, walidację
+- **Gdy brakuje mutacji w `mutations.py`** → pisz przez `ctx.client.mutate()` (ma SafetyLimits, auto-label, auto-cache-clear). Procedura dry_run obowiązuje tak samo. Przeczytaj knowledge-scripts.md przed pisaniem surowych mutacji
+- **NIGDY** nie mów użytkownikowi "zrób to ręcznie w panelu Google Ads" — jeśli API to obsługuje, napisz mutację
+- **NIGDY** nie pisz `service.mutate()` — ZAWSZE `ctx.client.mutate()` (ma safety)
 
 **KRYTYCZNE — target_roas jako MNOŻNIK**:
 - `target_roas` we WSZYSTKICH mutacjach przyjmuje **mnożnik, nie procent**. Wartość idzie wprost do Google Ads API

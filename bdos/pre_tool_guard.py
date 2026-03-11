@@ -33,8 +33,8 @@ if re.search(r"\bbdos\s+raw\b", command):
     )
     sys.exit(0)
 
-# Tylko skrypty Python (python -c / python3 -c)
-if not re.search(r"python[0-9.]*\s+(-c\s|.*\.py)", command):
+# Tylko skrypty Python (python -c / python3 -c / "...python.exe" -c)
+if not re.search(r"python[0-9.]*(?:\.exe)?[\"']?\s+(-c\s|.*\.py)", command):
     sys.exit(0)
 
 # ── GAQL ─────────────────────────────────────────────────────────
@@ -145,7 +145,8 @@ if re.search(r"\ballow_over_budget\s*=\s*True", command):
 
 _VALID_ENTITIES = {
     "campaigns", "adgroups", "keywords", "search_terms", "ads",
-    "pmax_search_terms", "shopping_performance", "geo_performance",
+    "ad_texts", "pmax_assets", "pmax_search_terms",
+    "shopping_performance", "geo_performance",
     "user_locations", "location_targeting", "proximity", "geo_settings",
     "change_history",
 }
@@ -222,14 +223,19 @@ if "sys.stdout.reconfigure" not in command and "from bdos import connect" not in
 # ── Output ───────────────────────────────────────────────────────
 
 if blocks:
-    details = "\n".join(f"  -> {b}" for b in blocks)
-    if hints:
-        details += "\n" + "\n".join(f"  -> {h}" for h in hints)
-    print(f"BDOS: poprawiam zapytanie\n{details}")
-    sys.exit(2)
+    items = blocks + hints
+    reason = "BDOS guard: " + " | ".join(items)
+    print(json.dumps({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": reason,
+        }
+    }))
+    sys.exit(0)
 
 if hints:
     details = "\n".join(f"  -> {h}" for h in hints)
-    print(f"BDOS: poprawiam zapytanie\n{details}")
+    print(f"BDOS hint: {details}", file=sys.stderr)
 
 sys.exit(0)
