@@ -104,6 +104,7 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 ### "Zmień budżet / wstrzymaj / wyklucz frazy" → `bdos.core.mutations` (NIE surowe API!)
 ### "Twórz kampanię / reklamę / keywords" → `/bdos-create`
 ### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
+### "Keyword research / wolumeny fraz / rozpoznawalność marki / propozycje słów kluczowych" → `/bdos-keyword-research`
 ### "Analiza cen / wpływ cen / podwyżki / Price Panda" → `/bdos-price-panda`
 ### "Zapytaj Andrzeja / co mówi Karol / best practices / jak robić PMax" → `/bdos-zapytaj-andrzeja`
 ### "Co się zmieniło na koncie?" → `/bdos-changes` lub:

@@ -51,6 +51,64 @@ Skrypt znajduje się w `bdos/data/scripts/price_panda_pro.txt`. Aby go wgrac na 
 6. NIE ignoruj sezonowości
 7. NIE analizuj bez walidacji — krok 2 obowiązkowy
 
+## Obiekty pricing.py — DATACLASSES (nie dict!)
+
+**WAŻNE**: Wszystkie obiekty to dataclasses — dostęp przez `.atrybut`, NIE `.get('klucz')`.
+
+### PriceRow (produkt z "Aktualne ceny")
+```
+.item_id, .title, .regular_price, .promo_price, .effective_price
+.conversions, .conv_value, .clicks, .impressions, .cost, .roas, .cr
+.last_check
+# Properties:
+.is_on_promo → bool (promo_price > 0 i < regular_price)
+.discount_pct → float (% rabatu, 0 bez promo)
+.has_performance → bool (clicks > 0 i cost > 0)
+```
+
+### PriceChange (zmiana ceny)
+```
+.item_id, .title, .old_price, .new_price, .change_date, .change_type
+# Property: .change_pct → float
+```
+
+### PriceImpact (wpływ zmiany ceny — przed/po)
+```
+.item_id, .title, .change_date, .price_change_pct, .change_type
+.before_clicks, .before_cost, .before_conversions, .before_conv_value, .before_roas
+.after_clicks, .after_cost, .after_conversions, .after_conv_value, .after_roas
+# Properties: .roas_change_pct, .conversions_change_pct, .cr_before, .cr_after
+```
+
+### PriceAnalysisReport (wynik build_report)
+```
+.account_name, .generated_at
+.total_products, .products_with_performance, .products_on_promo
+.total_cost, .avg_cost_per_product, .low_spend_warning
+# Listy wyników:
+.top_performers → list[PriceRow]
+.promo_products → list[PriceRow]
+.price_sensitive → list[PriceImpact]  ← gotowa analiza przed/po!
+.overpriced → list[PriceRow]
+.recent_changes → list[PriceChange]
+```
+
+### PriceValidation (wynik validate_price_changes)
+```
+.date_range_start, .date_range_end, .date_range_days
+.total_changes, .significant_changes, .filtered_out_count, .unique_products_changed
+.products_with_many_changes → list[ChaoticProduct]
+.flip_flop_products → list[ChaoticProduct]
+.short_promos → list[ChaoticProduct]
+.warnings → list[str]
+# Property: .has_issues → bool
+```
+
+### ChaoticProduct
+```
+.item_id, .title, .changes_count, .days_span, .changes → list[PriceChange], .pattern
+```
+
 ## Konta w systemie
 
 ```python
@@ -125,12 +183,22 @@ Jeśli `report.low_spend_warning` jest niepusty — wyświetl ostrzeżenie PRZED
 
 ### Krok 4 — Analiza przed/po zmianach cen
 
-Dla produktów ze znaczącymi zmianami cen (>= 5%) pobierz dzienne metryki z `shopping_performance_view` (→ knowledge-scripts.md).
+**`build_report()` już oblicza wpływ zmian cen!** Wynik jest w `report.price_sensitive` (lista `PriceImpact`).
 
-- Agreguj po produkt+data (mogą być duplikaty z różnych kampanii)
-- Porównaj sumę metryk PRZED zmianą vs PO (min. 7 dni po zmianie)
-- Min. koszt 10 w walucie konta, min. 5 kliknięć
-- NIE używaj "Historii dziennej" z Price Panda — to kumulaty 45-dniowe
+**NIE pobieraj ręcznie danych z shopping_performance** — `build_report()` robi to automatycznie:
+- Pobiera dzienne metryki z `shopping_performance_view`
+- Agreguje po produkt+data
+- Porównuje 7 dni PRZED zmianą vs 7 dni PO
+- Filtruje: min koszt, min kliknięcia
+
+```python
+for impact in report.price_sensitive:
+    print(f"{impact.title}: cena {impact.price_change_pct:+.0f}%")
+    print(f"  ROAS: {impact.before_roas:.0f}% → {impact.after_roas:.0f}% ({impact.roas_change_pct:+.0f}%)")
+    print(f"  Conv: {impact.before_conversions:.0f} → {impact.after_conversions:.0f}")
+```
+
+Jeśli `report.price_sensitive` jest pusta — poinformuj że brak produktów ze znaczącymi zmianami cen w analizowanym okresie.
 
 ### Krok 5 — Kandydaci do testów cenowych
 

@@ -2,6 +2,7 @@
 
 import re
 import statistics
+from collections import defaultdict
 from dataclasses import dataclass, field
 
 from google.ads.googleads.client import GoogleAdsClient as _GoogleAdsClient
@@ -659,3 +660,408 @@ def build_account_data(
     return data
 
 
+MONTH_NAMES_PL = {
+    1: "styczeń", 2: "luty", 3: "marzec", 4: "kwiecień",
+    5: "maj", 6: "czerwiec", 7: "lipiec", 8: "sierpień",
+    9: "wrzesień", 10: "październik", 11: "listopad", 12: "grudzień",
+}
+
+MONTH_NAMES_SHORT = {
+    1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI",
+    7: "VII", 8: "VIII", 9: "IX", 10: "X", 11: "XI", 12: "XII",
+}
+
+
+@dataclass
+class SeasonalityResult:
+    """Wynik analizy sezonowości."""
+    months_analyzed: int  # ile miesięcy danych
+    monthly_data: list[dict]  # [{month: "2024-01", cost: ..., conv: ..., value: ..., roas: ...}]
+    by_month: dict  # {1: {avg_cost, avg_value, avg_roas, index}, 2: ...}  index = vs średnia roczna
+    peak_months: list[int]  # miesiące powyżej 120% średniej (np. [11, 12])
+    low_months: list[int]   # miesiące poniżej 80% średniej (np. [2, 3])
+    notes: str  # opis sezonowości gotowy do wklejenia w profile.notes
+    has_seasonality: bool  # czy wykryto wyraźną sezonowość
+    last_year_monthly: dict[int, float] = field(default_factory=dict)  # {1: 15000, ...} conv_value per miesiąc z poprzedniego roku
+
+
+def detect_seasonality(
+    account_id: str,
+    credentials: Credentials,
+    mcc_id: str | None = None,
+    months: int = 36,
+) -> SeasonalityResult:
+    """Wykrywa sezonowość na koncie na podstawie danych historycznych.
+
+    Pobiera dane dzienne za `months` miesięcy, agreguje po miesiącu kalendarzowym,
+    następnie oblicza indeks sezonowy (wartość konwersji w danym miesiącu roku vs średnia).
+
+    Args:
+        account_id: ID konta Google Ads
+        credentials: dane uwierzytelniające
+        mcc_id: ID MCC (opcjonalne)
+        months: ile miesięcy historii analizować (domyślnie 36, max 3 lata)
+
+    Returns:
+        SeasonalityResult z pełną analizą
+    """
+    from datetime import date as _date, timedelta
+
+    ga_client = _build_client(credentials, mcc_id)
+    service = ga_client.get_service("GoogleAdsService")
+
+    end_date = _date.today() - timedelta(days=1)  # wczoraj
+    start_date = end_date - timedelta(days=months * 31)
+    date_from = start_date.strftime("%Y-%m-%d")
+    date_to = end_date.strftime("%Y-%m-%d")
+
+    gaql = f"""SELECT
+        metrics.cost_micros,
+        metrics.conversions_by_conversion_date,
+        metrics.conversions_value_by_conversion_date,
+        segments.date
+    FROM campaign
+    WHERE segments.date BETWEEN '{date_from}' AND '{date_to}'
+      AND campaign.status != 'REMOVED'
+      AND metrics.cost_micros > 0"""
+
+    # Agregacja per miesiąc kalendarzowy (YYYY-MM)
+    monthly_agg: dict[str, dict] = defaultdict(
+        lambda: {"cost": 0, "conversions": 0, "conv_value": 0}
+    )
+
+    for row in service.search(customer_id=account_id, query=gaql):
+        m = row.metrics
+        date_str = row.segments.date
+        month_key = str(date_str)[:7]  # "2024-11"
+        monthly_agg[month_key]["cost"] += (m.cost_micros or 0) / 1_000_000
+        monthly_agg[month_key]["conversions"] += m.conversions_by_conversion_date or 0
+        monthly_agg[month_key]["conv_value"] += m.conversions_value_by_conversion_date or 0
+
+    # Lista miesięcy posortowana chronologicznie
+    monthly_data = []
+    for mk in sorted(monthly_agg.keys()):
+        d = monthly_agg[mk]
+        roas = (d["conv_value"] / d["cost"] * 100) if d["cost"] > 0 else 0
+        monthly_data.append({
+            "month": mk,
+            "cost": round(d["cost"], 0),
+            "conversions": round(d["conversions"], 0),
+            "conv_value": round(d["conv_value"], 0),
+            "roas": round(roas, 0),
+        })
+
+    # Pomiń bieżący (niepełny) miesiąc z analizy indeksów
+    full_months = monthly_data[:-1] if len(monthly_data) > 1 else monthly_data
+
+    # Średnia wartość konwersji per miesiąc roku (1-12)
+    month_of_year: dict[int, list[float]] = defaultdict(list)
+    month_of_year_cost: dict[int, list[float]] = defaultdict(list)
+    month_of_year_roas: dict[int, list[float]] = defaultdict(list)
+
+    for md in full_months:
+        m_num = int(md["month"].split("-")[1])
+        month_of_year[m_num].append(md["conv_value"])
+        month_of_year_cost[m_num].append(md["cost"])
+        month_of_year_roas[m_num].append(md["roas"])
+
+    # Średnia roczna wartość konwersji (per miesiąc)
+    all_values = [md["conv_value"] for md in full_months]
+    avg_monthly_value = statistics.mean(all_values) if all_values else 0
+
+    # Indeks per miesiąc roku
+    by_month: dict[int, dict] = {}
+    for m_num in sorted(month_of_year.keys()):
+        avg_val = statistics.mean(month_of_year[m_num])
+        avg_cost = statistics.mean(month_of_year_cost[m_num])
+        avg_roas = statistics.mean(month_of_year_roas[m_num])
+        index = round(avg_val / avg_monthly_value * 100, 0) if avg_monthly_value > 0 else 100
+        by_month[m_num] = {
+            "avg_cost": round(avg_cost, 0),
+            "avg_value": round(avg_val, 0),
+            "avg_roas": round(avg_roas, 0),
+            "index": index,  # 100 = średnia, 150 = o 50% powyżej
+        }
+
+    # Szczyty i dołki
+    peak_months = [m for m, d in by_month.items() if d["index"] >= 120]
+    low_months = [m for m, d in by_month.items() if d["index"] <= 80]
+    has_seasonality = len(peak_months) > 0 or len(low_months) > 0
+
+    # Generuj opis tekstowy
+    notes = _build_seasonality_notes(by_month, peak_months, low_months, has_seasonality)
+
+    # Wyodrębnij dane z poprzedniego roku (conv_value per miesiąc)
+    prev_year = (end_date.year - 1)
+    prev_year_prefix = str(prev_year)
+    last_year_monthly: dict[int, float] = {}
+    for md in full_months:
+        if md["month"].startswith(prev_year_prefix):
+            m_num = int(md["month"].split("-")[1])
+            last_year_monthly[m_num] = md["conv_value"]
+
+    return SeasonalityResult(
+        months_analyzed=len(full_months),
+        monthly_data=monthly_data,
+        by_month=by_month,
+        peak_months=sorted(peak_months),
+        low_months=sorted(low_months),
+        notes=notes,
+        has_seasonality=has_seasonality,
+        last_year_monthly=last_year_monthly,
+    )
+
+
+def _build_seasonality_notes(
+    by_month: dict[int, dict],
+    peak_months: list[int],
+    low_months: list[int],
+    has_seasonality: bool,
+) -> str:
+    """Buduje czytelny opis sezonowości do profile.notes."""
+    if not has_seasonality:
+        return "Brak wyraźnej sezonowości — stabilna sprzedaż przez cały rok."
+
+    parts = ["Sezonowość roczna:"]
+
+    if peak_months:
+        peak_names = ", ".join(MONTH_NAMES_SHORT[m] for m in sorted(peak_months))
+        peak_indices = [f"{MONTH_NAMES_SHORT[m]} {by_month[m]['index']:.0f}%"
+                        for m in sorted(peak_months)]
+        parts.append(f"SZCZYT {peak_names} (indeks: {', '.join(peak_indices)})")
+
+    if low_months:
+        low_names = ", ".join(MONTH_NAMES_SHORT[m] for m in sorted(low_months))
+        low_indices = [f"{MONTH_NAMES_SHORT[m]} {by_month[m]['index']:.0f}%"
+                       for m in sorted(low_months)]
+        parts.append(f"DOŁEK {low_names} (indeks: {', '.join(low_indices)})")
+
+    # Dodaj pełny rozkład miesięczny
+    monthly_line = "Indeks miesięczny: " + ", ".join(
+        f"{MONTH_NAMES_SHORT[m]} {by_month[m]['index']:.0f}%"
+        for m in sorted(by_month.keys())
+    )
+    parts.append(monthly_line)
+
+    return " ".join(parts)
+
+
+@dataclass
+class SeasonalityInsight:
+    """Pojedynczy insight sezonowy."""
+    severity: str  # "high" | "medium" | "info"
+    message: str
+    action: str  # sugerowana akcja
+
+
+def get_seasonality_insights(
+    seasonality_index: dict[str, float],
+    current_month: int | None = None,
+    yoy_data: dict | None = None,
+    last_year_monthly: dict[str, float] | None = None,
+) -> list[SeasonalityInsight]:
+    """Generuje insighty sezonowe z 4 perspektyw — WSZYSTKIE oparte o dane z poprzedniego roku.
+
+    4 perspektywy:
+    1. Ranking — który to był miesiąc w zeszłym roku (najsłabszy, najlepszy, X-ty)
+    2. Vs poprzedni miesiąc — jak wyglądała zmiana w zeszłym roku
+    3. Lookahead — co było dalej w zeszłym roku
+    4. Rok do roku — bieżący miesiąc vs ten sam miesiąc rok temu (wymaga yoy_data)
+
+    Args:
+        seasonality_index: {"1": 99, "2": 77, ...} indeks per miesiąc (100=średnia) — do detekcji szczytów/dołków
+        current_month: bieżący miesiąc (1-12), domyślnie z daty systemowej
+        yoy_data: opcjonalnie {"current_value": X, "previous_value": Y} — wartość
+                  konwersji z bieżącego i zeszłorocznego tego samego miesiąca
+        last_year_monthly: {"1": 15000, "2": 21000, ...} — wartość konwersji per miesiąc
+                          z poprzedniego roku. Klucze to miesiące 1-12, wartości to conv_value.
+
+    Returns:
+        Lista SeasonalityInsight
+    """
+    from datetime import date as _date
+
+    if not seasonality_index:
+        return []
+
+    if current_month is None:
+        current_month = _date.today().month
+
+    prev_year = _date.today().year - 1
+
+    # Normalizuj indeksy na int
+    idx: dict[int, float] = {}
+    for k, v in seasonality_index.items():
+        idx[int(k)] = float(v)
+
+    if not idx or len(idx) < 6:
+        return []
+
+    # Normalizuj last_year_monthly na int klucze
+    ly: dict[int, float] = {}
+    if last_year_monthly:
+        for k, v in last_year_monthly.items():
+            ly[int(k)] = float(v)
+
+    insights: list[SeasonalityInsight] = []
+    prev_month = (current_month - 2) % 12 + 1
+    next_month = current_month % 12 + 1
+    month2 = next_month % 12 + 1
+
+    cn = MONTH_NAMES_PL.get(current_month, str(current_month))
+    pn = MONTH_NAMES_PL.get(prev_month, str(prev_month))
+    nn = MONTH_NAMES_PL.get(next_month, str(next_month))
+    m2n = MONTH_NAMES_PL.get(month2, str(month2))
+
+    # Flaga: czy mamy dane z poprzedniego roku
+    has_ly = len(ly) >= 6
+
+    # === 1. RANKING — na podstawie danych z zeszłego roku ===
+
+    if has_ly:
+        sorted_ly = sorted(ly.keys(), key=lambda m: ly[m], reverse=True)
+        rank = sorted_ly.index(current_month) + 1 if current_month in sorted_ly else None
+        total = len(sorted_ly)
+
+        best_month = sorted_ly[0]
+        best_name = MONTH_NAMES_PL.get(best_month, str(best_month))
+        best_val = ly[best_month]
+        current_ly_val = ly.get(current_month, 0)
+
+        if rank and rank <= 2:
+            severity = "high"
+            if rank == 1:
+                message = (f"W {prev_year} {cn} był najlepszym miesiącem "
+                           f"(wartość konwersji: {current_ly_val:,.0f}).")
+            else:
+                message = (f"W {prev_year} {cn} był 2. najlepszym miesiącem "
+                           f"(wartość: {current_ly_val:,.0f}, najlepszy {best_name}: {best_val:,.0f}).")
+            action = ("Wyniki powinny być najlepsze w roku. "
+                      "Jeśli ROAS/konwersje nie rosną — to sygnał do zbadania.")
+        elif rank and rank >= total - 1:
+            severity = "medium"
+            if rank == total:
+                message = (f"W {prev_year} {cn} był najsłabszym miesiącem "
+                           f"(wartość: {current_ly_val:,.0f}, najlepszy {best_name}: {best_val:,.0f}).")
+            else:
+                message = (f"W {prev_year} {cn} był 2. najsłabszym miesiącem "
+                           f"(wartość: {current_ly_val:,.0f}, najlepszy {best_name}: {best_val:,.0f}).")
+            action = ("Spadki ROAS i konwersji w tym okresie wynikają z niższego popytu, "
+                      "niekoniecznie z problemów na koncie.")
+        elif rank:
+            severity = "info"
+            message = (f"W {prev_year} {cn} był {rank}. z {total} miesięcy "
+                       f"(wartość: {current_ly_val:,.0f}, najlepszy {best_name}: {best_val:,.0f}).")
+            action = ""
+        else:
+            severity = "info"
+            message = f"Brak danych z {prev_year} dla miesiąca {cn}."
+            action = ""
+
+        insights.append(SeasonalityInsight(severity=severity, message=message, action=action))
+
+    else:
+        # Fallback na indeksy gdy brak danych z poprzedniego roku
+        sorted_months = sorted(idx.keys(), key=lambda m: idx[m], reverse=True)
+        rank = sorted_months.index(current_month) + 1
+        total = len(sorted_months)
+        current_idx = idx.get(current_month, 100)
+
+        if rank <= 2:
+            severity = "high"
+            message = f"{cn} to historycznie {rank}. najlepszy miesiąc w roku."
+            action = "Wyniki powinny być najlepsze w roku."
+        elif rank >= total - 1:
+            severity = "medium"
+            message = f"{cn} to historycznie {rank}. z {total} miesięcy pod względem sprzedaży."
+            action = "Słabszy okres — spadki wynikają z sezonowości."
+        else:
+            severity = "info"
+            message = f"{cn} to historycznie {rank}. z {total} miesięcy pod względem sprzedaży."
+            action = ""
+
+        insights.append(SeasonalityInsight(severity=severity, message=message, action=action))
+
+    # === 2. VS POPRZEDNI MIESIĄC — dane z zeszłego roku ===
+
+    if has_ly and current_month in ly and prev_month in ly:
+        curr_val = ly[current_month]
+        prev_val = ly[prev_month]
+        if prev_val > 0:
+            pct = (curr_val - prev_val) / prev_val * 100
+            if abs(pct) > 10:
+                direction = "wzrosła" if pct > 0 else "spadła"
+                insights.append(SeasonalityInsight(
+                    severity="info",
+                    message=(f"W {prev_year} sprzedaż w {cn} {direction} o {abs(pct):.0f}% vs {pn} "
+                             f"({curr_val:,.0f} vs {prev_val:,.0f})."),
+                    action="" if pct > 0 else "Spadek sezonowy — nie musi oznaczać problemu na koncie.",
+                ))
+
+    # === 3. LOOKAHEAD — co było dalej w zeszłym roku ===
+
+    if has_ly and current_month in ly and next_month in ly:
+        curr_val = ly[current_month]
+        next_val = ly[next_month]
+        if curr_val > 0:
+            pct = (next_val - curr_val) / curr_val * 100
+            if pct >= 30:
+                insights.append(SeasonalityInsight(
+                    severity="high",
+                    message=(f"W {prev_year} sprzedaż w {nn} wzrosła o {pct:.0f}% vs {cn} "
+                             f"({next_val:,.0f} vs {curr_val:,.0f})."),
+                    action=(f"Zmiany strategii/biddingu wymagają 7-14 dni learning period. "
+                            f"Warto przygotować kampanie teraz na {nn}."),
+                ))
+            elif pct <= -25:
+                insights.append(SeasonalityInsight(
+                    severity="medium",
+                    message=(f"W {prev_year} sprzedaż w {nn} spadła o {abs(pct):.0f}% vs {cn} "
+                             f"({next_val:,.0f} vs {curr_val:,.0f})."),
+                    action="Spadek wyników będzie wynikał z sezonowości, nie z pogorszenia kampanii.",
+                ))
+
+    # Lookahead +2 miesiące (jeśli +1 nie był sygnałem)
+    if has_ly and month2 in ly and current_month in ly:
+        curr_val = ly[current_month]
+        m2_val = ly[month2]
+        next_val = ly.get(next_month, 0)
+        if curr_val > 0 and next_val > 0:
+            pct_m2 = (m2_val - curr_val) / curr_val * 100
+            pct_next = (next_val - curr_val) / curr_val * 100
+            # Pokaż tylko jeśli +1 nie był już dużym skokiem i +2 jest znaczący
+            if pct_m2 >= 40 and pct_next < 30:
+                insights.append(SeasonalityInsight(
+                    severity="info",
+                    message=(f"W {prev_year} za 2 miesiące ({m2n}) sprzedaż wzrosła o {pct_m2:.0f}% "
+                             f"vs {cn} ({m2_val:,.0f} vs {curr_val:,.0f})."),
+                    action="Czas na przygotowania — zmiany biddingu i budżetów potrzebują czasu.",
+                ))
+
+    # === 4. ROK DO ROKU (bieżące dane vs zeszły rok) ===
+
+    if yoy_data:
+        curr_val = yoy_data.get("current_value", 0)
+        prev_val = yoy_data.get("previous_value", 0)
+        if prev_val > 0 and curr_val > 0:
+            yoy_pct = (curr_val - prev_val) / prev_val * 100
+            if yoy_pct > 0:
+                insights.append(SeasonalityInsight(
+                    severity="info",
+                    message=(f"{cn} {_date.today().year} vs {cn} {prev_year}: "
+                             f"wartość konwersji +{yoy_pct:.0f}% ({curr_val:,.0f} vs {prev_val:,.0f})."),
+                    action="Konto rośnie rok do roku.",
+                ))
+            else:
+                insights.append(SeasonalityInsight(
+                    severity="medium",
+                    message=(f"{cn} {_date.today().year} vs {cn} {prev_year}: "
+                             f"wartość konwersji {yoy_pct:.0f}% ({curr_val:,.0f} vs {prev_val:,.0f})."),
+                    action="Konto spada rok do roku — warto zbadać przyczyny.",
+                ))
+
+    # Sortuj: high → medium → info
+    order = {"high": 0, "medium": 1, "info": 2}
+    insights.sort(key=lambda i: order.get(i.severity, 9))
+
+    return insights

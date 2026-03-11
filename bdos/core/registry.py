@@ -17,6 +17,8 @@ class AccountProfile(BaseModel):
     notes: str = ""                   # sezonowość, kontekst, specyfika
     onboarded_at: str = ""            # ISO date pierwszego logowania
     competitors: list[str] = Field(default_factory=list)  # marki konkurencji (brand awareness)
+    seasonality: dict[str, float] = Field(default_factory=dict)  # {"1": 99, "2": 77, ...} indeks sezonowy per miesiąc (100=średnia)
+    last_year_monthly: dict[str, float] = Field(default_factory=dict)  # {"1": 15000, ...} conv_value per miesiąc z poprzedniego roku
 
     @field_validator("goal", "notes", "onboarded_at", mode="before")
     @classmethod

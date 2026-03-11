@@ -78,9 +78,28 @@ Zależnie od celu zapytaj o target:
 - **Lead gen**: "Jaki CPA jest Twoim celem? (np. 80 PLN)" — zaproponuj medianę z raportu.
 - **Brand**: "Jaki maksymalny CPA akceptujesz jako safety net?" — zaproponuj 2x medianę.
 
-### Krok 4 — Dodatkowy kontekst
+### Krok 4 — Analiza sezonowości (automatyczna)
 
-Zapytaj: "Czy jest coś ważnego, co powinienem wiedzieć o tym koncie? Np. sezonowość, marża, planowane zmiany, wrażliwość cenowa. Możesz pominąć."
+**Automatycznie wykryj sezonowość** na podstawie 24 miesięcy danych historycznych:
+
+```python
+from bdos.core.onboarding import detect_seasonality
+
+seasonality = detect_seasonality(account.id, creds, account.mcc_id, months=36)
+```
+
+Pokaż wynik w tabelce — indeks miesięczny (100% = średnia roczna):
+
+| Miesiąc | Indeks | Koszt śr. | Wartość śr. | ROAS śr. |
+|---------|--------|-----------|-------------|----------|
+
+- **Indeks > 120%** = szczyt sezonu (pogrubiony)
+- **Indeks < 80%** = dołek (kursywa)
+
+Jeśli `seasonality.has_seasonality == True` — pokaż szczyty i dołki, poinformuj użytkownika.
+Jeśli `False` — napisz "Brak wyraźnej sezonowości — stabilna sprzedaż przez cały rok."
+
+Potem zapytaj: "Czy jest coś jeszcze, co powinienem wiedzieć? Np. marża, planowane zmiany. Możesz pominąć."
 
 ### Krok 5 — Generuj reguły i safety
 
@@ -108,15 +127,30 @@ Pokaż podsumowanie:
 
 ### Krok 6 — Zapisz do accounts.yaml
 
+Połącz notatki sezonowości (`seasonality.notes`) z ewentualnymi notatkami użytkownika:
+
 ```python
 from datetime import date
 
+# Połącz sezonowość + notatki użytkownika
+all_notes = seasonality.notes
+if user_notes:  # jeśli użytkownik dodał coś w kroku 4
+    all_notes = f"{all_notes} {user_notes}"
+
+# Indeksy sezonowe do profilu (do proaktywnych insightów w diagnostyce)
+seasonality_index = {str(m): d["index"] for m, d in seasonality.by_month.items()} if seasonality.has_seasonality else {}
+
+# Dane z poprzedniego roku (conv_value per miesiąc) — do konkretnych porównań w insightach
+last_year_monthly = {str(m): v for m, v in seasonality.last_year_monthly.items()} if seasonality.last_year_monthly else {}
+
 profile = {
-    "goal": goal or "",              # "" jeśli użytkownik pominął
-    "target_cpa": target_cpa,        # None OK
-    "target_roas": target_roas,      # None OK
-    "notes": notes or "",            # "" jeśli użytkownik pominął
+    "goal": goal or "",
+    "target_cpa": target_cpa,
+    "target_roas": target_roas,
+    "notes": all_notes,
     "onboarded_at": date.today().isoformat(),
+    "seasonality": seasonality_index,
+    "last_year_monthly": last_year_monthly,
 }
 
 account_data = build_account_data(

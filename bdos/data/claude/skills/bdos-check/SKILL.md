@@ -55,10 +55,57 @@ Zapytaj użytkownika które konto zdiagnozować (pokaż **nazwy** kont, NIE alia
    report = rule_engine.run(ctx.account, days=30)
    ```
 
-4. **Pokaż wyniki**
+4. **Insighty sezonowe** (jeśli konto ma dane sezonowości)
+   ```python
+   if account.profile and account.profile.seasonality:
+       from bdos.core.onboarding import get_seasonality_insights
+       from datetime import date
+
+       # Dane rok do roku — wartość konwersji z bieżącego i zeszłorocznego miesiąca
+       current_month = date.today().month
+       current_day = date.today().day
+       yoy_data = None
+       try:
+           # Bieżący miesiąc (do dziś)
+           curr = ctx.engine.execute(entity="campaigns", fields=["conv_value"],
+                                     filters=["cost > 0"], days=current_day)
+           # Ten sam okres rok temu
+           last_year_start = date(date.today().year - 1, current_month, 1)
+           last_year_end = date(date.today().year - 1, current_month, current_day)
+           ly = ctx.engine.execute(entity="campaigns", fields=["conv_value"],
+                                   filters=["cost > 0"],
+                                   days=(date.today() - last_year_start).days,
+                                   segment_by="date")
+           # Filtruj tylko dni z zeszłorocznego tego samego miesiąca
+           ly_value = sum(r["conv_value"] for r in ly.data
+                         if r.get("date","")[:7] == last_year_start.strftime("%Y-%m"))
+           curr_value = sum(r["conv_value"] for r in curr.data)
+           if ly_value > 0:
+               yoy_data = {"current_value": curr_value, "previous_value": ly_value}
+       except Exception:
+           pass
+
+       # last_year_monthly — dane z poprzedniego roku do konkretnych porównań
+       ly_monthly = account.profile.last_year_monthly if hasattr(account.profile, 'last_year_monthly') else {}
+
+       insights = get_seasonality_insights(
+           account.profile.seasonality,
+           yoy_data=yoy_data,
+           last_year_monthly=ly_monthly,
+       )
+   ```
+   Pokaż insighty na początku raportu w sekcji **Sezonowość** (4 perspektywy):
+   - **Ranking** — który to był miesiąc w zeszłym roku (z konkretnymi kwotami)
+   - **Vs poprzedni miesiąc** — jak wyglądała zmiana w zeszłym roku (z kwotami)
+   - **Lookahead** — co było dalej w zeszłym roku (z kwotami)
+   - **Rok do roku** — bieżący miesiąc vs ten sam rok temu
+   Każdy insight ma `message` i `action`. Puste `action` = nie pokazuj.
+
+5. **Pokaż wyniki diagnostyki**
    - Posortowane: HIGH → MEDIUM → LOW
    - Każdy finding z severity, opisem i danymi
    - Rekomendacje co zrobić
+   - **Uwzględnij sezonowość w komentarzach** — jeśli spadek wyników pokrywa się z dołkiem sezonowym, zaznacz że to normalne
 
 ## Bid strategy — portfolio vs zwykła
 

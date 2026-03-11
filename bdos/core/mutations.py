@@ -54,6 +54,7 @@ from google.ads.googleads.v23.common.types.bidding import (
     MaximizeConversions,
     ManualCpc,
     TargetImpressionShare,
+    TargetSpend,
 )
 from google.ads.googleads.v23.common.types.criteria import KeywordInfo, ListingGroupInfo, WebpageInfo
 from google.ads.googleads.v23.common.types.ad_type_infos import (
@@ -2362,6 +2363,7 @@ def create_shopping_campaign(
     name: str,
     budget_daily: float,
     merchant_id: int | None = None,
+    bidding: str = "manual_cpc",
     target_roas: float | None = None,
     priority: int = 0,
     dry_run: bool = True,
@@ -2375,7 +2377,8 @@ def create_shopping_campaign(
         name: nazwa kampanii
         budget_daily: budżet dzienny w walucie konta
         merchant_id: ID Merchant Center (None = auto-detect z istniejących kampanii)
-        target_roas: docelowy ROAS jako mnożnik (np. 9.0 = 900%). None = max value bez celu
+        bidding: strategia biddingu — "manual_cpc", "max_clicks", "target_roas"
+        target_roas: docelowy ROAS jako mnożnik (np. 9.0 = 900%). Tylko przy bidding="target_roas"
         priority: priorytet kampanii (0=low, 1=medium, 2=high)
         dry_run: True = podgląd, False = wykonaj
 
@@ -2388,6 +2391,11 @@ def create_shopping_campaign(
         return {"success": False, "error": "Budżet musi być > 0"}
     if priority not in (0, 1, 2):
         return {"success": False, "error": "Priorytet: 0 (low), 1 (medium), 2 (high)"}
+    VALID_BIDDING = ("manual_cpc", "max_clicks", "target_roas")
+    if bidding not in VALID_BIDDING:
+        return {"success": False, "error": f"Nieznana strategia: {bidding}. Dostępne: {VALID_BIDDING}"}
+    if bidding == "target_roas" and target_roas is None:
+        return {"success": False, "error": "target_roas wymagany jako mnożnik (np. 5.0 = 500%)"}
 
     cid = _cid(ctx)
 
@@ -2423,9 +2431,11 @@ def create_shopping_campaign(
     # EU political advertising — wymagane pole
     camp.contains_eu_political_advertising = DOES_NOT_CONTAIN_EU_POLITICAL_ADS
 
-    # Bidding: target_roas (Standard Shopping nie obsługuje maximize_conversion_value)
-    if target_roas:
+    # Bidding
+    if bidding == "target_roas":
         camp.target_roas.target_roas = target_roas  # mnożnik: 9.0 = 900%
+    elif bidding == "max_clicks":
+        camp.target_spend.target_spend_micros = 0  # Maximize Clicks bez limitu
     else:
         camp.manual_cpc.CopyFrom(ManualCpc())
 
@@ -2462,7 +2472,7 @@ def create_shopping_campaign(
             "campaign_name": name,
             "budget_daily": budget_daily,
             "merchant_id": merchant_id,
-            "bidding": f"Max Conv Value" + (f" tROAS {target_roas*100:.0f}%" if target_roas else ""),
+            "bidding": {"max_clicks": "Maximize Clicks", "target_roas": f"Target ROAS {target_roas*100:.0f}%" if target_roas else "Target ROAS", "manual_cpc": "Manual CPC"}.get(bidding, bidding),
             "priority": priority,
             "geo_targets": geo_targets,
         }
@@ -2480,7 +2490,7 @@ def create_shopping_campaign(
             "campaign_id": camp_id,
             "budget_daily": budget_daily,
             "merchant_id": merchant_id,
-            "bidding": f"Max Conv Value" + (f" tROAS {target_roas*100:.0f}%" if target_roas else ""),
+            "bidding": {"max_clicks": "Maximize Clicks", "target_roas": f"Target ROAS {target_roas*100:.0f}%" if target_roas else "Target ROAS", "manual_cpc": "Manual CPC"}.get(bidding, bidding),
             "priority": priority,
         }
 

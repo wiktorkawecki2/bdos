@@ -71,6 +71,34 @@ for r in response.results:
           m.low_top_of_page_bid_micros / 1e6, m.high_top_of_page_bid_micros / 1e6)
 ```
 
+### Z zakresem dat (year_month_range)
+
+Zagnieżdżone proto obiekty wymagają `client.get_type()` + `.CopyFrom()` (bo `use_proto_plus=False`):
+
+```python
+client = ctx.client._client
+
+ym_start = client.get_type('YearMonth')
+ym_start.year = 2025
+ym_start.month = 5   # ← UWAGA: enum MonthOfYear, patrz sekcja 6
+
+ym_end = client.get_type('YearMonth')
+ym_end.year = 2026
+ym_end.month = 4
+
+request = client.get_type('GenerateKeywordHistoricalMetricsRequest')
+request.customer_id = customer_id
+request.keywords.extend(['fraza1', 'fraza2'])
+request.language = 'languageConstants/1030'
+request.geo_target_constants.append('geoTargetConstants/2616')
+request.historical_metrics_options.year_month_range.start.CopyFrom(ym_start)
+request.historical_metrics_options.year_month_range.end.CopyFrom(ym_end)
+
+response = kp_service.generate_keyword_historical_metrics(request=request)
+```
+
+**KRYTYCZNE**: NIE twórz obiektów przez `YearMonth()` (callable) ani przez `type(client.get_type(...))()`. NIE próbuj `._pb` — nie istnieje z `proto_plus=False`. Jedyny działający wzorzec: `client.get_type('NazwaTypu')` + `.CopyFrom()` dla zagnieżdżania.
+
 ## 6. Metryki zwracane
 
 | Pole | Opis |
@@ -83,7 +111,14 @@ for r in response.results:
 | `m.high_top_of_page_bid_micros` | Max CPC za górę strony (w micros — dziel /1e6) |
 | `m.monthly_search_volumes` | Lista z year, month, monthly_searches (trend) |
 
-Month enum: 2=Sty, 3=Lut, 4=Mar, 5=Kwi, 6=Maj, 7=Cze, 8=Lip, 9=Sie, 10=Wrz, 11=Paz, 12=Lis, 13=Gru.
+Month enum (MonthOfYear): 2=Sty, 3=Lut, 4=Mar, 5=Kwi, 6=Maj, 7=Cze, 8=Lip, 9=Sie, 10=Wrz, 11=Paz, 12=Lis, 13=Gru.
+
+**UWAGA**: To enum, nie numer miesiąca! Styczeń = 2 (nie 1), Grudzień = 13 (nie 12). Dotyczy zarówno ustawiania `ym.month` jak i odczytywania `mv.month`.
+
+```python
+MONTH_NAMES = {2:'Sty', 3:'Lut', 4:'Mar', 5:'Kwi', 6:'Maj', 7:'Cze',
+               8:'Lip', 9:'Sie', 10:'Wrz', 11:'Paz', 12:'Lis', 13:'Gru'}
+```
 
 ## 7. Język konta — tabela ID
 
@@ -219,6 +254,8 @@ def keyword_ideas_safe(kp_service, request, max_retries=3):
 - **Rate limit per developer token** — spalenie na jednym koncie blokuje WSZYSTKIE konta
 - **Polski to 1030, NIE 1045** — 1045 to locale code, nie Google Ads language constant
 - **`get_type('GenerateKeywordIdeasRequest')` NIE DZIAŁA** z `use_proto_plus=False` — importuj bezpośrednio
+- **Zagnieżdżone proto (YearMonth itp.)**: ZAWSZE `client.get_type('YearMonth')` + `.CopyFrom()`. NIE: `YearMonth()`, `type(...)()`, `._pb`. Patrz sekcja 5
+- **MonthOfYear enum ≠ numer miesiąca**: Sty=2, Lut=3, ..., Gru=13. Dotyczy ustawiania i odczytywania
 - **Micros**: `low_top_of_page_bid_micros` i `high_top_of_page_bid_micros` w micros — dziel /1e6
 - **Waluta**: CPC jest w walucie konta — sprawdź `ctx.account.currency`
 - **Seed**: podaj min 1 keyword lub URL. Więcej seedów = lepsze propozycje

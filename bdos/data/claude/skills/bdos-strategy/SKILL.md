@@ -40,6 +40,27 @@ result = ctx.engine.execute(
 )
 ```
 
+### Krok 1b — Insighty sezonowe (jeśli konto ma dane sezonowości)
+
+```python
+if account.profile and account.profile.seasonality:
+    from bdos.core.onboarding import get_seasonality_insights
+    ly_monthly = account.profile.last_year_monthly if hasattr(account.profile, 'last_year_monthly') else {}
+    insights = get_seasonality_insights(
+        account.profile.seasonality,
+        last_year_monthly=ly_monthly,
+    )
+    # Pokaż ranking, trend vs poprzedni miesiąc, lookahead — z danymi z zeszłego roku
+```
+
+Jeśli są insighty — pokaż je **przed tabelką** w sekcji **Sezonowość**. To kontekst do rekomendacji budżetowych i strategicznych:
+- W szczycie → rekomenduj agresywniejsze skalowanie (budżety, cele)
+- W dołku → nie obniżaj budżetów agresywnie, skup się na optymalizacji
+- Przed szczytem → przygotuj kampanie teraz (learning period 7-14 dni)
+- Przed dołkiem → zabezpiecz cele (tROAS/tCPA), nie skaluj
+
+Każdy insight ma `message` (co się dzieje) i `action` (co zrobić). Uwzględniaj sezonowość we WSZYSTKICH rekomendacjach budżetowych i strategicznych w dalszej analizie.
+
 ### Krok 2 — Pokaż tabelkę z aktualną strategią
 
 Tabelka: Kampania | Strategia | Cel | Koszt | Conv | Wartość | ROAS | IS | IS lost (budget) | IS lost (rank)
