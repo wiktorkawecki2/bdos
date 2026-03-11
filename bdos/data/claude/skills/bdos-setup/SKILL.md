@@ -42,6 +42,15 @@ has_rules = account.configured and len(account.rules) > 0
 
 Przeprowadza pełną konfigurację: raport otwarcia, cel, targety, reguły, safety.
 
+**KRYTYCZNE — WYKONUJ KROK PO KROKU, NIE POMIJAJ:**
+1. Raport otwarcia
+2. Cel biznesowy
+3. Targetowe KPI
+4. **Analiza sezonowości (automatyczna — NIE pytaj, URUCHOM kod)**
+5. Generuj reguły i safety
+6. Zapisz do accounts.yaml
+7. Podsumowanie
+
 ### Krok 1 — Raport otwarcia
 
 ```python
@@ -78,9 +87,9 @@ Zależnie od celu zapytaj o target:
 - **Lead gen**: "Jaki CPA jest Twoim celem? (np. 80 PLN)" — zaproponuj medianę z raportu.
 - **Brand**: "Jaki maksymalny CPA akceptujesz jako safety net?" — zaproponuj 2x medianę.
 
-### Krok 4 — Analiza sezonowości (automatyczna)
+### Krok 4 — Analiza sezonowości (OBOWIĄZKOWY — NIE POMIJAJ)
 
-**Automatycznie wykryj sezonowość** na podstawie 24 miesięcy danych historycznych:
+**URUCHOM KOD PONIŻEJ — nie pytaj użytkownika o sezonowość, wykryj ją automatycznie** na podstawie danych historycznych:
 
 ```python
 from bdos.core.onboarding import detect_seasonality
