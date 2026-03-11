@@ -62,12 +62,13 @@ def banner() -> str:
     except Exception:
         pass
 
-    # Pending intenty
+    # Pending intenty (tylko poza fork mode — tam git śledzi zmiany)
     try:
-        from bdos.updater import get_pending_intents
-        pending = get_pending_intents()
-        if pending:
-            parts.append(f"Intenty: {len(pending)} do ponownego wdrożenia")
+        from bdos.updater import get_pending_intents, is_fork_mode
+        if not is_fork_mode():
+            pending = get_pending_intents()
+            if pending:
+                parts.append(f"Intenty: {len(pending)} do ponownego wdrożenia")
     except Exception:
         pass
 

@@ -36,7 +36,9 @@ Jeśli są lokalne zmiany w plikach core — komenda ostrzeże. Użytkownik decy
 
 Przekaż użytkownikowi output komendy. Jeśli była aktualizacja — podsumuj co się zmieniło.
 
-## Krok 3 — Sprawdź intenty (OBOWIĄZKOWE po aktualizacji)
+## Krok 3 — Sprawdź intenty (OBOWIĄZKOWE po aktualizacji, POMIŃ w fork mode)
+
+**Pomiń ten krok w fork mode** — tam zmiany core idą przez git merge, intenty nie są potrzebne.
 
 **Zaraz po aktualizacji** (nie czekaj na następną sesję!) sprawdź czy użytkownik ma intenty do przywrócenia:
 
