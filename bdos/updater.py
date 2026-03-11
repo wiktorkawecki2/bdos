@@ -556,6 +556,14 @@ def fork_update() -> dict:
     if not report["files_changed"]:
         report["merge_status"] = "up_to_date"
         report["success"] = True
+        # Regenerate mimo braku zmian — mogły być ściągnięte ręcznie
+        try:
+            regenerate_claude_md()
+            regenerate_settings()
+            sync_skills_and_commands()
+            report["regenerate"] = "OK"
+        except Exception:
+            pass
         return report
 
     # 8. Merge
@@ -1511,6 +1519,15 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     has_updates = check_for_updates(remote)
     if not has_updates:
         report["up_to_date"] = True
+        # Regenerate mimo braku nowych commitów — mogły być ściągnięte ręcznie
+        # (git pull/merge poza bdos update). Regenerate jest idempotentny.
+        try:
+            regenerate_claude_md()
+            regenerate_settings()
+            sync_skills_and_commands()
+            report["regenerate"] = "OK"
+        except Exception:
+            pass
         return report
 
     # 1. Sprawdź lokalne zmiany
