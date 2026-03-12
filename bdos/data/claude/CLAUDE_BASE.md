@@ -51,6 +51,12 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 **ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz. Etykiety tylko na poziomie kampanii. Wyjątek: konto ma `skip_labels: true` w regułach.
 **W preview (dry_run) ZAWSZE informuj** użytkownika że po wykonaniu zostanie dodana etykieta `BDOS:DD.MM` — żeby wiedział że zmiana będzie oznaczona w panelu Google Ads.
 
+**Keywords — match type to TOŻSAMOŚĆ frazy:**
+- Keyword "buty" [exact] i "buty" [phrase] to **DWA RÓŻNE byty** w Google Ads. Mają osobne statusy, stawki, Quality Score.
+- **NIGDY nie włączaj istniejącego keyword w innym match type** zamiast dodać nowy. Jeśli użytkownik chce [exact] "buty", a istnieje paused [phrase] "buty" — **dodaj nowy [exact]**, NIE włączaj [phrase].
+- Istniejący paused keyword włączaj TYLKO gdy użytkownik jawnie o to prosi I match type się zgadza.
+- W preview ZAWSZE pokazuj match type: `"buty" [exact]`, `"buty" [phrase]` — żeby użytkownik widział co się zmieni.
+
 **Błędy API:** Gdy napotkasz błąd API lub skryptu — **napraw go od razu**, nie pytaj użytkownika. **WYJĄTEK: `SafetyViolation`** — to NIE jest błąd do naprawy. To blokada bezpieczeństwa. Pokaż użytkownikowi komunikat i czekaj na jego decyzję. NIGDY nie omijaj SafetyViolation przez `allow_remove=True` ani `allow_over_budget=True` bez wyraźnej zgody użytkownika.
 
 ## Baza wiedzy

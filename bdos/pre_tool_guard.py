@@ -40,13 +40,14 @@ if not re.search(r"python[0-9.]*(?:\.exe)?[\"']?\s+(-c\s|.*\.py)", command):
 # ── GAQL ─────────────────────────────────────────────────────────
 
 HAS_GAQL = any(k in command.upper() for k in ["SELECT ", "FROM ", "WHERE "])
+# != tylko wewnątrz GAQL (po WHERE/AND), NIE w Pythonie (if row['status'] != jest OK)
 if HAS_GAQL and re.search(
-    r"(?:campaign|ad_group|keyword|status|type|label|name)"
-    r"\s*!=\s*",
-    command,
+    r"(?:WHERE|AND)\s+\w+[.\w]*\s*!=\s*",
+    command, re.IGNORECASE,
 ):
     blocks.append(
-        "Zamien != na NOT IN, np. \"status NOT IN ('PAUSED')\""
+        "GAQL nie obsluguje !=. Przepisz z NOT IN, np. "
+        "status != 'PAUSED' -> status NOT IN ('PAUSED')"
     )
 
 if HAS_GAQL and re.search(
