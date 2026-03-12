@@ -94,7 +94,8 @@ rows = ctx.client.query(gaql)
 | `metrics.cost_micros` | `cost` | /1M + strip `_micros` |
 | `campaign_budget.amount_micros` | `budget` | /1M + strip `_micros` + rename `amount`→`budget` |
 | `campaign.name` | `name` | strip prefix campaign |
-| `campaign.maximize_conversion_value.target_roas` | `target_roas` | |
+| `campaign.maximize_conversion_value.target_roas` | `target_roas` | PMax/Search |
+| `campaign.target_roas.target_roas` | `target_roas` | Standard Shopping/Display (engine scala automatycznie) |
 | `campaign_budget.explicitly_shared` | `explicitly_shared` | strip prefix |
 
 **NIE używaj**: `r.get('budget_amount_micros')`, `r.get('amount_micros')`, `r.get('budget_amount')` — te klucze NIE ISTNIEJĄ. Prawidłowo: **`r.get('budget')`** (już w walucie, nie w micros).
@@ -541,6 +542,8 @@ resp = ad_service.mutate_ads(customer_id=customer_id, operations=[op])
 
 **Pole `maximize_clicks` NIE ISTNIEJE** na obiekcie Campaign w proto. Maximize Clicks = `target_spend`.
 
+**`change_bidding()` obsługuje 7 strategii**: `max_value`, `target_roas`, `max_conversions`, `target_cpa`, `maximize_clicks`, `manual_cpc`, `target_impression_share`.
+
 Mapowanie nazw strategii na pola Campaign proto:
 
 | Strategia | Pole proto | Subfields | Uwagi |
@@ -555,19 +558,37 @@ Mapowanie nazw strategii na pola Campaign proto:
 | Target Impression Share | `target_impression_share` | `location`, `location_fraction_micros`, `cpc_bid_ceiling_micros` | location: 2=ANYWHERE, 3=TOP, 4=ABSOLUTE_TOP |
 | Manual CPM | `manual_cpm` | — | Tylko Display/Video, NIE Search |
 
+**Gdzie żyje cel biddingowy — per typ kampanii:**
+
+Target ROAS i Target CPA żyją w **różnych polach API** zależnie od typu kampanii:
+
+| Typ kampanii | Cel ROAS — pole API | Cel CPA — pole API |
+|---|---|---|
+| **PMax** | `campaign.maximize_conversion_value.target_roas` | `campaign.maximize_conversions.target_cpa_micros` |
+| **Search** | `campaign.maximize_conversion_value.target_roas` | `campaign.maximize_conversions.target_cpa_micros` |
+| **Standard Shopping** | `campaign.target_roas.target_roas` (standalone!) | nie obsługuje CPA |
+| **Display** | `campaign.maximize_conversion_value.target_roas` | `campaign.target_cpa.target_cpa_micros` (standalone!) |
+
+**Display to hybryda**: ROAS jak PMax (maximize_*), ale CPA jak Shopping (standalone).
+
+**Engine obsługuje to automatycznie** — `BIDDING_ALT_FIELDS` w `query_engine.py` dodaje oba warianty pól do SELECT, a `_convert_row` w `client.py` zachowuje niezerową wartość z dowolnego źródła. Użytkownik zawsze widzi jedno pole `target_roas` / `target_cpa` niezależnie od typu kampanii.
+
 **Dostępność strategii per typ kampanii:**
 
 | Strategia | Search | Shopping | PMax | Display |
 |-----------|--------|----------|------|---------|
 | Manual CPC | OK | OK | **N/A** | OK |
 | Maximize Clicks | OK | OK | **N/A** | OK |
-| Maximize Conversions | OK | OK | **OK** | OK |
-| Target CPA | OK | OK | **OK** | OK |
-| Max Conv. Value | OK | OK | **OK** | OK |
-| Target ROAS | OK | OK | **OK** | OK |
-| Target Impression Share | OK | — | **N/A** | — |
+| Maximize Conversions | OK | **N/A** | OK | OK |
+| Target CPA | OK | **N/A** | OK | OK |
+| Max Conv. Value | OK | OK | OK | OK |
+| Target ROAS | OK | OK | OK | OK |
+| Target Impression Share | OK | **N/A** | **N/A** | **N/A** |
 
-**PMax obsługuje TYLKO Smart Bidding** (4 strategie). Manualne i Maximize Clicks → `OPERATION_NOT_PERMITTED_FOR_CONTEXT`.
+**Zablokowane kombinacje** (API zwraca `OPERATION_NOT_PERMITTED`):
+- **PMax**: Manual CPC, Maximize Clicks, TIS — obsługuje TYLKO Smart Bidding (4 strategie value/conv-based)
+- **Shopping**: Target CPA, Maximize Conversions, TIS — optymalizuje na wartość, nie liczbę konwersji
+- **Display**: TIS
 
 **KRYTYCZNE — update_mask musi zawierać SUBFIELDS, nie top-level pole:**
 

@@ -31,6 +31,7 @@ class SafetyViolation(Exception):
 MICROS_FIELDS = {
     "cost_micros", "average_cpc", "cost_per_conversion",
     "amount_micros", "target_cpa_micros",
+    "cpc_bid_ceiling_micros", "target_spend_micros",
     "campaign_budget.amount_micros",
     "campaign.target_cpa.target_cpa_micros",
     "campaign.maximize_conversions.target_cpa_micros",
@@ -241,6 +242,9 @@ class AdsClient:
                 key = field_map[field_name]
             else:
                 key = self._short_key(field_name)
+            # Nie nadpisuj niezerowej wartości zerem (np. target_roas z dwóch źródeł API)
+            if key in result and result[key] and not value:
+                continue
             result[key] = value
         return result
 

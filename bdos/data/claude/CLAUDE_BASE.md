@@ -187,6 +187,12 @@ from bdos.core.mutations import (
 - **NIGDY nie podawaj procentu** (np. 900) — to ustawi ROAS 90000%!
 - `budget_daily` i `target_cpa` — podawaj w walucie konta (np. 50 = 50 PLN). Te są OK
 
+**Pola biddingowe — różne per typ kampanii** (szczegóły w knowledge-scripts.md):
+- **PMax/Search**: ROAS → `maximize_conversion_value`, CPA → `maximize_conversions`
+- **Shopping**: ROAS → `campaign.target_roas` (standalone!), CPA → nie obsługuje
+- **Display**: ROAS → `maximize_conversion_value`, CPA → `campaign.target_cpa` (standalone!)
+- Engine odczytuje z obu źródeł automatycznie. `change_bidding()` ustawia poprawne pole per typ.
+
 **Top pułapki**:
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR, != i OFFSET | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time

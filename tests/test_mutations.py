@@ -512,7 +512,8 @@ class TestChangeBidding:
         ctx.client.query.side_effect = [
             [_campaign_row()],  # _resolve_campaign
             [{"bidding_strategy_type": "maximize_conversion_value"}],  # current strategy
-            [{"target_roas": 0.0}],  # current goals
+            [{"target_roas": 0.0}],  # goal_mcv (maximize_*)
+            [{"target_roas": 0.0}],  # goal_std (standalone)
         ]
         r = change_bidding(ctx, campaign="Test", strategy="target_roas", dry_run=True)
         assert r["success"] is True
@@ -523,7 +524,8 @@ class TestChangeBidding:
             ctx.client.query.side_effect = [
                 [_campaign_row()],
                 [{"bidding_strategy_type": "old"}],
-                [{"target_roas": 0.0}],  # current goals
+                [{"target_roas": 0.0}],  # goal_mcv
+                [{"target_roas": 0.0}],  # goal_std
             ]
             r = change_bidding(ctx, campaign="Test", strategy=strategy, dry_run=True)
             assert r["success"] is True, f"Failed for {strategy}"
@@ -533,7 +535,8 @@ class TestChangeBidding:
         ctx.client.query.side_effect = [
             [_campaign_row()],
             [{"bidding_strategy_type": "old"}],
-            [{"target_roas": 0.0}],  # current goals
+            [{"target_roas": 0.0}],  # goal_mcv
+            [{"target_roas": 0.0}],  # goal_std
         ]
         r = change_bidding(ctx, campaign="Test", strategy="max_value", dry_run=False)
         assert r["success"] is True

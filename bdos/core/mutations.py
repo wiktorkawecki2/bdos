@@ -568,6 +568,10 @@ def create_pmax_feed_only(
             target_roas = ctx.account.profile.target_roas
         if target_roas is None:
             return {"success": False, "error": "target_roas wymagany jako mnożnik (np. 5.0 = 500%, 9.0 = 900%)"}
+        if target_roas < 1.0:
+            return {"success": False, "error": f"target_roas={target_roas} to {target_roas*100:.0f}% ROAS. Czy na pewno? Może chodziło o {target_roas*100:.0f}0% (target_roas={target_roas*10:.1f})? Przypomnienie: 5.0 = 500%, 9.0 = 900%."}
+        if target_roas > 50:
+            return {"success": False, "error": f"target_roas={target_roas} to {target_roas*100:.0f}% — podejrzanie wysoki. Czy podałeś procent zamiast mnożnika? Podaj mnożnik: 5.0 = 500%, 9.0 = 900%."}
 
     safety = ctx.account.safety
     if safety.require_confirm_above and budget_daily > safety.require_confirm_above:
@@ -1397,16 +1401,129 @@ def create_rsa(
 # 7. CHANGE BIDDING
 # ═══════════════════════════════════════════════════════════════════
 
+def _apply_bidding_strategy(op, strategy, channel_type, mask_paths, **params):
+    """Ustawia pola biddingowe na CampaignOperation per typ kampanii.
+
+    Różne typy kampanii wymagają różnych pól API dla tego samego celu:
+      Shopping:     target_roas → campaign.target_roas, target_cpa → campaign.target_cpa
+      Display:      target_roas → maximize_conversion_value, target_cpa → campaign.target_cpa
+      PMax/Search:  target_roas → maximize_conversion_value, target_cpa → maximize_conversions
+    """
+    from google.ads.googleads.v23.common.types.bidding import TargetRoas, TargetCpa
+
+    target_roas = params.get("target_roas")
+    target_cpa = params.get("target_cpa")
+    cpc_bid_ceiling = params.get("cpc_bid_ceiling")
+    tis_location = params.get("tis_location", "anywhere")
+    tis_fraction = params.get("tis_fraction", 90.0)
+    tis_ceiling = params.get("tis_ceiling")
+
+    # --- Maximize Clicks ---
+    if strategy == "maximize_clicks":
+        ts = TargetSpend()
+        if cpc_bid_ceiling:
+            ts.cpc_bid_ceiling_micros = int(cpc_bid_ceiling * 1_000_000)
+        op.update.target_spend = ts
+        mask_paths.append("target_spend.target_spend_micros")
+        if cpc_bid_ceiling:
+            mask_paths.append("target_spend.cpc_bid_ceiling_micros")
+
+    # --- Manual CPC ---
+    elif strategy == "manual_cpc":
+        op.update.manual_cpc = ManualCpc(enhanced_cpc_enabled=False)
+        mask_paths.append("manual_cpc.enhanced_cpc_enabled")
+
+    # --- Target Impression Share (tylko Search) ---
+    elif strategy == "target_impression_share":
+        tis = TargetImpressionShare()
+        loc_map = {"anywhere": TIS_ANYWHERE, "top": 3, "absolute_top": 4}
+        tis.location = loc_map.get(tis_location, TIS_ANYWHERE)
+        tis.location_fraction_micros = int(tis_fraction * 10_000)
+        ceiling = tis_ceiling if tis_ceiling is not None else 5.0
+        tis.cpc_bid_ceiling_micros = int(ceiling * 1_000_000)
+        op.update.target_impression_share = tis
+        mask_paths.extend([
+            "target_impression_share.location",
+            "target_impression_share.location_fraction_micros",
+            "target_impression_share.cpc_bid_ceiling_micros",
+        ])
+
+    # --- Max Conversion Value (bez celu ROAS) ---
+    elif strategy == "max_value":
+        if channel_type == "shopping":
+            # Shopping nie ma natywnego max_value → fallback manual_cpc
+            op.update.manual_cpc = ManualCpc(enhanced_cpc_enabled=False)
+            mask_paths.append("manual_cpc.enhanced_cpc_enabled")
+        else:
+            mcv = MaximizeConversionValue()
+            mcv.target_roas = 0
+            op.update.maximize_conversion_value = mcv
+            mask_paths.append("maximize_conversion_value.target_roas")
+
+    # --- Target ROAS ---
+    elif strategy == "target_roas":
+        if channel_type == "shopping":
+            tr = TargetRoas()
+            tr.target_roas = target_roas
+            op.update.target_roas = tr
+            mask_paths.append("target_roas.target_roas")
+        else:
+            # PMax / Search / Display
+            mcv = MaximizeConversionValue()
+            mcv.target_roas = target_roas
+            op.update.maximize_conversion_value = mcv
+            mask_paths.append("maximize_conversion_value.target_roas")
+
+    # --- Max Conversions (bez celu CPA) ---
+    elif strategy == "max_conversions":
+        if channel_type == "shopping":
+            tc = TargetCpa()
+            tc.target_cpa_micros = 0
+            op.update.target_cpa = tc
+            mask_paths.append("target_cpa.target_cpa_micros")
+        else:
+            # PMax / Search / Display
+            mc = MaximizeConversions()
+            mc.target_cpa_micros = 0
+            op.update.maximize_conversions = mc
+            mask_paths.append("maximize_conversions.target_cpa_micros")
+
+    # --- Target CPA ---
+    elif strategy == "target_cpa":
+        cpa_micros = int(target_cpa * 1_000_000)
+        if channel_type in ("shopping", "display"):
+            tc = TargetCpa()
+            tc.target_cpa_micros = cpa_micros
+            op.update.target_cpa = tc
+            mask_paths.append("target_cpa.target_cpa_micros")
+        else:
+            # PMax / Search
+            mc = MaximizeConversions()
+            mc.target_cpa_micros = cpa_micros
+            op.update.maximize_conversions = mc
+            mask_paths.append("maximize_conversions.target_cpa_micros")
+
+
 def change_bidding(
     ctx, campaign: str = None, strategy: str = None,
     target_roas: float | None = None,
     target_cpa: float | None = None,
+    cpc_bid_ceiling: float | None = None,
+    tis_location: str = "anywhere",
+    tis_fraction: float = 90.0,
+    tis_ceiling: float | None = None,
     dry_run: bool = True, **kwargs,
 ) -> dict:
     """Zmień strategię biddingu kampanii.
 
     Strategie: max_value, target_roas, max_conversions, target_cpa,
-    manual_cpc, target_impression_share.
+    maximize_clicks, manual_cpc, target_impression_share.
+
+    Args:
+        cpc_bid_ceiling: Max CPC limit (waluta konta) dla maximize_clicks.
+        tis_location: 'anywhere' | 'top' | 'absolute_top' (dla target_impression_share).
+        tis_fraction: Docelowy % wyświetleń (0-100, domyślnie 90).
+        tis_ceiling: Max CPC limit (waluta konta) dla target_impression_share (domyślnie 5).
     """
     _validate_kwargs("change_bidding", kwargs, {
         "campaign_id": "Użyj: campaign=<nazwa lub ID>",
@@ -1422,7 +1539,7 @@ def change_bidding(
     if strategy is None:
         return {"success": False, "error": "Parametr 'strategy' jest wymagany (max_value|target_roas|max_conversions|target_cpa|manual_cpc|target_impression_share)"}
     VALID = ("max_value", "target_roas", "max_conversions", "target_cpa",
-             "manual_cpc", "target_impression_share")
+             "maximize_clicks", "manual_cpc", "target_impression_share")
     if strategy not in VALID:
         return {"success": False, "error": f"Nieznana strategia: {strategy}. Dostępne: {VALID}"}
 
@@ -1443,7 +1560,20 @@ def change_bidding(
         if target_cpa is None:
             return {"success": False, "error": f"target_cpa wymagany (w {ctx.account.currency})"}
 
-    # Current strategy + campaign type (Shopping wymaga innych pól biddingu)
+    # Walidacja wartości target_roas/target_cpa — niezależnie od strategii
+    # (bo max_value+target_roas i max_conversions+target_cpa też przekazują te wartości)
+    # target_roas to mnożnik: 5.0 = 500%, 9.0 = 900%. Poniżej 1.0 = poniżej 100% → dopytaj.
+    if target_roas is not None:
+        if target_roas < 1.0:
+            return {"success": False, "error": f"target_roas={target_roas} to {target_roas*100:.0f}% ROAS. Czy na pewno? Może chodziło o {target_roas*100:.0f}0% (target_roas={target_roas*10:.1f})? Przypomnienie: 5.0 = 500%, 9.0 = 900%."}
+        if target_roas > 50:
+            return {"success": False, "error": f"target_roas={target_roas} to {target_roas*100:.0f}% — podejrzanie wysoki. Czy podałeś procent zamiast mnożnika? Podaj mnożnik: 5.0 = 500%, 9.0 = 900%."}
+    if target_cpa is not None and target_cpa > 5000:
+        return {"success": False, "error": f"target_cpa={target_cpa} {ctx.account.currency} — podejrzanie wysoki. Czy podałeś micros zamiast waluty? Podaj w walucie: 30 = 30 {ctx.account.currency}."}
+
+    # Current strategy + campaign type
+    # Shopping i Display używają standalone pól biddingu (campaign.target_roas / target_cpa)
+    # PMax i Search używają maximize_* pól
     rows = ctx.client.query(
         f"SELECT campaign.bidding_strategy_type, campaign.advertising_channel_type, campaign.id "
         f"FROM campaign WHERE campaign.id = {camp['id']}"
@@ -1451,22 +1581,28 @@ def change_bidding(
     row = rows[0] if rows else {}
     old_strategy = row.get("bidding_strategy_type", "unknown")
     channel_type = row.get("advertising_channel_type", "unknown")
-    is_shopping = channel_type == "shopping"
-
-    # Aktualny target ROAS / CPA — osobne zapytanie (klucze by się nadpisywały w jednym SELECT)
+    # Aktualny target ROAS / CPA — osobne zapytania per źródło (klucze by się nadpisywały)
     old_target_roas = None
     old_target_cpa = None
-    if is_shopping:
-        goal_rows = ctx.client.query(
-            f"SELECT campaign.target_roas.target_roas, campaign.id "
-            f"FROM campaign WHERE campaign.id = {camp['id']}"
-        )
-    else:
-        goal_rows = ctx.client.query(
-            f"SELECT campaign.maximize_conversion_value.target_roas, "
-            f"campaign.maximize_conversions.target_cpa_micros, campaign.id "
-            f"FROM campaign WHERE campaign.id = {camp['id']}"
-        )
+    # Pobierz z obu źródeł — maximize_* i standalone
+    goal_mcv = ctx.client.query(
+        f"SELECT campaign.maximize_conversion_value.target_roas, "
+        f"campaign.maximize_conversions.target_cpa_micros, campaign.id "
+        f"FROM campaign WHERE campaign.id = {camp['id']}"
+    )
+    goal_std = ctx.client.query(
+        f"SELECT campaign.target_roas.target_roas, "
+        f"campaign.target_cpa.target_cpa_micros, campaign.id "
+        f"FROM campaign WHERE campaign.id = {camp['id']}"
+    )
+    # Scal: weź niezerową wartość z dowolnego źródła
+    goal_rows = [{}]
+    if goal_mcv:
+        goal_rows = goal_mcv
+    if goal_std and goal_std[0]:
+        for k, v in goal_std[0].items():
+            if v and k != 'id':
+                goal_rows[0][k] = v
     if goal_rows:
         g = goal_rows[0]
         tr = g.get("target_roas")
@@ -1484,73 +1620,51 @@ def change_bidding(
     elif old_target_cpa:
         old_strategy_display += f" (tCPA {old_target_cpa:.0f} {ctx.account.currency})"
 
+    # Walidacja: strategie niedostępne per typ kampanii
+    _blocked = {
+        ("target_impression_share", "display"): "Target Impression Share nie jest dostępny dla Display.",
+        ("target_impression_share", "performance_max"): "Target Impression Share nie jest dostępny dla PMax.",
+        ("target_impression_share", "shopping"): "Target Impression Share nie jest dostępny dla Shopping.",
+        ("target_cpa", "shopping"): "Standard Shopping nie obsługuje Target CPA — optymalizuje na wartość, nie liczbę konwersji.",
+        ("max_conversions", "shopping"): "Standard Shopping nie obsługuje Maximize Conversions — użyj Maximize Conversion Value lub Target ROAS.",
+        ("maximize_clicks", "performance_max"): "PMax nie obsługuje Maximize Clicks — użyj Maximize Conversion Value lub Target ROAS.",
+        ("manual_cpc", "performance_max"): "PMax nie obsługuje Manual CPC — użyj Maximize Conversion Value lub Target ROAS.",
+    }
+    block_msg = _blocked.get((strategy, channel_type))
+    if block_msg:
+        return {"success": False, "error": block_msg}
+
     if dry_run:
-        return {"success": True, "dry_run": True, "preview": {
+        preview = {
             "campaign_id": camp["id"], "campaign_name": camp["name"],
             "channel_type": channel_type,
             "old_strategy": old_strategy_display, "new_strategy": strategy,
             "old_target_roas": old_target_roas, "old_target_cpa": old_target_cpa,
             "target_roas": target_roas, "target_cpa": target_cpa,
-        }}
+        }
+        if strategy == "maximize_clicks" and cpc_bid_ceiling:
+            preview["cpc_bid_ceiling"] = cpc_bid_ceiling
+        if strategy == "target_impression_share":
+            preview["tis_location"] = tis_location
+            preview["tis_fraction"] = tis_fraction
+            preview["tis_ceiling"] = tis_ceiling if tis_ceiling is not None else 5.0
+        return {"success": True, "dry_run": True, "preview": preview}
 
     try:
         op = CampaignOperation()
         op.update.resource_name = camp["resource_name"]
         mask_paths = []
 
-        if strategy == "max_value":
-            if is_shopping:
-                # Shopping: brak natywnego max_value, użyj manual_cpc jako fallback
-                op.update.manual_cpc = ManualCpc(enhanced_cpc_enabled=False)
-                mask_paths.append("manual_cpc.enhanced_cpc_enabled")
-            else:
-                mcv = MaximizeConversionValue()
-                mcv.target_roas = 0  # Explicit: no target
-                op.update.maximize_conversion_value = mcv
-                mask_paths.append("maximize_conversion_value.target_roas")
-
-        elif strategy == "target_roas":
-            if is_shopping:
-                # Shopping: dedykowane pole campaign.target_roas
-                from google.ads.googleads.v23.common.types.bidding import TargetRoas
-                tr = TargetRoas()
-                tr.target_roas = target_roas  # mnożnik: 7.0 = 700%
-                op.update.target_roas = tr
-                mask_paths.append("target_roas.target_roas")
-            else:
-                # PMax, Search: maximize_conversion_value z target_roas
-                mcv = MaximizeConversionValue()
-                mcv.target_roas = target_roas  # mnożnik: 7.0 = 700%
-                op.update.maximize_conversion_value = mcv
-                mask_paths.append("maximize_conversion_value.target_roas")
-
-        elif strategy == "max_conversions":
-            mc = MaximizeConversions()
-            mc.target_cpa_micros = 0  # Explicit: no target
-            op.update.maximize_conversions = mc
-            mask_paths.append("maximize_conversions.target_cpa_micros")
-
-        elif strategy == "target_cpa":
-            mc = MaximizeConversions()
-            mc.target_cpa_micros = int(target_cpa * 1_000_000)
-            op.update.maximize_conversions = mc
-            mask_paths.append("maximize_conversions.target_cpa_micros")
-
-        elif strategy == "manual_cpc":
-            op.update.manual_cpc = ManualCpc(enhanced_cpc_enabled=False)
-            mask_paths.append("manual_cpc.enhanced_cpc_enabled")
-
-        elif strategy == "target_impression_share":
-            tis = TargetImpressionShare()
-            tis.location = TIS_ANYWHERE
-            tis.location_fraction_micros = 900_000  # 90%
-            tis.cpc_bid_ceiling_micros = int(5 * 1_000_000)  # 5 PLN default
-            op.update.target_impression_share = tis
-            mask_paths.extend([
-                "target_impression_share.location",
-                "target_impression_share.location_fraction_micros",
-                "target_impression_share.cpc_bid_ceiling_micros",
-            ])
+        # Bidding per typ kampanii:
+        #   Shopping:     target_roas/target_cpa = standalone (campaign.target_roas / campaign.target_cpa)
+        #   Display:      target_roas = maximize_*, target_cpa = standalone
+        #   PMax/Search:  target_roas/target_cpa = maximize_*
+        _apply_bidding_strategy(
+            op, strategy, channel_type, mask_paths,
+            target_roas=target_roas, target_cpa=target_cpa,
+            cpc_bid_ceiling=cpc_bid_ceiling,
+            tis_location=tis_location, tis_fraction=tis_fraction, tis_ceiling=tis_ceiling,
+        )
 
         op.update_mask = FieldMask(paths=mask_paths)
 
@@ -2854,6 +2968,14 @@ def create_portfolio_bidding(
         return {"success": False, "error": "target_roas wymagany jako mnożnik (np. 5.0 = 500%, 9.0 = 900%)"}
     if strategy == "target_cpa" and target_cpa is None:
         return {"success": False, "error": f"target_cpa wymagany (w {ctx.account.currency})"}
+    # Walidacja wartości — niezależnie od strategii (max_value+target_roas też przekazuje)
+    if target_roas is not None:
+        if target_roas < 1.0:
+            return {"success": False, "error": f"target_roas={target_roas} to {target_roas*100:.0f}% ROAS. Czy na pewno? Może chodziło o {target_roas*100:.0f}0% (target_roas={target_roas*10:.1f})? Przypomnienie: 5.0 = 500%, 9.0 = 900%."}
+        if target_roas > 50:
+            return {"success": False, "error": f"target_roas={target_roas} to {target_roas*100:.0f}% — podejrzanie wysoki. Czy podałeś procent zamiast mnożnika? Podaj mnożnik: 5.0 = 500%, 9.0 = 900%."}
+    if target_cpa is not None and target_cpa > 5000:
+        return {"success": False, "error": f"target_cpa={target_cpa} {ctx.account.currency} — podejrzanie wysoki. Czy podałeś micros zamiast waluty? Podaj w walucie: 30 = 30 {ctx.account.currency}."}
 
     try:
         camp = _resolve_campaign(ctx, campaign)

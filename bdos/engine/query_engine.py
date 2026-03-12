@@ -457,6 +457,17 @@ SCHEMA: dict[str, dict] = {
 # Pola metryczne w micros — do konwersji filtrów
 MICROS_METRIC_KEYS = {"cost", "avg_cpc", "cpa", "budget", "target_cpa"}
 
+# Cel biddingowy żyje w różnych polach API per typ kampanii:
+#   PMax/Search:  ROAS → maximize_conversion_value.target_roas    | CPA → maximize_conversions.target_cpa_micros
+#   Shopping:     ROAS → campaign.target_roas.target_roas (standalone!) | CPA → nie obsługuje
+#   Display:      ROAS → maximize_conversion_value.target_roas    | CPA → campaign.target_cpa.target_cpa_micros (standalone!)
+# build() automatycznie dodaje oba warianty do SELECT, field_map mapuje je na ten sam klucz.
+# _convert_row w client.py zachowuje niezerową wartość — więc odczyt działa niezależnie od typu kampanii.
+BIDDING_ALT_FIELDS = {
+    "campaign.maximize_conversion_value.target_roas": "campaign.target_roas.target_roas",
+    "campaign.maximize_conversions.target_cpa_micros": "campaign.target_cpa.target_cpa_micros",
+}
+
 # Pola enumowe — wartości konwertowane na uppercase z cudzysłowami w GAQL
 ENUM_FIELDS = {
     "status", "type", "bid_strategy", "match_type", "campaign_status",
@@ -609,6 +620,11 @@ class QueryEngine:
         for m in chosen_metrics:
             if m in available_metrics:
                 select_parts.append(available_metrics[m])
+
+        # Drugie pole API dla target_roas/target_cpa (różne per typ kampanii)
+        for primary, alt in BIDDING_ALT_FIELDS.items():
+            if primary in select_parts and alt not in select_parts:
+                select_parts.append(alt)
 
         # Segment
         if segment_by and segment_by in schema.get("segments", []):
@@ -1037,8 +1053,8 @@ class QueryEngine:
 
         # Pola niestabilne — mogą się zmieniać w trakcie okresu, nie identyfikują encji
         unstable_keys = {
-            "budget", "target_cpa", "target_roas", "bid_strategy",
-            "portfolio_strategy", "quality_score", "strength",
+            "budget", "target_cpa", "target_roas",
+            "bid_strategy", "portfolio_strategy", "quality_score", "strength",
         }
 
         # Klucze grupowania = wszystko co NIE jest metryką, datą, derived, ani niestabilne
@@ -1146,6 +1162,9 @@ class QueryEngine:
         field_map = {}
         for alias, gaql_name in schema.get("fields", {}).items():
             field_map[gaql_name] = alias
+            # Mapuj alternatywne pole biddingowe na ten sam klucz
+            if gaql_name in BIDDING_ALT_FIELDS:
+                field_map[BIDDING_ALT_FIELDS[gaql_name]] = alias
         for alias, gaql_name in schema.get("metrics", {}).items():
             field_map[gaql_name] = alias
         return field_map
