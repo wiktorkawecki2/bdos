@@ -943,8 +943,8 @@ def _python_cmd(module: str) -> str:
 
     Generuje shell wrapper który:
     1. Dodaje Homebrew do PATH (macOS — /opt/homebrew/bin lub /usr/local/bin)
-    2. Próbuje python3.13, python3.12, python3, python — z weryfikacją wersji >= 3.12
-    3. Na macOS systemowe python3 (3.9) jest pomijane, Homebrew python3.12 wygrywa
+    2. Próbuje python3, python3.13, python3.12, python — z weryfikacją wersji >= 3.12
+    3. python3 pierwszy bo na macOS Homebrew linkuje tu najnowszą wersję z paczkami
     4. Windows Store stub (python3) zwraca exit code — pomijany, próbuje dalej
     5. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
 
@@ -957,7 +957,7 @@ def _python_cmd(module: str) -> str:
         # macOS: Homebrew nie jest w PATH w czystym bashu (hooki Claude Code)
         f'[ -d /opt/homebrew/bin ] && export PATH="/opt/homebrew/bin:$PATH"; '
         f'[ -d /usr/local/bin ] && export PATH="/usr/local/bin:$PATH"; '
-        f'PY=""; for p in python3.13 python3.12 python3 python; do '
+        f'PY=""; for p in python3 python3.13 python3.12 python; do '
         f"$p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' "
         f"2>/dev/null && PY=$p && break; done; "
         f'[ -z "$PY" ] && exit 0; '
