@@ -48,8 +48,9 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 - NIE rozszerzaj zakresu zmian poza to, co zostało przedstawione w raporcie.
 
 **Etykiety zmian — OBOWIĄZKOWE:**
-**ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz. Etykiety tylko na poziomie kampanii. Wyjątek: konto ma `skip_labels: true` w regułach.
-**W preview (dry_run) ZAWSZE informuj** użytkownika że po wykonaniu zostanie dodana etykieta `BDOS:DD.MM` — żeby wiedział że zmiana będzie oznaczona w panelu Google Ads.
+- **Kampania**: **ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz. Automatycznie, bez pytania. Wyjątek: konto ma `skip_labels: true` w regułach.
+- **Reklamy i keywords**: Przy dodawaniu/modyfikowaniu reklam lub słów kluczowych **ZAWSZE pytaj użytkownika** czy chce dodać etykietę `BDOS:DD.MM` również na poziomie tych elementów. Nie dodawaj automatycznie — czekaj na decyzję.
+- **W preview (dry_run) ZAWSZE informuj** użytkownika że po wykonaniu zostanie dodana etykieta `BDOS:DD.MM` do kampanii + zapytaj o etykietę na reklamach/keywords.
 
 **Keywords — match type to TOŻSAMOŚĆ frazy:**
 - Keyword "buty" [exact] i "buty" [phrase] to **DWA RÓŻNE byty** w Google Ads. Mają osobne statusy, stawki, Quality Score.
@@ -120,7 +121,20 @@ result = ctx.engine.execute(entity="change_history", days=30, limit=100)
 
 ## Główna metoda pracy — ad-hoc skrypty Python
 
-**WAŻNE: Ad-hoc skrypt (`python -c "..."`) to PODSTAWOWA metoda pracy z BDOS.** Dotyczy KAŻDEGO użytkownika — nie wymaga trybu developera, nie jest edycją core. Pisanie `python -c "from bdos import connect; ..."` to URUCHAMIANIE systemu, nie modyfikowanie go.
+**WAŻNE: Ad-hoc skrypt to PODSTAWOWA metoda pracy z BDOS.** Dotyczy KAŻDEGO użytkownika — nie wymaga trybu developera, nie jest edycją core. Pisanie `from bdos import connect; ...` to URUCHAMIANIE systemu, nie modyfikowanie go.
+
+**Format skryptów — heredoc zamiast `python -c`:**
+Gdy skrypt zawiera tekst reklam (headlines, descriptions, callouts, sitelinks) — **ZAWSZE używaj heredoc**:
+```bash
+<ścieżka_python> << 'PYEOF'
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos import connect
+ctx = connect("alias")
+# ... kod ...
+PYEOF
+```
+**Dlaczego**: `python -c "..."` używa podwójnych cudzysłowów bash, w których `!` jest znakiem specjalnym (history expansion). Model próbuje go escapeować i produkuje `/!` zamiast `!` w tekstach reklam (np. `Kup Teraz/!` zamiast `Kup Teraz!`). Single-quoted heredoc (`<< 'PYEOF'`) nie interpretuje żadnych znaków specjalnych.
+**Krótkie skrypty bez tekstu reklam** (zapytania, diagnostyka) mogą nadal używać `python -c "..."`.
 
 **NIGDY nie używaj komend CLI** (`bdos raw`, `bdos query`) jako zamiennika skryptów. CLI nie ma cache, agregacji, konwersji by conversion time ani stronicowania. Ad-hoc skrypt przez `engine.execute()` to jedyna poprawna droga.
 

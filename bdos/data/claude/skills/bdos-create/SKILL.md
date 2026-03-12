@@ -36,6 +36,47 @@ ctx = connect("alias-konta")
 
 ## RSA (Responsive Search Ads)
 
+### Uruchamianie skryptów z tekstem reklam — HEREDOC
+
+**ZAWSZE używaj heredoc** do skryptów tworzących/edytujących reklamy:
+```bash
+<ścieżka_python> << 'PYEOF'
+import sys; sys.stdout.reconfigure(encoding='utf-8')
+from bdos import connect
+from bdos.core.mutations import create_rsa
+ctx = connect("alias")
+result = create_rsa(ctx, campaign="...", ad_group="...",
+    headlines=["Kup Teraz!", "Sprawdź Ofertę!"],
+    descriptions=["Zamów Online z Dostawą. Zwrot 30 Dni!"],
+    final_url="https://example.com", dry_run=True)
+print(result)
+PYEOF
+```
+**NIE używaj `python -c "..."`** do skryptów z tekstem reklam — `!` w bash double quotes powoduje generowanie `/!` zamiast `!` (np. `Kup Teraz/!`).
+
+### Dodawanie RSA do kampanii z wieloma ad groups — SPRAWDŹ STRUKTURĘ
+
+**Przed dodaniem RSA** sprawdź ile ad groups ma kampania i do których reklama powinna trafić:
+
+1. Pobierz listę ad groups kampanii
+2. Pokaż użytkownikowi strukturę: nazwy ad groups + które pasują do treści reklamy
+3. **Zaproponuj dodanie do WSZYSTKICH pasujących ad groups**, nie tylko jednej
+4. Po zatwierdzeniu — wywołaj `create_rsa()` w pętli per ad group
+
+**Typowy błąd**: kampania z wieloma ad groups tematycznymi (np. 30+ grup: drzwi, podłogi, łazienki). Reklama promocyjna dotycząca jednej kategorii powinna trafić do WSZYSTKICH ad groups tej kategorii, nie tylko do jednej.
+
+```python
+# Sprawdź ad groups przed dodaniem RSA
+rows = ctx.client.query(f"""
+    SELECT ad_group.name, ad_group.id, ad_group.status
+    FROM ad_group
+    WHERE campaign.id = {campaign_id}
+    AND ad_group.status = ENABLED
+""")
+for r in rows:
+    print(f"  {r['ad_group_name']} (id:{r['ad_group_id']})")
+```
+
 ### Nagłówki (headlines)
 - Max 15 nagłówków, min 3 wymagane (rekomendacja: 10–15)
 - **Max 30 znaków per nagłówek** — POLICZ znaki przed wysłaniem!
