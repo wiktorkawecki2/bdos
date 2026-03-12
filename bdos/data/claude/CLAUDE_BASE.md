@@ -227,7 +227,8 @@ from bdos.core.mutations import (
 
 Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
 
-- **Analiza**: ZAWSZE filtruj ENABLED | wydatki > 0 | sortuj po wydatkach | daty do WCZORAJ
+- **Listing kampanii**: Przy przeglądzie konta ZAWSZE najpierw `filters=["status = ENABLED"]` BEZ `cost > 0`. Pokaż pełną listę. Filtr `cost > 0` dopiero przy analizie performance
+- **Analiza performance**: filtruj ENABLED | wydatki > 0 | sortuj po wydatkach | daty do WCZORAJ
 - **Geo**: PRESENCE = dobrze dla lokalnych | PRESENCE_OR_INTEREST = źle (ludzie szukający O mieście)
 - **Brand**: Brand = tylko Search + nazwa "brand" | NIE chwal ROAS | śledź IS, kliknięcia, trend
 - **Bid strategy**: Brak celu ≠ problem | Diagnozuj: ROAS + IS + trend + ryzyko | Learning period 7-14 dni

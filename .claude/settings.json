@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3.13 python3.12 python3 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.startup"
+            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3 python3.13 python3.12 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.startup"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3.13 python3.12 python3 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.pre_tool_guard"
+            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3 python3.13 python3.12 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.pre_tool_guard"
           }
         ]
       }
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3.13 python3.12 python3 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.intent_check"
+            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3 python3.13 python3.12 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.intent_check"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3.13 python3.12 python3 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.intent_remind"
+            "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3 python3.13 python3.12 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.intent_remind"
           }
         ]
       }
@@ -47,6 +47,6 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3.13 python3.12 python3 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.statusline"
+    "command": "[ -d /opt/homebrew/bin ] && export PATH=\"/opt/homebrew/bin:$PATH\"; [ -d /usr/local/bin ] && export PATH=\"/usr/local/bin:$PATH\"; PY=\"\"; for p in python3 python3.13 python3.12 python; do $p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' 2>/dev/null && PY=$p && break; done; [ -z \"$PY\" ] && exit 0; $PY -m bdos.statusline"
   }
 }
