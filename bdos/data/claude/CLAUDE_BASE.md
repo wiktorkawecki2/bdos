@@ -119,6 +119,12 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 result = ctx.engine.execute(entity="change_history", days=30, limit=100)
 ```
 
+### Update nie działa / blokuje na uncommitted changes
+Gdy `bdos update` blokuje na niezacommitowanych zmianach:
+1. Sprawdź `git status` — jeśli to `bdos_config.yaml`, `uv.lock`, `my/.last_update_sha` → commituj je i ponów update
+2. Jeśli nadal blokuje → ściągnij nowy updater z upstream: `git fetch upstream && git checkout upstream/master -- bdos/updater.py && git add bdos/updater.py && git commit -m "Update updater"` → ponów update
+3. **NIE mów użytkownikowi** żeby robił to ręcznie — **zrób to za niego**
+
 ## Główna metoda pracy — ad-hoc skrypty Python
 
 **WAŻNE: Ad-hoc skrypt to PODSTAWOWA metoda pracy z BDOS.** Dotyczy KAŻDEGO użytkownika — nie wymaga trybu developera, nie jest edycją core. Pisanie `from bdos import connect; ...` to URUCHAMIANIE systemu, nie modyfikowanie go.
