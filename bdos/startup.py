@@ -62,12 +62,19 @@ def banner() -> str:
     except Exception:
         pass
 
-    # Pending intenty (tylko poza fork mode — tam git śledzi zmiany)
+    # Pending intenty
+    # W fork mode: tylko intenty z fork_update (source=fork_update)
+    # Poza fork mode: wszystkie intenty
     try:
         from bdos.updater import get_pending_intents, is_fork_mode
-        if not is_fork_mode():
-            pending = get_pending_intents()
-            if pending:
+        pending = get_pending_intents()
+        if pending:
+            if is_fork_mode():
+                # W fork mode pokaż tylko intenty stworzone przez fork_update
+                fork_intents = [p for p in pending if p.get("source") == "fork_update"]
+                if fork_intents:
+                    parts.append(f"Intenty: {len(fork_intents)} do ponownego wdrożenia (nadpisane przez update)")
+            else:
                 parts.append(f"Intenty: {len(pending)} do ponownego wdrożenia")
     except Exception:
         pass

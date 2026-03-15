@@ -60,6 +60,7 @@ _backup/
 
 # Lokalna konfiguracja
 bdos_config.yaml
+my/.last_update_sha
 
 # CLAUDE.md jest generowany lokalnie (bdos update --regenerate)
 CLAUDE.md

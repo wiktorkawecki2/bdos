@@ -270,6 +270,94 @@ def _save_overwritten_changes(changes: list[dict]) -> Path:
     return OVERWRITTEN_CHANGES_FILE
 
 
+def _create_intents_from_overwritten(changes: list[dict]) -> int:
+    """Twórz intenty z nadpisanych zmian klienta w fork mode.
+
+    Zamiast zostawiać surowy diff w pliku, tworzy intenty z celem
+    wyciągniętym z commit message klienta. Claude może je reimplementować
+    na nowym kodzie upstream.
+
+    Args:
+        changes: lista dict z kluczami 'file' i 'diff'
+
+    Returns:
+        Liczba utworzonych intentów.
+    """
+    if not changes:
+        return 0
+
+    # Odczytaj istniejące intenty
+    intents = []
+    if INTENTS_FILE.exists():
+        try:
+            data = yaml.safe_load(INTENTS_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                intents = data
+        except Exception:
+            pass
+
+    created = 0
+    today = date.today().isoformat()
+
+    for change in changes:
+        file_path = change["file"]
+        diff = change.get("diff", "")
+
+        # Wyciągnij cel z commit messages klienta dla tego pliku
+        # --no-merges pomija merge commit, --first-parent śledzi branch klienta
+        goal = ""
+        try:
+            r = subprocess.run(
+                ["git", "log", "--oneline", "--no-merges", "--first-parent", "-3", "--", file_path],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+            )
+            if r.returncode == 0 and r.stdout.strip():
+                # Weź najnowszy commit message klienta (bez SHA)
+                msgs = [line.split(" ", 1)[1] for line in r.stdout.strip().splitlines() if " " in line]
+                goal = msgs[0] if msgs else ""
+        except Exception:
+            pass
+
+        if not goal:
+            goal = f"Zmiana klienta w {file_path} — nadpisana przez upstream"
+
+        # Wyciągnij snippet kodu z diffa (linie dodane przez klienta)
+        code_lines = []
+        for line in diff.splitlines():
+            if line.startswith("+") and not line.startswith("+++"):
+                code_lines.append(line[1:])  # usuń prefix +
+        code = "\n".join(code_lines[:80]) if code_lines else "(kod w diffie)"
+
+        # Sprawdź czy intent dla tego pliku już istnieje — zaktualizuj
+        found = False
+        for intent in intents:
+            if isinstance(intent, dict) and intent.get("file") == file_path:
+                intent["goal"] = goal
+                intent["code"] = code
+                intent["date"] = today
+                intent["source"] = "fork_update"
+                found = True
+                break
+
+        if not found:
+            intents.append({
+                "file": file_path,
+                "goal": goal,
+                "where": "(nadpisane przez upstream — reimplementuj na nowym kodzie)",
+                "code": code,
+                "date": today,
+                "source": "fork_update",
+            })
+        created += 1
+
+    # Zapisz
+    MY_DIR.mkdir(parents=True, exist_ok=True)
+    with open(INTENTS_FILE, "w", encoding="utf-8") as f:
+        yaml.dump(intents, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+
+    return created
+
+
 def get_overwritten_changes() -> list[str] | None:
     """Odczytaj listę nadpisanych plików z ostatniego fork update.
 
@@ -517,6 +605,17 @@ def fork_update() -> dict:
             ["git", "checkout", ".claude/settings.json"],
             capture_output=True, text=True, cwd=PROJECT_ROOT,
         )
+    # .last_update_sha — auto-untrack jeśli klient go commitnął (teraz w .gitignore)
+    r_untrack = subprocess.run(
+        ["git", "rm", "--cached", "my/.last_update_sha"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+    if r_untrack.returncode == 0:
+        # Commituj untrack żeby nie blokował _check_uncommitted_changes
+        subprocess.run(
+            ["git", "commit", "-m", "Untrack my/.last_update_sha (now in .gitignore)"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
     uncommitted = _check_uncommitted_changes()
     if uncommitted:
         report["uncommitted_block"] = uncommitted
@@ -656,9 +755,12 @@ def fork_update() -> dict:
             ]
             return report
 
-    # 8.5 Zapisz nadpisane zmiany klienta do pliku
+    # 8.5 Nadpisane zmiany klienta → intenty (do reimplementacji przez Claude)
     if report["client_changes_overwritten"]:
         _save_overwritten_changes(report["client_changes_overwritten"])
+        n = _create_intents_from_overwritten(report["client_changes_overwritten"])
+        if n:
+            report["intents_created"] = n
     elif OVERWRITTEN_CHANGES_FILE.exists():
         # Czyste merge — usuń stary plik jeśli istnieje
         OVERWRITTEN_CHANGES_FILE.unlink()

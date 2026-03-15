@@ -1,5 +1,18 @@
 # BDOS AI — Changelog
 
+## v1.0.2 (15.03.2026)
+
+### Fork mode — intenty z nadpisanych zmian
+- Gdy upstream nadpisuje zmiane klienta w core, automatycznie tworzony intent z celem (z commit message klienta) i kodem
+- Claude reimplementuje zmiane na nowym kodzie upstream, rozumiejac cel — nie tylko surowy diff
+- Startup banner w fork mode pokazuje tylko intenty z fork_update (source: fork_update)
+- `git log --no-merges --first-parent` do wyciagania commit message klienta (pomija merge commity)
+
+### Update — fixy
+- `my/.last_update_sha` dodany do `.gitignore` — nie blokuje update
+- Auto-untrack `.last_update_sha` w fork_update jesli klient go commitnal wczesniej
+- `git config pull.rebase false` ustawiany przez instalator — brak bledow "divergent branches"
+
 ## v1.0.1 (15.03.2026)
 
 ### Srodowisko Python (uv)

@@ -155,6 +155,9 @@ if ! grep -q "refresh_token" ~/.bdos/credentials.yaml 2>/dev/null; then
     echo ""
 fi
 
+# --- Git config ---
+git config pull.rebase false 2>/dev/null
+
 # --- Git hooks ---
 echo "  Konfiguruje auto-aktualizacje po git pull..."
 

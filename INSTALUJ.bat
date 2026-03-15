@@ -177,6 +177,9 @@ if %errorlevel% neq 0 (
     )
 )
 
+:: --- Git config ---
+git config pull.rebase false >nul 2>&1
+
 :: --- Git hooks ---
 echo  Konfiguruje auto-aktualizacje po git pull...
 
