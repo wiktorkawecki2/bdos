@@ -132,10 +132,18 @@ def is_fork_mode() -> bool:
 
 
 def _check_uncommitted_changes() -> list[str]:
-    """Sprawdź WSZYSTKIE niezacommitowane zmiany (staged + unstaged + untracked).
+    """Sprawdź niezacommitowane zmiany (staged + unstaged + untracked).
 
-    W odróżnieniu od check_local_changes() — nie filtruje do core.
+    Pomija pliki które updater sam modyfikuje (bdos_config.yaml, uv.lock,
+    my/.last_update_sha, .claude/settings.json) — te nie powinny blokować update.
     """
+    # Pliki modyfikowane przez updater — ignoruj przy sprawdzaniu
+    _UPDATE_IGNORED = {
+        "bdos_config.yaml",
+        "uv.lock",
+        "my/.last_update_sha",
+        ".claude/settings.json",
+    }
     try:
         result = subprocess.run(
             ["git", "status", "--porcelain"],
@@ -143,8 +151,16 @@ def _check_uncommitted_changes() -> list[str]:
         )
         if result.returncode != 0:
             return []
-        lines = result.stdout.strip().splitlines()
-        return [line.strip() for line in lines if line.strip()]
+        changes = []
+        for line in result.stdout.strip().splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            # Wyciągnij nazwę pliku (status to pierwsze 2 znaki + spacja)
+            file_path = line[2:].strip().lstrip('"').rstrip('"')
+            if file_path not in _UPDATE_IGNORED:
+                changes.append(line)
+        return changes
     except FileNotFoundError:
         return []
 
@@ -712,7 +728,7 @@ def fork_update() -> dict:
             if not cf:
                 continue
 
-            if cf.startswith("bdos/") or cf in ("pyproject.toml", ".claude/settings.json", "uv.lock", ".python-version"):
+            if cf.startswith("bdos/") or cf in ("pyproject.toml", ".claude/settings.json", "uv.lock", ".python-version", ".gitignore"):
                 # Upstream wygrywa dla core
                 # Zachowaj pełny diff klienta vs upstream w raporcie
                 try:
@@ -747,6 +763,14 @@ def fork_update() -> dict:
                     ["git", "add", cf],
                     capture_output=True, text=True, cwd=PROJECT_ROOT,
                 )
+
+        # .gitignore: upstream wygrywa ale przywróć fork-specific zmiany
+        if ".gitignore" in conflict_files:
+            _modify_gitignore_for_fork()
+            subprocess.run(
+                ["git", "add", ".gitignore"],
+                capture_output=True, text=True, cwd=PROJECT_ROOT,
+            )
 
         # Commit merge resolution
         r_commit = subprocess.run(
