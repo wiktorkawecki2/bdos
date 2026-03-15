@@ -615,8 +615,9 @@ class QueryEngine:
                 select_parts.append(available_fields[f])
 
         # Metryki — domyślnie WSZYSTKIE ze SCHEMA
+        # metrics=None → wszystkie, metrics=[] → BEZ metryk (listing mode)
         available_metrics = schema.get("metrics", {})
-        chosen_metrics = metrics or list(available_metrics.keys())
+        chosen_metrics = list(available_metrics.keys()) if metrics is None else metrics
         for m in chosen_metrics:
             if m in available_metrics:
                 select_parts.append(available_metrics[m])
@@ -735,7 +736,7 @@ class QueryEngine:
         # Wykryj czy agregacja będzie potrzebna
         # (_by_conversion_date wymusza segments.date → wiersze per dzień)
         schema = SCHEMA[entity]
-        chosen = metrics or list(schema.get("metrics", {}).keys())
+        chosen = list(schema.get("metrics", {}).keys()) if metrics is None else metrics
         avail = schema.get("metrics", {})
         has_conv_date = any(
             "by_conversion_date" in avail.get(m, "")

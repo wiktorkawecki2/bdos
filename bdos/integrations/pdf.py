@@ -322,7 +322,7 @@ class BdosPdf(FPDF):
         """Nagłówek h1/h2/h3 z kolorowym akcentem."""
         sizes = {1: 18, 2: 14, 3: 11}
         size = sizes.get(level, 11)
-        spacing_before = {1: 10, 2: 8, 3: 5}.get(level, 5)
+        spacing_before = {1: 8, 2: 5, 3: 3}.get(level, 3)
 
         # Wymagaj min. miejsca: nagłówek + trochę treści pod spodem
         min_space = {1: 45, 2: 35, 3: 22}.get(level, 22)
@@ -680,11 +680,11 @@ class BdosPdf(FPDF):
 
             # Separator ---
             if re.match(r"^-{3,}\s*$", line):
-                self.ln(2)
+                self.ln(1)
                 self.set_draw_color(*self._accent_light)
                 y = self.get_y()
                 self.line(self.l_margin, y, self.w - self.r_margin, y)
-                self.ln(4)
+                self.ln(2)
                 i += 1
                 continue
 

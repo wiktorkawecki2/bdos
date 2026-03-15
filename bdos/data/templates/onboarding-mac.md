@@ -137,27 +137,7 @@ Jeśli nie masz jeszcze tych danych — wróć do punktu 2 i przejdź go krok po
 
 Otwórz terminal: naciśnij **Cmd + Spacja**, wpisz **Terminal** i naciśnij Enter.
 
-### Krok 1: Zainstaluj Homebrew
-
-Homebrew to menedżer pakietów na Maca — potrzebny do instalacji BDOS. Wklej w terminal i naciśnij Enter:
-
-```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-
-Terminal poprosi o hasło do Maca — wpisz je (nie będzie widoczne) i naciśnij Enter. Instalacja trwa 2-5 minut.
-
-Po instalacji wklej każdą komendę osobno i naciśnij Enter — aktywują Homebrew w terminalu (wystarczy zrobić to raz):
-
-```
-echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
-```
-
-```
-eval "$(/opt/homebrew/bin/brew shellenv)"
-```
-
-### Krok 2: Zainstaluj Git
+### Krok 1: Zainstaluj Git
 
 Wklej w terminal i naciśnij Enter:
 
@@ -167,7 +147,7 @@ xcode-select --install
 
 Pojawi się okno systemowe — kliknij **Zainstaluj** (Install). **Trwa ok. 6 minut** — na świeżym Macu nawet 15+ minut. Poczekaj aż się zakończy.
 
-### Krok 3: Zaloguj się do GitHub
+### Krok 2: Zaloguj się do GitHub
 
 Wklej w terminal i naciśnij Enter:
 
@@ -192,7 +172,7 @@ Pojawią się pytania (odpowiadaj strzałkami i Enterem):
 5. Skopiuj wyświetlony kod, naciśnij Enter — otworzy się przeglądarka
 6. Wklej kod w przeglądarce i zatwierdź dostęp
 
-### Krok 4: Pobierz i zainstaluj BDOS
+### Krok 3: Pobierz i zainstaluj BDOS
 
 Wklej każdą komendę osobno i naciśnij Enter:
 
@@ -208,7 +188,7 @@ cd BDOS-AI
 bash INSTALUJ.sh
 ```
 
-Instalator zainstaluje Python, pakiety BDOS i Claude Code. **Trwa 5-15 minut** — nie zamykaj terminala.
+Instalator pobierze Python, zainstaluje pakiety BDOS i Claude Code. **Trwa 5-15 minut** — nie zamykaj terminala.
 
 > W trakcie instalacji otworzy się przeglądarka z komunikatem „Ta aplikacja nie została zweryfikowana przez Google". To normalne — autoryzujesz swoją własną aplikację, którą właśnie utworzyłeś w Google Cloud. Kliknij **Zaawansowane** (Advanced) → **Otwórz BDOS (niebezpieczne)** (Go to BDOS (unsafe)), a następnie **Zezwól** (Allow).
 Jeśli `git clone` nie działa — upewnij się, że zaakceptowałeś zaproszenie z GitHub (punkt 1).
@@ -220,8 +200,7 @@ Jeśli `git clone` nie działa — upewnij się, że zaakceptowałeś zaproszeni
 Nie musisz rozumieć każdego kroku — instalator zrobi wszystko sam. Dla orientacji:
 
 1. **Sprawdza Git** — jeśli brak, instaluje automatycznie
-2. **Sprawdza Python** — jeśli brak, instaluje automatycznie (przez Homebrew)
-3. **Instaluje pakiety BDOS** — pobiera biblioteki potrzebne do działania systemu
+2. **Przygotowuje środowisko** — automatycznie pobiera Python 3.12 i instaluje pakiety BDOS w izolowanym środowisku
 4. **Otwiera plik credentials** — tutaj wklejasz 3 dane z punktu 2 (Developer Token, Client ID, Client Secret). Plik otworzy się w TextEdit. Zamień tekst `WKLEJ_TUTAJ` na swoje wartości, zapisz plik (Cmd+S) i wróć do terminala
 5. **Generuje Refresh Token** — otworzy się przeglądarka. Zaloguj się na konto Google powiązane z Google Ads i zatwierdź dostęp (patrz ramka powyżej o ostrzeżeniach Google). Token zapisze się automatycznie
 6. **Instaluje Claude Code** — narzędzie AI, przez które będziesz używać BDOS. Wymaga konta Claude z planem Pro (patrz punkt 1)
@@ -284,7 +263,7 @@ To uruchamia Claude Code z BDOS. Piszesz po polsku, a system odpowiada i wykonuj
 | **"Analiza cen"** | Wpływ cen produktów na wyniki kampanii |
 | **"Wygeneruj raport PDF"** | Raport z danymi kampanii w formacie PDF |
 
-To tylko podstawowe komendy — możliwości systemu są znacznie szersze. Przykłady optymalizacji, codzienne zastosowania, praktyczne case studies i nowości publikujemy na bieżąco w społeczności BDOS AI na Discordzie.
+To tylko podstawowe komendy — pełne możliwości poznasz w społeczności BDOS AI na Discordzie.
 
 ---
 
@@ -292,9 +271,9 @@ To tylko podstawowe komendy — możliwości systemu są znacznie szersze. Przyk
 
 BDOS AI to narzędzie wspomagające — nie autonomiczny system. Traktuj go jak bardzo zdolnego asystenta.
 
-- **Weryfikuj zmiany przed zatwierdzeniem** — system domyślnie pokazuje, co zamierza zrobić i pyta o zgodę, ale Twoją odpowiedzialnością jest sprawdzenie, czy zmiana jest prawidłowa
-- **Chroń plik credentials.yaml** — zawiera Twoje klucze dostępu do Google Ads. Nie udostępniaj go nikomu i nie wklejaj jego zawartości w czaty ani maile
-- **Credentials przechowywane są lokalnie** — plik credentials.yaml znajduje się na Twoim komputerze w katalogu ~/.bdos/ i jest chroniony uprawnieniami systemowymi
+- **Weryfikuj zmiany przed zatwierdzeniem** — system pokazuje co zamierza zrobić i pyta o zgodę, ale sprawdzenie poprawności jest Twoją odpowiedzialnością
+- **Chroń plik credentials.yaml** — zawiera klucze dostępu do Google Ads. Nie udostępniaj go nikomu
+- **Credentials przechowywane lokalnie** — plik znajduje się na Twoim komputerze w katalogu ~/.bdos/
 
 ---
 

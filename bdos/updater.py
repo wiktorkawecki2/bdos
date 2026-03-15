@@ -18,6 +18,22 @@ import yaml
 # --- Ścieżki ---
 # Plik leży w bdos/updater.py → parent = bdos/, parent.parent = projekt
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _find_uv() -> str | None:
+    """Znajdź uv w PATH lub typowych lokalizacjach."""
+    uv = shutil.which("uv")
+    if uv:
+        return uv
+    # Typowe lokalizacje gdy uv nie jest w PATH (czysty bash bez profilu)
+    candidates = [
+        Path.home() / ".local" / "bin" / "uv",
+        Path.home() / ".cargo" / "bin" / "uv",
+    ]
+    for c in candidates:
+        if c.exists():
+            return str(c)
+    return None
 BDOS_PKG = PROJECT_ROOT / "bdos"
 TEMPLATE_DIR = BDOS_PKG / "data" / "claude"
 TEMPLATE_FILE = TEMPLATE_DIR / "CLAUDE_BASE.md"
@@ -591,7 +607,7 @@ def fork_update() -> dict:
             if not cf:
                 continue
 
-            if cf.startswith("bdos/") or cf == "pyproject.toml" or cf == ".claude/settings.json":
+            if cf.startswith("bdos/") or cf in ("pyproject.toml", ".claude/settings.json", "uv.lock", ".python-version"):
                 # Upstream wygrywa dla core
                 # Zachowaj pełny diff klienta vs upstream w raporcie
                 try:
@@ -647,12 +663,27 @@ def fork_update() -> dict:
         # Czyste merge — usuń stary plik jeśli istnieje
         OVERWRITTEN_CHANGES_FILE.unlink()
 
-    # 9. pip install
-    r = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-e", ".[all]", "--quiet"],
-        capture_output=True, text=True, cwd=PROJECT_ROOT,
-    )
-    report["pip_install"] = "OK" if r.returncode == 0 else f"Błąd: {r.stderr.strip()[:200]}"
+    # 9. Instalacja zależności — uv sync (gdy .venv + uv) lub pip install (legacy)
+    venv_path = PROJECT_ROOT / ".venv"
+    uv_ok = False
+    uv_bin = _find_uv() if venv_path.exists() else None
+    if uv_bin:
+        r = subprocess.run(
+            [uv_bin, "sync", "--all-extras"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode == 0:
+            report["pip_install"] = "OK (uv sync)"
+        else:
+            report["pip_install"] = f"Błąd uv sync: {r.stderr.strip()[:200]}"
+        uv_ok = True
+
+    if not uv_ok:
+        r = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-e", ".[all]", "--quiet"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        report["pip_install"] = "OK" if r.returncode == 0 else f"Błąd: {r.stderr.strip()[:200]}"
 
     # 10. Regenerate
     regenerate_claude_md()
@@ -942,24 +973,25 @@ def _python_cmd(module: str) -> str:
     """Komenda do uruchomienia modułu Pythona.
 
     Generuje shell wrapper który:
-    1. Dodaje Homebrew do PATH (macOS — /opt/homebrew/bin lub /usr/local/bin)
-    2. Próbuje python3, python3.13, python3.12, python — z weryfikacją wersji >= 3.12
-    3. python3 pierwszy bo na macOS Homebrew linkuje tu najnowszą wersję z paczkami
-    4. Windows Store stub (python3) zwraca exit code — pomijany, próbuje dalej
-    5. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
+    1. Sprawdza .venv/bin/python (uv install) — jeśli istnieje, użyj go
+    2. Fallback: Homebrew PATH + szukanie python3, python3.13, python3.12, python
+    3. Weryfikacja wersji >= 3.12 (pomija systemowe 3.9 na macOS)
+    4. Jeśli żaden nie działa → exit 0 (cichy skip, nie hook error)
 
-    Dzięki temu hooki nie failują gdy Python nie jest jeszcze zainstalowany
-    (np. świeży clone przed instalacją) ani gdy python3 to starsza wersja.
-    Homebrew PATH jest dodawany bo hooki Claude Code uruchamiają się w bash
-    który nie ładuje .zshrc/.zprofile — bez tego Homebrew Python jest niewidoczny.
+    Obsługuje oba tryby: uv (.venv) i legacy (pip install systemowy).
     """
     return (
-        # macOS: Homebrew nie jest w PATH w czystym bashu (hooki Claude Code)
+        # Priorytet: .venv z uv (zawsze ma wszystkie paczki)
+        # macOS: .venv/bin/python | Windows (Git Bash): .venv/Scripts/python
+        f'if [ -x .venv/bin/python ]; then PY=.venv/bin/python; '
+        f'elif [ -x .venv/Scripts/python ]; then PY=.venv/Scripts/python; else '
+        # Fallback: macOS Homebrew nie jest w PATH w czystym bashu
         f'[ -d /opt/homebrew/bin ] && export PATH="/opt/homebrew/bin:$PATH"; '
         f'[ -d /usr/local/bin ] && export PATH="/usr/local/bin:$PATH"; '
         f'PY=""; for p in python3 python3.13 python3.12 python; do '
         f"$p -c 'import sys; sys.exit(0 if sys.version_info>=(3,12) else 1)' "
         f"2>/dev/null && PY=$p && break; done; "
+        f"fi; "
         f'[ -z "$PY" ] && exit 0; '
         f"$PY -m {module}"
     )
@@ -1586,20 +1618,34 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
         report["sha_before"] = sha_before
         report["sha_after"] = sha_after
 
-    # 5. Pip install
-    r = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-e", ".[all]", "--quiet"],
-        capture_output=True, text=True, cwd=PROJECT_ROOT,
-    )
-    if r.returncode == 0:
-        report["pip_install"] = "OK"
-    else:
-        report["pip_install"] = f"Błąd: {r.stderr.strip()[:200]}"
-        # pip fail — ostrzeż ale kontynuuj regenerate (kod jest już nowy po pull)
-        report["pip_warning"] = (
-            "pip install się nie powiódł. Środowisko może być niespójne. "
-            "Uruchom ręcznie: pip install -e .[all]"
+    # 5. Instalacja zależności — uv sync (gdy .venv + uv) lub pip install (legacy)
+    venv_path = PROJECT_ROOT / ".venv"
+    uv_ok = False
+    uv_bin = _find_uv() if venv_path.exists() else None
+    if uv_bin:
+        r = subprocess.run(
+            [uv_bin, "sync", "--all-extras"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
         )
+        if r.returncode == 0:
+            report["pip_install"] = "OK (uv sync)"
+        else:
+            report["pip_install"] = f"Błąd uv sync: {r.stderr.strip()[:200]}"
+        uv_ok = True
+
+    if not uv_ok:
+        r = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-e", ".[all]", "--quiet"],
+            capture_output=True, text=True, cwd=PROJECT_ROOT,
+        )
+        if r.returncode == 0:
+            report["pip_install"] = "OK"
+        else:
+            report["pip_install"] = f"Błąd: {r.stderr.strip()[:200]}"
+            report["pip_warning"] = (
+                "pip install się nie powiódł. Środowisko może być niespójne. "
+                "Uruchom ręcznie: pip install -e .[all]"
+            )
 
     # 6. Regeneruj — jako subprocess żeby użyć NOWEGO kodu po git pull
     # (w bieżącym procesie Python ma w pamięci stare moduły sprzed pull)

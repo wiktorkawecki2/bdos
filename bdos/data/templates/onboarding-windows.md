@@ -186,7 +186,7 @@ cd BDOS-AI
 INSTALUJ.bat
 ```
 
-Instalator zainstaluje Python, pakiety BDOS i Claude Code. **Trwa 5-15 minut** — nie zamykaj terminala.
+Instalator pobierze Python, zainstaluje pakiety BDOS i Claude Code. **Trwa 5-15 minut** — nie zamykaj terminala.
 
 > W trakcie instalacji otworzy się przeglądarka z komunikatem „Ta aplikacja nie została zweryfikowana przez Google". To normalne — autoryzujesz swoją własną aplikację, którą właśnie utworzyłeś w Google Cloud. Kliknij **Zaawansowane** (Advanced) → **Otwórz BDOS (niebezpieczne)** (Go to BDOS (unsafe)), a następnie **Zezwól** (Allow).
 Jeśli `git clone` nie działa:
@@ -199,8 +199,7 @@ Jeśli `git clone` nie działa:
 Nie musisz rozumieć każdego kroku — instalator zrobi wszystko sam. Dla orientacji:
 
 1. **Sprawdza Git** — jeśli brak, instaluje automatycznie
-2. **Sprawdza Python** — jeśli brak, instaluje automatycznie (przez winget)
-3. **Instaluje pakiety BDOS** — pobiera biblioteki potrzebne do działania systemu
+2. **Przygotowuje środowisko** — automatycznie pobiera Python 3.12 i instaluje pakiety BDOS w izolowanym środowisku
 4. **Otwiera plik credentials** — tutaj wklejasz 3 dane z punktu 2 (Developer Token, Client ID, Client Secret). Plik otworzy się w Notatniku. Zamień tekst `WKLEJ_TUTAJ` na swoje wartości, zapisz plik (Ctrl+S) i wróć do terminala
 5. **Generuje Refresh Token** — otworzy się przeglądarka. Zaloguj się na konto Google powiązane z Google Ads i zatwierdź dostęp (patrz ramka powyżej o ostrzeżeniach Google). Token zapisze się automatycznie
 6. **Instaluje Claude Code** — narzędzie AI, przez które będziesz używać BDOS. Wymaga konta Claude z planem Pro (patrz punkt 1)
@@ -271,9 +270,9 @@ To tylko podstawowe komendy — możliwości systemu są znacznie szersze. Przyk
 
 BDOS AI to narzędzie wspomagające — nie autonomiczny system. Traktuj go jak bardzo zdolnego asystenta.
 
-- **Weryfikuj zmiany przed zatwierdzeniem** — system domyślnie pokazuje, co zamierza zrobić i pyta o zgodę, ale Twoją odpowiedzialnością jest sprawdzenie, czy zmiana jest prawidłowa
-- **Chroń plik credentials.yaml** — zawiera Twoje klucze dostępu do Google Ads. Nie udostępniaj go nikomu i nie wklejaj jego zawartości w czaty ani maile
-- **Credentials przechowywane są lokalnie** — plik credentials.yaml znajduje się na Twoim komputerze w katalogu ~/.bdos/ i jest chroniony uprawnieniami systemowymi
+- **Weryfikuj zmiany przed zatwierdzeniem** — system pokazuje co zamierza zrobić i pyta o zgodę, ale sprawdzenie poprawności jest Twoją odpowiedzialnością
+- **Chroń plik credentials.yaml** — zawiera klucze dostępu do Google Ads. Nie udostępniaj go nikomu
+- **Credentials przechowywane lokalnie** — plik znajduje się na Twoim komputerze w katalogu ~/.bdos/
 
 ---
 

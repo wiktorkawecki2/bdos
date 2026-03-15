@@ -1,21 +1,6 @@
 #!/bin/bash
 cd "$(dirname "$0")"
 
-# Homebrew na Apple Silicon jest w /opt/homebrew, na Intel w /usr/local
-# bash nie ładuje .zshrc, więc trzeba dodać ręcznie
-if [ -f /opt/homebrew/bin/brew ]; then
-    eval "$(/opt/homebrew/bin/brew shellenv)"
-    if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
-        echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
-        echo "  [OK] Homebrew dodany do PATH na stale"
-    fi
-elif [ -f /usr/local/bin/brew ]; then
-    eval "$(/usr/local/bin/brew shellenv)"
-    if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
-        echo 'eval "$(/usr/local/bin/brew shellenv)"' >> ~/.zprofile
-    fi
-fi
-
 echo ""
 echo "  ============================================"
 echo "   BDOS AI by Krzysztof Bycina & Karol Dziedzic"
@@ -41,113 +26,77 @@ else
     exit 1
 fi
 
-
-MIN_MINOR=12  # wymagany Python 3.12+
-
-# --- Znajdz najlepszy Python (Homebrew > systemowy) ---
-find_python() {
-    local BREW_PREFIX=""
-    if command -v brew &> /dev/null; then
-        BREW_PREFIX="$(brew --prefix)"
-    fi
-
-    # Homebrew python3 (priorytet)
-    if [ -n "$BREW_PREFIX" ] && [ -x "$BREW_PREFIX/bin/python3" ]; then
-        local VER=$("$BREW_PREFIX/bin/python3" -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
-        if [ -n "$VER" ] && [ "$VER" -ge "$MIN_MINOR" ]; then
-            echo "$BREW_PREFIX/bin/python3"
-            return
-        fi
-    fi
-
-    # python3 w PATH
-    if command -v python3 &> /dev/null; then
-        local VER=$(python3 -c "import sys; print(sys.version_info.minor)" 2>/dev/null)
-        if [ -n "$VER" ] && [ "$VER" -ge "$MIN_MINOR" ]; then
-            echo "python3"
-            return
-        fi
-    fi
-}
-
-# --- Instaluj Python przez Homebrew ---
-install_python() {
-    if [ "$(uname)" != "Darwin" ]; then
-        echo "  [!] Ten instalator jest tylko dla Maca."
-        exit 1
-    fi
-
-    if ! command -v brew &> /dev/null; then
-        echo "  Homebrew nie jest zainstalowany. Instaluje..."
-        echo "  To moze potrwac kilka minut (pobiera ~1-2 GB)."
-        echo "  Terminal poprosi o haslo do Maca — wpisz je i nacisnij Enter."
-        echo ""
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-        if [ -f /opt/homebrew/bin/brew ]; then
-            eval "$(/opt/homebrew/bin/brew shellenv)"
-            if ! grep -q "brew shellenv" ~/.zprofile 2>/dev/null; then
-                echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
-            fi
-        elif [ -f /usr/local/bin/brew ]; then
-            eval "$(/usr/local/bin/brew shellenv)"
-        fi
-        if ! command -v brew &> /dev/null; then
-            echo "  [!] Nie udalo sie zainstalowac Homebrew."
-            echo "  Sprobuj recznie:"
-            echo '    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
-            echo "  Potem uruchom ten skrypt ponownie."
-            exit 1
-        fi
-        echo "  [OK] Homebrew zainstalowany"
-    fi
-
-    echo "  Instaluje Python przez Homebrew..."
-    echo "  To moze zajac kilka minut."
+# --- Sprawdz/zainstaluj uv ---
+if command -v uv &> /dev/null; then
+    echo "  [OK] uv znaleziony"
+else
+    echo "  Instaluje uv (menedzer pakietow Python)..."
     echo ""
-    brew install python
-    brew link python --overwrite 2>/dev/null
-}
-
-# --- Szukaj Pythona ---
-PYTHON=$(find_python)
-
-if [ -z "$PYTHON" ]; then
-    echo "  [!] Python 3.${MIN_MINOR}+ nie znaleziony."
-    echo ""
-    install_python
-
-    PYTHON=$(find_python)
-    if [ -z "$PYTHON" ]; then
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    # Dodaj uv do PATH w biezacej sesji
+    export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+    if ! command -v uv &> /dev/null; then
         echo ""
-        echo "  [!] Nie udalo sie zainstalowac Python 3.${MIN_MINOR}+"
-        echo "  Sprobuj recznie: brew install python"
+        echo "  [!] Nie udalo sie zainstalowac uv."
+        echo "  Sprobuj recznie:"
+        echo '    curl -LsSf https://astral.sh/uv/install.sh | sh'
+        echo "  Potem uruchom ten skrypt ponownie."
         exit 1
     fi
 fi
-
-PY_VERSION=$($PYTHON -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null)
-echo "  [OK] Python $PY_VERSION ($PYTHON)"
 echo ""
 
-# --- Instalacja BDOS ---
+# --- Instalacja BDOS (uv sync --all-extras pobiera Python + tworzy .venv + instaluje paczki) ---
 echo "  Instaluje BDOS..."
-echo "  Pobieranie i instalacja pakietow — to moze zajac do 10 minut."
+echo "  uv pobiera Python 3.12 i instaluje pakiety — to moze zajac do 5 minut."
 echo "  Prosze czekac..."
 echo ""
-$PYTHON -m pip install -e ".[all]" --quiet --disable-pip-version-check --no-warn-script-location --break-system-packages 2>/dev/null
+uv sync --all-extras
 if [ $? -ne 0 ]; then
+    echo ""
     echo "  Ponawiam probe instalacji..."
-    $PYTHON -m pip install -e ".[all]" --disable-pip-version-check --no-warn-script-location --break-system-packages
+    uv sync --all-extras --verbose
 fi
 if [ $? -ne 0 ]; then
     echo "  [!] Blad instalacji."
     echo ""
     echo "  Sprobuj:"
-    echo "    $PYTHON -m pip install -e \".[all]\" --break-system-packages"
+    echo "    uv sync --all-extras"
     echo ""
     exit 1
 fi
-echo "  [OK] BDOS zainstalowany"
+
+PYTHON=".venv/bin/python"
+PY_VERSION=$($PYTHON -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null)
+echo "  [OK] BDOS zainstalowany (Python $PY_VERSION)"
+echo ""
+
+# --- Wrapper bdos w /usr/local/bin ---
+echo "  Konfiguruje komende bdos..."
+BDOS_DIR="$(pwd)"
+WRAPPER="/usr/local/bin/bdos"
+
+# Sprobuj bez sudo, jesli nie ma uprawnien — z sudo
+cat > /tmp/bdos-wrapper << WRAPEOF
+#!/bin/sh
+exec "$BDOS_DIR/.venv/bin/bdos" "\$@"
+WRAPEOF
+
+if [ -w /usr/local/bin ] || [ ! -d /usr/local/bin ]; then
+    mkdir -p /usr/local/bin 2>/dev/null
+    mv /tmp/bdos-wrapper "$WRAPPER"
+    chmod +x "$WRAPPER"
+else
+    sudo mv /tmp/bdos-wrapper "$WRAPPER"
+    sudo chmod +x "$WRAPPER"
+fi
+
+if [ -x "$WRAPPER" ]; then
+    echo "  [OK] Komenda bdos dostepna globalnie"
+else
+    echo "  [!] Nie udalo sie utworzyc komendy bdos."
+    echo "  Mozesz uzyc: .venv/bin/bdos"
+fi
 echo ""
 
 # --- Zabezpieczenia credentials ---
@@ -196,7 +145,7 @@ if ! grep -q "refresh_token" ~/.bdos/credentials.yaml 2>/dev/null; then
     echo "  Generuje refresh token — otworzy sie przegladarka."
     echo "  Zaloguj sie na konto Google i kliknij \"Zezwol\"."
     echo ""
-    bdos auth
+    .venv/bin/bdos auth
     if [ $? -eq 0 ]; then
         echo "  [OK] Refresh token zapisany"
     else
@@ -209,7 +158,7 @@ fi
 # --- Git hooks ---
 echo "  Konfiguruje auto-aktualizacje po git pull..."
 
-REGEN_CMD='cd "$(git rev-parse --show-toplevel)" && (python3 -m bdos.updater regenerate 2>/dev/null || python -m bdos.updater regenerate) > /dev/null 2>&1'
+REGEN_CMD='cd "$(git rev-parse --show-toplevel)" && .venv/bin/python -m bdos.updater regenerate > /dev/null 2>&1'
 
 printf '#!/bin/sh\n%s\n' "$REGEN_CMD" > .git/hooks/post-merge
 chmod +x .git/hooks/post-merge
@@ -230,7 +179,7 @@ $PYTHON -m bdos.updater regenerate > /dev/null 2>&1
 if [ $? -eq 0 ]; then
     echo "  [OK] CLAUDE.md, skille i hooki wygenerowane"
 else
-    bdos update --regenerate > /dev/null 2>&1
+    .venv/bin/bdos update --regenerate > /dev/null 2>&1
     if [ $? -eq 0 ]; then
         echo "  [OK] CLAUDE.md, skille i hooki wygenerowane"
     else

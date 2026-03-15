@@ -222,12 +222,13 @@ from bdos.core.mutations import (
 - **ZAWSZE `engine.execute()`** zamiast surowego GAQL — engine agreguje wiersze dzienne, obsługuje _by_conversion_date, cache. NIE pisz surowego GAQL z `metrics.conversions` jako obejście
 - **Puste proto = silent no-op**: samo dotknięcie pola proto bez ustawienia wartości → sukces ale brak zmiany
 - **Wykluczenia mobile apps**: to `MOBILE_APP_CATEGORY` na `customer_negative_criterion`, NIE placementy. **Sprawdzaj przez `exclude_mobile_apps(ctx, dry_run=True)`** — zwraca `already_excluded` i `to_exclude`. NIE szukaj ręcznie przez GAQL z placement/url
+- **`metrics=[]` przy listingu**: `engine.execute(metrics=[])` = zapytanie BEZ metryk. Kampanie z zerową aktywnością w okresie NIE pojawiają się w wynikach z metrykami (Google Ads API je pomija). **Listing = `metrics=[]`**, analiza performance = domyślne metryki
 
 ## Ściągawka domenowa
 
 Tu minimum do analizy kampanii (pełne szczegóły w `knowledge-domain.md`):
 
-- **Listing kampanii**: Przy przeglądzie konta ZAWSZE najpierw `filters=["status = ENABLED"]` BEZ `cost > 0`. Pokaż pełną listę. Filtr `cost > 0` dopiero przy analizie performance
+- **Listing kampanii**: Przy przeglądzie konta ZAWSZE najpierw `metrics=[], filters=["status = ENABLED"]` BEZ `cost > 0`. **`metrics=[]` jest KRYTYCZNE** — bez tego engine dodaje metryki do SELECT, a Google Ads API pomija kampanie z zerową aktywnością w okresie (np. nowe/puste Shopping). Filtr `cost > 0` dopiero przy analizie performance
 - **Analiza performance**: filtruj ENABLED | wydatki > 0 | sortuj po wydatkach | daty do WCZORAJ
 - **Geo**: PRESENCE = dobrze dla lokalnych | PRESENCE_OR_INTEREST = źle (ludzie szukający O mieście)
 - **Brand**: Brand = tylko Search + nazwa "brand" | NIE chwal ROAS | śledź IS, kliknięcia, trend
