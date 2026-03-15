@@ -584,7 +584,13 @@ def fork_update() -> dict:
         "sha_after": None,
     }
 
-    # 0. Sprawdź na jakim branchu jest klient
+    # 0. Ustaw pull.rebase false (idempotentne — bezpieczne do wielokrotnego wywołania)
+    subprocess.run(
+        ["git", "config", "pull.rebase", "false"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
+
+    # 0.5 Sprawdź na jakim branchu jest klient
     r = subprocess.run(
         ["git", "rev-parse", "--abbrev-ref", "HEAD"],
         capture_output=True, text=True, cwd=PROJECT_ROOT,
@@ -1637,6 +1643,12 @@ def full_update(remote: str = "origin", force: bool = False) -> dict:
     # Fork mode — delegacja do fork_update()
     if is_fork_mode():
         return fork_update()
+
+    # Ustaw pull.rebase false (idempotentne)
+    subprocess.run(
+        ["git", "config", "pull.rebase", "false"],
+        capture_output=True, text=True, cwd=PROJECT_ROOT,
+    )
 
     report: dict = {
         "backup": None,
