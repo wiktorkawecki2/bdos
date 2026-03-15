@@ -132,12 +132,12 @@ def is_fork_mode() -> bool:
 
 
 def _check_uncommitted_changes() -> list[str]:
-    """Sprawdź niezacommitowane zmiany (staged + unstaged + untracked).
+    """Sprawdź niezacommitowane zmiany (staged + unstaged).
 
-    Pomija pliki które updater sam modyfikuje (bdos_config.yaml, uv.lock,
-    my/.last_update_sha, .claude/settings.json) — te nie powinny blokować update.
+    Pomija:
+    - Untracked pliki (??) — nie kolidują z merge
+    - Pliki które updater sam modyfikuje (bdos_config.yaml, uv.lock, itp.)
     """
-    # Pliki modyfikowane przez updater — ignoruj przy sprawdzaniu
     _UPDATE_IGNORED = {
         "bdos_config.yaml",
         "uv.lock",
@@ -155,6 +155,9 @@ def _check_uncommitted_changes() -> list[str]:
         for line in result.stdout.strip().splitlines():
             line = line.strip()
             if not line:
+                continue
+            # Untracked pliki (??) nie blokują merge
+            if line.startswith("??"):
                 continue
             # Wyciągnij nazwę pliku (status to pierwsze 2 znaki + spacja)
             file_path = line[2:].strip().lstrip('"').rstrip('"')
