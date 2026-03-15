@@ -125,6 +125,29 @@ Gdy `bdos update` blokuje na niezacommitowanych zmianach:
 2. Jeśli nadal blokuje → ściągnij nowy updater z upstream: `git fetch upstream && git checkout upstream/master -- bdos/updater.py && git add bdos/updater.py && git commit -m "Update updater"` → ponów update
 3. **NIE mów użytkownikowi** żeby robił to ręcznie — **zrób to za niego**
 
+## Kontekst konta — automatyczny
+
+Po `connect()` sprawdź `ctx.context` (property z podsumowaniem konta). **Nie wyświetlaj go w output skryptu** — zamiast tego **uwzględniaj w swojej odpowiedzi** do użytkownika, gdy kontekst jest istotny dla zadania.
+
+**Co sprawdzać** (dostępne w `ctx.account.profile` i `ctx.account`):
+- **preferencje** (`profile.preferences`) → **BEZWZGLĘDNIE respektuj.** To jawne zasady klienta (np. "nie chce broad match"). Jeśli zadanie koliduje z preferencją → poinformuj i zapytaj zamiast robić
+- **target ROAS/CPA** → odnoś wyniki do celu (np. "CPA 22 PLN vs cel 12 PLN — 83% powyżej targetu")
+- **sezonowość** → ostrzegaj przy zmianach budżetu w szczycie/dołku. `ctx.context` pokazuje kierunek (↗/↘)
+- **todos** → jeśli konto ma zaległe zadania, wspomnij. Po wykonaniu powiązanego zadania zaproponuj odhaczenie
+- **konkurencja** → uwzględniaj marki konkurencji przy analizie search terms i brand awareness
+- **reguły** → `ctx.account.rules` — uwzględniaj progi i warunki przy analizie
+
+**Jak prezentować**: nie recytuj kontekstu. Wpleć go naturalnie w analizę: "CPA 22 PLN — prawie 2x powyżej celu 12 PLN", "uwaga: klient nie chce broad match", "sezon spada w przyszłym miesiącu, nie skaluj teraz". Konto bez konfiguracji = zaproponuj `/bdos-setup`.
+
+**Preferencje w YAML** (`~/.bdos/accounts.yaml` → `profile.preferences`):
+```yaml
+profile:
+  preferences:
+    - "nie chce broad match"
+    - "focus na nowych klientach"
+    - "budżet max 2000/msc na PMax"
+```
+
 ## Główna metoda pracy — ad-hoc skrypty Python
 
 **WAŻNE: Ad-hoc skrypt to PODSTAWOWA metoda pracy z BDOS.** Dotyczy KAŻDEGO użytkownika — nie wymaga trybu developera, nie jest edycją core. Pisanie `from bdos import connect; ...` to URUCHAMIANIE systemu, nie modyfikowanie go.
@@ -185,7 +208,8 @@ from bdos.core.mutations import (
     pause_campaign,         # Wstrzymaj kampanię
     enable_campaign,        # Włącz kampanię
     change_budget,          # Zmień budżet dzienny
-    add_negatives,          # Wykluczające słowa kluczowe
+    add_negatives,          # Wykluczające słowa kluczowe (match_type wymagany!)
+    remove_negatives,       # Usuń wykluczające słowa kluczowe
     add_keywords,           # Słowa kluczowe do grupy reklam (positive)
     create_rsa,             # Responsive Search Ad
     create_dsa,             # Dynamic Search Ad
@@ -220,9 +244,10 @@ from bdos.core.mutations import (
 - Engine odczytuje z obu źródeł automatycznie. `change_bidding()` ustawia poprawne pole per typ.
 
 **Top pułapki**:
+- **Filtrowanie kampanii po nazwie — NIGDY.** Nazwy kampanii mają wspólne fragmenty (np. "Zima" w PMax i Search). `'Zima' in campaign_name` złapie inne kampanie i zawyży dane. **ZAWSZE filtruj po campaign ID**
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR, != i OFFSET | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time
-- `_by_conversion_date` NIE DZIAŁA z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, `segments.ad_using_product_data`
+- `_by_conversion_date` NIE DZIAŁA z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, `segments.ad_using_product_data`, `landing_page_view`
 - **Short keys**: `name`/`status`/`id`/`type` → BEZ prefixu TYLKO dla campaign. Inne zasoby: `ad_group_name`, `ad_group_status`, `label_id` itd.
 - **Limit PMax**: max 100 kampanii/konto (enabled+paused, nie removed). Gdy limit blokuje tworzenie nowej → poinformuj użytkownika, pokaż kandydatów do usunięcia (najstarsze paused bez wydatków) i **czekaj na zgodę** przed usunięciem
 - **ZAWSZE `engine.execute()`** zamiast surowego GAQL — engine agreguje wiersze dzienne, obsługuje _by_conversion_date, cache. NIE pisz surowego GAQL z `metrics.conversions` jako obejście

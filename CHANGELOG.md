@@ -1,5 +1,44 @@
 # BDOS AI — Changelog
 
+## v1.0.3 (15.03.2026)
+
+### Kontekst konta — automatyczny
+- `ctx.context` — nowe property na BdosContext, zwraca podsumowanie konfiguracji konta (cel, targety, preferencje, sezonowość z kierunkiem, todos, reguły, safety)
+- Claude sprawdza kontekst po `connect()` i uwzględnia w odpowiedziach — np. odnosi wyniki do target ROAS/CPA, ostrzega o sezonowości, respektuje preferencje klienta
+- Kontekst nie jest printowany w output skryptu — Claude wplata go naturalnie w analizę
+
+### Preferencje klienta
+- Nowe pole `profile.preferences` (lista stringów) w modelu Account — jawne zasady klienta (np. "nie chce broad match", "max 2000/msc na PMax")
+- Claude respektuje preferencje — jeśli zadanie koliduje z preferencją, informuje i pyta zamiast robić
+- Preferencje wyświetlane osobno od notatek — czytelne, łatwe do egzekwowania
+
+### Sezonowość z kierunkiem
+- Kontekst konta pokazuje bieżący miesiąc + trend na następny (np. "norma (108%) → norma (113%) ↗")
+- Strzałki ↗/↘ pomagają przy rekomendacjach skalowania i budżetów
+
+### Todos w kontekście
+- Kontekst konta zawiera liczbę pending zadań i zaległych — specjalista od razu wie co zostało niedokończone
+
+### Nowy skill — bdos-pmax-channels
+- Analiza kanałów PMax — gdzie idą wydatki (Shopping, Search, Display, YouTube, Gmail, Discover)
+- Automatyczna klasyfikacja typu PMax: feed-only / no-feed / full PMax
+- Wykrywanie engaged-view conversions — konwersje po obejrzeniu 10s+ wideo (nadmuchują ROAS)
+- Analiza landing pages — na jakie strony PMax wysyła ruch per kanał
+- Red flagi: kanibalizacja Search, marnowanie budżetu na YouTube/Display, brand w PMax
+
+### Mutacje
+- `add_negatives` — parametr `match_type` teraz wymagany (exact/phrase/broad). Brak auto-zgadywania na podstawie ilości słów
+- `remove_negatives` — nowa mutacja, usuwa wykluczające słowa kluczowe z kampanii (wszystkie match type danej frazy)
+
+### Wiedza i pułapki
+- Filtrowanie kampanii po nazwie — dodane do "Top pułapki" w CLAUDE_BASE (zawsze filtruj po campaign ID, nigdy po nazwie)
+- `landing_page_view` dodany do listy niekompatybilnych z `_by_conversion_date`
+- PMax negative keywords obsługują wszystkie match type (exact, phrase, broad) — potwierdzone testami na żywym koncie
+- `client.query()` zwraca enumy jako lowercase — `.upper()` przed lookup w CHANNEL_MAP
+
+### Instrukcje CLAUDE_BASE
+- Nowa sekcja "Kontekst konta — automatyczny" z zasadami jak reagować na kontekst w odpowiedziach
+
 ## v1.0.2 (15.03.2026)
 
 ### Fork mode — intenty z nadpisanych zmian

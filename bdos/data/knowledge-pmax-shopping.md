@@ -173,6 +173,7 @@ Baza wiedzy do tworzenia i optymalizacji kampanii produktowych (PLA / Standard S
 - Zastosowanie wykluczeń marek → realny wzrost zysku i pozysk nowych klientów
 - Osobna kampania PLA na słowa brandowe w ramach ochrony marki
 - Funkcja "wykluczanie marek" w ustawieniach PMax
+- **PMax obsługuje wszystkie match type w negative keywords** (exact, phrase, broad) — przy wykluczaniu brandu używaj phrase match żeby łapać warianty z dodatkowymi słowami
 
 ### Wykluczenia placementów
 

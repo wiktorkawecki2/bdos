@@ -1113,9 +1113,14 @@ def change_budget(ctx, campaign: str = None, new_daily: float = None, dry_run: b
 
 def add_negatives(
     ctx, campaign: str = None, keywords: list[str] = None,
-    level: str = "campaign", dry_run: bool = True, **kwargs,
+    match_type: str = None, level: str = "campaign",
+    dry_run: bool = True, **kwargs,
 ) -> dict:
-    """Dodaj wykluczające słowa kluczowe. Match type automatyczny: 1 słowo → broad, 2+ → phrase."""
+    """Dodaj wykluczające słowa kluczowe.
+
+    match_type: "exact", "phrase", "broad" — WYMAGANY. Użytkownik decyduje o match type.
+    Działa identycznie na Search, Shopping i PMax.
+    """
     _validate_kwargs("add_negatives", kwargs, {
         "campaign_id": "Użyj: campaign=<nazwa lub ID>",
         "negatives": "Użyj: keywords=[<lista fraz>]",
@@ -1125,18 +1130,24 @@ def add_negatives(
         return {"success": False, "error": "Parametr 'campaign' jest wymagany (nazwa lub ID)"}
     if not keywords:
         return {"success": False, "error": "Lista keywords jest pusta"}
+    if not match_type:
+        return {"success": False, "error": "Parametr 'match_type' jest wymagany: exact, phrase, broad"}
+    if match_type.lower() not in ("exact", "phrase", "broad"):
+        return {"success": False, "error": f"Nieznany match_type: '{match_type}'. Użyj: exact, phrase, broad"}
     try:
         camp = _resolve_campaign(ctx, campaign)
     except ValueError as e:
         return {"success": False, "error": str(e)}
+
+    MT_MAP = {"exact": MATCH_EXACT, "phrase": MATCH_PHRASE, "broad": MATCH_BROAD}
+    mt = MT_MAP[match_type.lower()]
+    mt_name = match_type.lower()
 
     prepared = []
     for kw in keywords:
         kw = kw.strip()
         if not kw:
             continue
-        mt = MATCH_BROAD if len(kw.split()) == 1 else MATCH_PHRASE
-        mt_name = "broad" if mt == MATCH_BROAD else "phrase"
         prepared.append({"keyword": kw, "match_type": mt, "match_name": mt_name})
 
     if dry_run:
@@ -1163,6 +1174,84 @@ def add_negatives(
                 "added_count": len(prepared), "keywords": prepared}
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd dodawania negatywów: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# 5a2. REMOVE NEGATIVES
+# ═══════════════════════════════════════════════════════════════════
+
+def remove_negatives(
+    ctx, campaign: str = None, keywords: list[str] = None,
+    dry_run: bool = True, **kwargs,
+) -> dict:
+    """Usuń wykluczające słowa kluczowe z kampanii.
+
+    keywords: lista fraz do usunięcia. Usuwa WSZYSTKIE match type danej frazy.
+    Działa identycznie na Search, Shopping i PMax.
+    """
+    _validate_kwargs("remove_negatives", kwargs, {
+        "campaign_id": "Użyj: campaign=<nazwa lub ID>",
+    })
+    if campaign is None:
+        return {"success": False, "error": "Parametr 'campaign' jest wymagany (nazwa lub ID)"}
+    if not keywords:
+        return {"success": False, "error": "Lista keywords jest pusta"}
+    try:
+        camp = _resolve_campaign(ctx, campaign)
+    except ValueError as e:
+        return {"success": False, "error": str(e)}
+
+    # Znajdź istniejące negatywy pasujące do listy
+    keywords_lower = [kw.strip().lower() for kw in keywords if kw.strip()]
+    gaql = (
+        "SELECT campaign_criterion.resource_name, "
+        "campaign_criterion.keyword.text, "
+        "campaign_criterion.keyword.match_type "
+        "FROM campaign_criterion "
+        f"WHERE campaign.id = '{camp['id']}' "
+        "AND campaign_criterion.negative = TRUE "
+        "AND campaign_criterion.type = 'KEYWORD'"
+    )
+    rows = ctx.client.query(gaql)
+
+    to_remove = []
+    for r in rows:
+        text = (r.get("text", "") or "").lower()
+        if text in keywords_lower:
+            mt_raw = r.get("match_type", "?")
+            to_remove.append({
+                "keyword": r.get("text", ""),
+                "match_type": str(mt_raw),
+                "resource_name": r.get("resource_name"),
+            })
+
+    if not to_remove:
+        return {"success": False, "error": f"Nie znaleziono negatywów: {', '.join(keywords_lower)}"}
+
+    if dry_run:
+        return {"success": True, "dry_run": True, "preview": {
+            "campaign_id": camp["id"], "campaign_name": camp["name"],
+            "keywords": [{"keyword": r["keyword"], "match_type": r["match_type"]} for r in to_remove],
+            "count": len(to_remove),
+        }}
+
+    try:
+        ops = []
+        for item in to_remove:
+            ops.append(MutateOperation(
+                campaign_criterion_operation=CampaignCriterionOperation(
+                    remove=item["resource_name"]
+                )
+            ))
+
+        ctx.client.mutate(ops, dry_run=False, allow_remove=True)
+
+        return {"success": True, "dry_run": False,
+                "campaign_id": camp["id"], "campaign_name": camp["name"],
+                "removed_count": len(to_remove),
+                "keywords": [{"keyword": r["keyword"], "match_type": r["match_type"]} for r in to_remove]}
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd usuwania negatywów: {_friendly_error(e)}"}
 
 
 # ═══════════════════════════════════════════════════════════════════
