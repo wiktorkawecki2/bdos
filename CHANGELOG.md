@@ -1,5 +1,29 @@
 # BDOS AI — Changelog
 
+## v1.0.1 (15.03.2026)
+
+### Srodowisko Python (uv)
+- Nowy menedzer pakietow **uv** — automatyczne pobieranie Python 3.12, izolowane srodowisko `.venv/`, pinowane wersje paczek (`uv.lock`)
+- `INSTALUJ.sh` — uv zamiast Homebrew + pip. Krok z Homebrew usuniety z onboardingu
+- `INSTALUJ.bat` — uv zamiast winget Python + pip. `.venv\Scripts` dodawane do stalego PATH
+- Wrapper `/usr/local/bin/bdos` na macOS — komenda `bdos` dziala globalnie bez aktywacji venv
+- Pelna kompatybilnosc wsteczna — obecni klienci bez `.venv` uzywaja pip jako fallback
+
+### Update
+- `_find_uv()` — szuka uv w `~/.local/bin` i `~/.cargo/bin` gdy nie ma go w PATH
+- `uv sync --all-extras` w updaterze gdy `.venv` istnieje
+- `fork_update()` — `uv.lock` i `.python-version` traktowane jako upstream-wins przy konfliktach
+
+### Hooki Claude Code
+- `_python_cmd()` — hooki najpierw sprawdzaja `.venv/bin/python` (Mac) i `.venv/Scripts/python` (Windows), potem fallback na PATH
+
+### PDF
+- Zmniejszone odstepy naglowkow i separatorow — lepsze uzycie przestrzeni na stronie
+
+### Onboarding
+- Zaktualizowane instrukcje Mac i Windows — usunieto kroki Homebrew/winget Python
+- Skrocona sekcja bezpieczenstwa — lepsze lamanies stron w PDF
+
 ## v1.0.0 (11-12.03.2026)
 
 ### Wersja
