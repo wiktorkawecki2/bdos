@@ -153,6 +153,46 @@ class Registry:
     def aliases(self) -> list[str]:
         return list(self._accounts.keys())
 
+    def update_profile(self, alias: str, **fields):
+        """Zaktualizuj wybrane pola profilu konta (bez nadpisywania reszty).
+
+        Przykłady:
+            reg.update_profile("konto", preferences=["nie chce broad match"])
+            reg.update_profile("konto", target_roas=500, notes="sezonowy peak w Q4")
+        """
+        account = self.get(alias)
+        path = self.bdos_dir / "accounts.yaml"
+        with open(path, encoding="utf-8") as f:
+            all_data = yaml.safe_load(f) or {}
+        # Znajdź klucz w YAML (alias może być fuzzy-matched)
+        yaml_key = alias if alias in all_data else account.alias
+        account_data = all_data.get(yaml_key, {})
+        profile = account_data.get("profile", {})
+        profile.update(fields)
+        account_data["profile"] = profile
+        all_data[yaml_key] = account_data
+        with open(path, "w", encoding="utf-8") as f:
+            yaml.dump(all_data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        # Odśwież in-memory
+        self._accounts[yaml_key] = Account(**account_data, alias=yaml_key)
+        return self._accounts[yaml_key]
+
+    def add_preference(self, alias: str, preference: str) -> list[str]:
+        """Dodaj preferencję do konta. Zwraca aktualną listę preferencji."""
+        account = self.get(alias)
+        current = list(account.profile.preferences)
+        if preference not in current:
+            current.append(preference)
+            self.update_profile(alias, preferences=current)
+        return current
+
+    def remove_preference(self, alias: str, preference: str) -> list[str]:
+        """Usuń preferencję z konta. Zwraca aktualną listę preferencji."""
+        account = self.get(alias)
+        current = [p for p in account.profile.preferences if p != preference]
+        self.update_profile(alias, preferences=current)
+        return current
+
     def save_account(self, alias: str, account_data: dict):
         self.bdos_dir.mkdir(parents=True, exist_ok=True)
         path = self.bdos_dir / "accounts.yaml"

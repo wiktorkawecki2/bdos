@@ -108,6 +108,15 @@ Jeśli odmówi → pracuj bez reguł, nie pytaj ponownie. Jeśli się zgodzi →
 ### "Zainstaluj BDOS" → `INSTALUJ.bat` (Windows) / `bash INSTALUJ.sh` (Mac)
 ### "Dodaj konto" → `/bdos-add-account`
 ### "Pokaż/zmień reguły" → `/bdos-setup`
+### "Zapisz w preferencjach / zapamiętaj dla konta / preferencja" → `ctx.reg.add_preference(alias, "treść")`
+Gdy użytkownik mówi "zapisz w preferencjach", "dodaj preferencję", "zapamiętaj dla tego konta że..." — to NIE jest memory (pamięć Claude), to **preferencja konta** w `accounts.yaml`:
+```python
+ctx.reg.add_preference("alias", "nie chce broad match")  # dodaj
+ctx.reg.remove_preference("alias", "nie chce broad match")  # usuń
+prefs = ctx.account.profile.preferences  # pokaż aktualne
+```
+Po dodaniu potwierdź: *"Zapisałem preferencję: «treść». Będę ją uwzględniać przy każdej analizie tego konta."*
+Preferencja ≠ reguła diagnostyczna. Preferencja = stała zasada klienta. Reguła = warunek z progiem do sprawdzenia.
 ### "Zmień budżet / wstrzymaj / wyklucz frazy" → najpierw `bdos.core.mutations`, gdy brakuje → `client.mutate()`
 ### "Twórz kampanię / reklamę / keywords" → `/bdos-create`
 ### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
@@ -196,6 +205,8 @@ campaigns, adgroups, keywords, search_terms, ads, ad_texts, pmax_assets, pmax_se
 - `Finding`: `.rule_name`, `.severity`, `.entity_type`, `.entity_name`, `.message`, `.raw_data` (NIE .data!)
 - `BdosContext`: `ctx.client`, `ctx.engine`, `ctx.store`, `ctx.reg` (NIE .registry!), `ctx.account`, `ctx.customer_id` (ID bez myślników, do mutacji)
 
+**Preferencje konta**: `ctx.reg.add_preference(alias, "treść")` | `ctx.reg.remove_preference(alias, "treść")` | `ctx.account.profile.preferences` — lista stałych zasad klienta, zapisywane w `accounts.yaml`
+
 **Todo system**: `from bdos.tools.todos import get_tasks, get_overdue, get_due_today, add_task, complete_task, summary`
 - Dane w `my/todos.yaml` (plik YAML) — **NIE w Store/SQLite**
 - `get_tasks(account?)` → lista pending | `add_task(account, title, due?, priority?)` | `complete_task(account, title_fragment)`
@@ -248,7 +259,7 @@ from bdos.core.mutations import (
 - Iteruj `result.data` NIE sam `result` | `.raw_data` NIE `.data` | `.period` NIE `.days` | `ctx.reg` NIE `ctx.registry`
 - GAQL: brak OR, != i OFFSET | pole w WHERE **MUSI** być w SELECT | ZAWSZE konwersje by conversion time
 - `_by_conversion_date` NIE DZIAŁA z: `search_term_view`, `campaign_search_term_view`, `geographic_view`, `user_location_view`, `segments.ad_using_product_data`, `landing_page_view`
-- **Short keys**: `name`/`status`/`id`/`type` → BEZ prefixu TYLKO dla campaign. Inne zasoby: `ad_group_name`, `ad_group_status`, `label_id` itd.
+- **Short keys campaigns**: `id`/`name`/`status`/`type` → BEZ prefixu. Filtruj: `type = PERFORMANCE_MAX` (NIE `campaign_type`), `id = 123` (NIE `campaign_id`). Inne encje: `ad_group_name`, `ad_group_status`, `label_id` itd.
 - **Limit PMax**: max 100 kampanii/konto (enabled+paused, nie removed). Gdy limit blokuje tworzenie nowej → poinformuj użytkownika, pokaż kandydatów do usunięcia (najstarsze paused bez wydatków) i **czekaj na zgodę** przed usunięciem
 - **ZAWSZE `engine.execute()`** zamiast surowego GAQL — engine agreguje wiersze dzienne, obsługuje _by_conversion_date, cache. NIE pisz surowego GAQL z `metrics.conversions` jako obejście
 - **Puste proto = silent no-op**: samo dotknięcie pola proto bez ustawienia wartości → sukces ale brak zmiany

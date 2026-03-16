@@ -18,19 +18,23 @@ Analiza kanałów kampanii Performance Max — rozbij wydatki na kanały, znajd�
 - **`client.query()` zwraca enumy jako lowercase** — użyj `.upper()` przed lookup w CHANNEL_MAP
 - **NIGDY nie filtruj kampanii po nazwie** — zawsze po campaign ID
 
-## 3 typy kampanii PMax
+## 3 typy kampanii PMax — klasyfikacja po ZASOBACH (nie po wydatkach!)
 
-| Typ | Jak rozpoznać po breakdownie | Oczekiwanie |
-|-----|------------------------------|-------------|
-| **Feed-only** | Shopping > 90%, brak/min Display+YouTube | OK. Jeśli Display/YouTube się pojawi → auto-assety |
-| **No-feed** | Shopping = 0% | Search + Demand Gen + YouTube. Brak reklam produktowych |
-| **Full PMax** | Shopping > 0% + Display/YouTube > 0% | Ryzyko kanibalizacji. Shopping < 50% = red flag |
+**KRYTYCZNE**: Typ kampanii określamy na podstawie **zasobów kreatywnych w asset group**, NIE na podstawie procentów wydatków per kanał. Kampania feed-only może mieć Shopping < 90% bo Google zaczął wydawać w innych kanałach — i to jest właśnie red flag do wyłapania.
+
+| Typ | Jak rozpoznać | Oczekiwanie |
+|-----|---------------|-------------|
+| **Feed-only** | Brak zasobów kreatywnych: `marketing_image`, `square_marketing_image`, `portrait_marketing_image`, `youtube_video`. Mogą być minimalne opisy/nagłówki (Google wymusza) | Shopping dominuje. Jeśli Display/YouTube się pojawi → red flag (wyciek, auto-assety) |
+| **No-feed** | Brak produktów (Shopping = 0% w breakdownie kanałów) | Search + Demand Gen + YouTube. Brak reklam produktowych |
+| **Full PMax** | Ma zasoby kreatywne (images/video) + produkty (Shopping > 0%) | Ryzyko kanibalizacji. Shopping < 50% = zasoby przejmują budżet |
+
+**Zasoby kreatywne** = `field_type` w: `marketing_image`, `square_marketing_image`, `portrait_marketing_image`, `youtube_video`, `logo`. Jeśli kampania ma JAKIKOLWIEK z tych typów → to NIE jest feed-only.
 
 ## Flow — 4 kroki
 
-### Krok 1 — Listing PMax z typem
+### Krok 1 — Listing PMax z typem (klasyfikacja po zasobach)
 
-**Jeden skrypt** pobiera listę kampanii PMax + od razu robi breakdown kanałów dla wszystkich, żeby określić typ. Wyniki prezentujesz użytkownikowi jako tabelkę.
+**Jeden skrypt** pobiera: 1) zasoby kreatywne per kampania (typ), 2) breakdown kanałów, 3) engaged-view. Typ kampanii = zasoby, NIE procent Shopping.
 
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')
@@ -44,7 +48,16 @@ print(ctx.context)
 end = date.today() - timedelta(days=1)
 start = end - timedelta(days=29)
 
-# 1) Breakdown kanałów
+# 1) Zasoby kreatywne per kampania — to określa typ (feed-only vs full)
+CREATIVE_TYPES = {"marketing_image", "square_marketing_image", "portrait_marketing_image", "youtube_video", "logo"}
+r_assets = ctx.engine.execute(entity="pmax_assets", metrics=[], filters=["campaign_status = ENABLED"])
+camp_has_creatives = defaultdict(set)  # campaign_name -> set of creative field_types
+for row in r_assets.data:
+    ft = row.get("field_type", "")
+    if ft in CREATIVE_TYPES:
+        camp_has_creatives[row.get("campaign", "")].add(ft)
+
+# 2) Breakdown kanałów
 gaql = f"""
 SELECT
   campaign.id, campaign.name,
@@ -86,7 +99,7 @@ for r in rows:
     ch["conversions"] += r.get("conversions", 0)
     ch["conv_value"] += r.get("conversions_value", 0)
 
-# 2) Atrybucja konwersji — engaged-view (wideo) vs kliknięcia
+# 3) Atrybucja konwersji — engaged-view (wideo) vs kliknięcia
 # Engaged-view = użytkownik obejrzał 10s+ wideo, NIE kliknął, ale skonwertował w ciągu 3 dni
 # Google liczy to jako pełną konwersję w PMax — nadmuchuje wyniki kampanii z YouTube
 gaql_ev = f"""
@@ -121,7 +134,7 @@ for r in rows_ev:
         camp_ev[cid]["click_conv"] += conv
         camp_ev[cid]["click_val"] += val
 
-# 3) Wyniki
+# 4) Klasyfikacja i wyniki
 for cid in sorted(camp_channels.keys(), key=lambda x: sum(c["cost"] for c in camp_channels[x].values()), reverse=True):
     channels = camp_channels[cid]
     total_cost = sum(c["cost"] for c in channels.values())
@@ -132,7 +145,12 @@ for cid in sorted(camp_channels.keys(), key=lambda x: sum(c["cost"] for c in cam
     shopping_cost = channels.get("Shopping", {}).get("cost", 0) + channels.get("Shopping Partners", {}).get("cost", 0)
     shopping_pct = (shopping_cost / total_cost * 100) if total_cost > 0 else 0
 
-    if shopping_pct > 90:
+    # Typ kampanii na podstawie ZASOBÓW, nie wydatków
+    name = camp_names[cid]
+    has_creatives = bool(camp_has_creatives.get(name))
+    if shopping_pct == 0 and not has_creatives:
+        camp_type = "no-feed"
+    elif not has_creatives:
         camp_type = "feed-only"
     elif shopping_pct == 0:
         camp_type = "no-feed"
@@ -147,10 +165,11 @@ for cid in sorted(camp_channels.keys(), key=lambda x: sum(c["cost"] for c in cam
     ev_pct = (ev_conv / all_conv_ev * 100) if all_conv_ev > 0 else 0
     ev_str = f"engaged-view: {ev_conv:.0f} ({ev_pct:.0f}%)" if ev_conv > 0 else "engaged-view: 0"
 
+    creatives_str = ",".join(sorted(camp_has_creatives.get(name, set()))) or "brak"
     top = sorted(channels.items(), key=lambda x: x[1]["cost"], reverse=True)[:3]
     top_str = " | ".join(f"{n} {c['cost']/total_cost*100:.0f}%" for n, c in top)
 
-    print(f"ID:{cid} | {camp_names[cid]:45s} | {camp_type:10s} | koszt: {total_cost:>10.2f} | conv: {total_conv:>6.1f} | ROAS: {roas:>5.0f}% | {ev_str} | {top_str}")
+    print(f"ID:{cid} | {name:45s} | {camp_type:10s} | koszt: {total_cost:>10.2f} | conv: {total_conv:>6.1f} | ROAS: {roas:>5.0f}% | {ev_str} | zasoby: {creatives_str} | {top_str}")
 ```
 
 **Prezentuj użytkownikowi jako tabelkę markdown:**
@@ -160,11 +179,32 @@ for cid in sorted(camp_channels.keys(), key=lambda x: sum(c["cost"] for c in cam
 | 1 | Feed \| WM \| N | feed-only | 19 882 | 526 | 613% | 3 (0,6%) | Shopping 90% \| Dyn.Remarket. 9% |
 | 2 | PM \| Sales \| V2 | full PMax | 2 796 | 78 | 8 427% | 71 (36%) ⚠ | Search 46% \| Shopping 34% \| YouTube 17% |
 
-**Engaged-view** = użytkownik obejrzał 10+ sekund wideo, NIE kliknął w reklamę, ale skonwertował w ciągu 3 dni. Google liczy to jako pełną konwersję w PMax, nadmuchując wyniki kampanii z YouTube.
-
-**Engaged-view > 10%** → oznacz ⚠ i poinformuj: "X% konwersji to engaged-view (obejrzenie wideo bez kliknięcia). Te konwersje prawdopodobnie wydarzyłyby się bez PMax. ROAS po odjęciu engaged-view to Y%."
-
 **Zapytaj:** "Chcesz sprawdzić kanały szczegółowo lub przeanalizować na jakie strony docelowe PMax wysyła ruch?"
+
+### Krok 1b — Engaged-view (ZAWSZE osobna sekcja)
+
+**ZAWSZE prezentuj engaged-view jako osobną sekcję** z opisem nad tabelką. Nawet jeśli żadna kampania nie przekracza 10% — pokaż top 5 z najwyższym EV%.
+
+**Opis nad tabelką (OBOWIĄZKOWY — zawsze taki sam tekst):**
+
+> **Engaged-view — konwersje bez kliknięcia w reklamę**
+>
+> Gdy PMax wyświetla reklamy wideo (YouTube), Google liczy tzw. engaged-view: użytkownik obejrzał 10+ sekund wideo, **nie kliknął**, ale dokonał zakupu w ciągu 3 dni. Google zalicza to jako pełną konwersję kampanii PMax.
+>
+> Problem: te konwersje prawdopodobnie wydarzyłyby się bez reklamy wideo — klient i tak planował zakup. Engaged-view sztucznie zawyża ROAS kampanii. Kolumna „Real ROAS" pokazuje ROAS po odjęciu tych konwersji.
+
+**Tabelka (ZAWSZE po opisie):**
+
+| Konto | Kampania | Typ | Koszt | ROAS | EV conv | EV % | Real ROAS |
+|-------|----------|-----|------:|-----:|--------:|-----:|----------:|
+| furnipol-uk | London V2 | full | 2 792 | 8 156% | 56 | **31%** ⚠ | 6 968% |
+| gmoto.sk | PM NF RE | no-feed | 295 EUR | 1 056% | 38 | **21%** ⚠ | 585% |
+
+**Reguły:**
+- **EV > 10%** → oznacz ⚠ w tabelce. To kampanie gdzie ROAS jest istotnie zawyżony
+- **EV > 25%** → dodaj komentarz: "Ponad 1/4 konwersji to engaged-view — realny ROAS kampanii jest znacznie niższy"
+- Nawet EV < 10% — pokaż w tabelce jeśli kampania ma EV > 0, żeby użytkownik widział pełny obraz
+- Jeśli **żadna** kampania nie ma EV > 0 — napisz: "Brak konwersji engaged-view na tym koncie — wszystkie konwersje są po kliknięciu."
 
 ### Krok 2 — Szczegółowy breakdown kanałów
 
@@ -184,20 +224,21 @@ Dla wybranych kampanii pokaż **pełną tabelkę kanałów per kampania**. Dane 
 
 ### Krok 3 — Red flagi per typ
 
-**Feed-only:**
-- Shopping dominuje → OK
-- Display/YouTube > 2-5% → auto-assety, poinformuj
-- Dynamic Remarketing to normalna część feed-only (reklamy produktowe w sieci reklamowej)
+**Feed-only (brak zasobów kreatywnych):**
+- Shopping dominuje → OK, tak powinno być
+- **Dynamic Remarketing** = reklamy produktowe w sieci reklamowej → **normalne dla feed-only**, ale ZAWSZE informuj użytkownika ile wydaje na DynRemarketing i jaki ma tam ROAS (pokazuj w tabelce)
+- **Display/YouTube/Discover/Search > 0% → RED FLAG: wyciek budżetu!** Kampania bez zasobów nie powinna wydawać na te kanały. Google auto-generuje zasoby — poinformuj użytkownika
+- **Kluczowa flaga**: feed-only z Shopping + DynRemarketing < 90% = wyciek na inne kanały
 
-**No-feed:**
+**No-feed (brak produktów):**
 - Search powinien ciągnąć wyniki
 - YouTube/Display > 30% bez konwersji → marnowanie budżetu
 - Demand Gen z konwersjami → OK, to normalne
 - Zaproponuj osobne kampanie Search + GDN jeśli ROAS daleko od celu
 
-**Full PMax:**
-- Shopping < 50% → zasoby przejmują budżet, rozważ usunięcie
-- Search > Shopping → kanibalizacja Search
+**Full PMax (ma zasoby + produkty):**
+- Shopping < 50% → zasoby przejmują budżet, rozważ usunięcie zasobów graficznych/wideo
+- Search > Shopping → kanibalizacja Search — rozważ feed-only
 - Display/YouTube > 30% bez konwersji → usuń zasoby graficzne/wideo
 
 ### Krok 4 — Landing pages (opcjonalnie)
@@ -262,11 +303,18 @@ for url, d in sorted(pages.items(), key=lambda x: x[1]["cost"], reverse=True)[:3
 - **Dużo URL-i z małym ruchem** → PMax rozrzuca budżet
 - **URL-e z sieci CONTENT/YOUTUBE** → Display/Video wysyła na te strony — czy sensowne?
 
-## Prezentacja wyników
+## Prezentacja wyników — OBOWIĄZKOWA kolejność sekcji
 
-- **Krok 1**: tabelka z listą kampanii + typ + top kanały → użytkownik wybiera
-- **Krok 2**: szczegółowa tabelka kanałów per kampania → analiza + red flagi
-- **Krok 3**: propozycja landing pages → użytkownik decyduje
-- **Poinformuj** że konwersje w breakdownie kanałów NIE są by conversion time (ograniczenie API dla podziału wg kanałów)
+Przy prezentacji wyników **ZAWSZE** pokazuj te sekcje w tej kolejności:
+
+1. **Lista kampanii PMax** — tabelka z typem (po zasobach), kosztem, ROAS, top kanałami
+2. **Engaged-view** — ZAWSZE osobna sekcja z opisem + tabelka (krok 1b). Nawet jeśli EV = 0 — napisz że brak
+3. **Wycieki feed-only** — kampanie feed-only wydające poza Shopping + DynRemarketing
+4. **Feed-only z DynRemarketing** — ile wydają na remarketing dynamiczny i jaki tam ROAS
+5. **Pozostałe problemy** — niski ROAS, 0 konwersji, kanibalizacja Search>Shopping
+6. **Szczegółowy breakdown** — per kampania, na życzenie użytkownika
+7. **Landing pages** — opcjonalnie, na życzenie
+
+- **Poinformuj** że konwersje w breakdownie kanałów NIE są by conversion time (ograniczenie API)
 - **Odnieś do kontekstu konta** — target ROAS/CPA, preferencje, sezonowość
 - **Proponuj konkretne działania** — "usuń zasoby" / "wyklucz brand" / "rozważ powrót do PLA"
