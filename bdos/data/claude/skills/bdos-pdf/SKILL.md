@@ -16,7 +16,7 @@ Generuj profesjonalne PDF-y z danych kont Google Ads — raporty na spotkania, p
 
 ## Procedura generowania PDF
 
-### 1. Załaduj konto
+### 1. Załaduj konto i kontekst
 
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')
@@ -27,6 +27,20 @@ currency = account.currency
 ```
 
 Jeśli użytkownik nie podał konta — pokaż listę kont i zapytaj.
+
+**Kontekst konta — uwzględnij w raporcie:**
+- **Target ROAS/CPA** → dodaj do sekcji KPI odniesienie do celu (np. "CPA: 15 PLN (cel: 12 PLN)")
+- **Reguły** → jeśli raport diagnostyczny, pokaż które kampanie przekraczają progi reguł
+- **Preferencje** → w rekomendacjach respektuj zasady klienta (np. nie rekomenduj broad match jeśli klient tego nie chce)
+- **Sezonowość** → dodaj sekcję "Sezonowość" z insightami z `get_seasonality_insights()`. **NIGDY nie wstawiaj surowych indeksów** do PDF — używaj komunikatów z insightów (np. "W 2025 marzec był 6. najlepszym miesiącem")
+
+```python
+if account.profile and account.profile.seasonality:
+    from bdos.core.onboarding import get_seasonality_insights
+    ly = account.profile.last_year_monthly if hasattr(account.profile, 'last_year_monthly') else {}
+    insights = get_seasonality_insights(account.profile.seasonality, last_year_monthly=ly)
+    # Dodaj do PDF jako sekcję "Sezonowość" z bullet_list([ins.message for ins in insights])
+```
 
 ### 2. Pobierz dane
 

@@ -134,19 +134,49 @@ Gdy `bdos update` blokuje na niezacommitowanych zmianach:
 2. Jeśli nadal blokuje → ściągnij nowy updater z upstream: `git fetch upstream && git checkout upstream/master -- bdos/updater.py && git add bdos/updater.py && git commit -m "Update updater"` → ponów update
 3. **NIE mów użytkownikowi** żeby robił to ręcznie — **zrób to za niego**
 
-## Kontekst konta — automatyczny
+## Kontekst konta — OBOWIĄZKOWY przy każdym zadaniu
 
-Po `connect()` sprawdź `ctx.context` (property z podsumowaniem konta). **Nie wyświetlaj go w output skryptu** — zamiast tego **uwzględniaj w swojej odpowiedzi** do użytkownika, gdy kontekst jest istotny dla zadania.
+**KRYTYCZNE**: Przy KAŻDYM zadaniu na koncie (analiza, mutacja, raport, diagnostyka) **MUSISZ** sprawdzić kontekst konta i uwzględnić go w odpowiedzi. To nie jest opcjonalne — pominięcie kontekstu = niepełna analiza.
 
-**Co sprawdzać** (dostępne w `ctx.account.profile` i `ctx.account`):
-- **preferencje** (`profile.preferences`) → **BEZWZGLĘDNIE respektuj.** To jawne zasady klienta (np. "nie chce broad match"). Jeśli zadanie koliduje z preferencją → poinformuj i zapytaj zamiast robić
-- **target ROAS/CPA** → odnoś wyniki do celu (np. "CPA 22 PLN vs cel 12 PLN — 83% powyżej targetu")
-- **sezonowość** → ostrzegaj przy zmianach budżetu w szczycie/dołku. `ctx.context` pokazuje kierunek (↗/↘)
+Po `connect()` sprawdź `ctx.context` (property z podsumowaniem konta). **Nie wyświetlaj go w output skryptu** — zamiast tego **uwzględniaj w swojej odpowiedzi**.
+
+### Reguły i preferencje — ZAWSZE sprawdzaj i respektuj
+
+**Reguły** (`ctx.account.rules`) i **preferencje** (`ctx.account.profile.preferences`) to konfiguracja konta ustawiona przez użytkownika. Obie **MUSISZ** uwzględniać przy każdym zadaniu:
+
+- **Reguły** = warunki diagnostyczne z progami (np. "CPA > 12 PLN → alert HIGH"). Gdy kampania przekracza próg reguły — **zaznacz to w komentarzu**, odnieś wyniki do progu (np. "CPA 22 PLN — prawie 2x powyżej progu 12 PLN")
+- **Preferencje** = stałe zasady klienta (np. "nie chce broad match", "budżet max 2000/msc na PMax"). **BEZWZGLĘDNIE respektuj.** Jeśli zadanie koliduje z preferencją → poinformuj i zapytaj zamiast robić. **Przed każdą mutacją** sprawdź czy nie narusza preferencji
+- W analizie **odnoś wyniki do celów konta** (target ROAS/CPA) — w tabelkach dodawaj kolumnę "vs cel" gdy konto ma ustawiony target
+
+### Sezonowość — język klienta, nie indeksy
+
+Przy analizie wyników i porównaniach okresów **ZAWSZE** użyj `get_seasonality_insights()` — generuje perspektywy w języku zrozumiałym dla klienta. **NIGDY nie pokazuj surowych indeksów** (np. "108%", "200%") ani "znormalizowanych" wartości — klient nie wie co to znaczy.
+
+Zamiast: *"indeks 108%, normalizowane conv/d: 87.1"*
+Pisz: *"marzec to historycznie średni miesiąc, w zeszłym roku sprzedaż spadła o 46% vs luty — to normalne sezonowe zejście po szczycie"*
+
+```python
+if account.profile and account.profile.seasonality:
+    from bdos.core.onboarding import get_seasonality_insights
+    ly_monthly = account.profile.last_year_monthly if hasattr(account.profile, 'last_year_monthly') else {}
+    insights = get_seasonality_insights(
+        account.profile.seasonality,
+        last_year_monthly=ly_monthly,
+    )
+    for ins in insights:
+        # ins.message = co się dzieje (np. "W 2025 marzec był 6. z 12 miesięcy")
+        # ins.action = co zrobić (np. "Spadki wynikają z sezonowości, nie z problemów na koncie")
+        # ins.severity = high/medium/info
+```
+
+Przy zmianach budżetu ostrzegaj o szczycie/dołku. Uwzględniaj sezonowość w komentarzach — jeśli spadek wyników pokrywa się z dołkiem sezonowym, zaznacz że to normalne.
+
+### Pozostałe elementy kontekstu
+
 - **todos** → jeśli konto ma zaległe zadania, wspomnij. Po wykonaniu powiązanego zadania zaproponuj odhaczenie
 - **konkurencja** → uwzględniaj marki konkurencji przy analizie search terms i brand awareness
-- **reguły** → `ctx.account.rules` — uwzględniaj progi i warunki przy analizie
 
-**Jak prezentować**: nie recytuj kontekstu. Wpleć go naturalnie w analizę: "CPA 22 PLN — prawie 2x powyżej celu 12 PLN", "uwaga: klient nie chce broad match", "sezon spada w przyszłym miesiącu, nie skaluj teraz". Konto bez konfiguracji = zaproponuj `/bdos-setup`.
+**Jak prezentować**: nie recytuj kontekstu. Wpleć go naturalnie w analizę: "CPA 22 PLN — prawie 2x powyżej celu 12 PLN", "uwaga: klient nie chce broad match", "w zeszłym roku marzec był słabszy od lutego o 46% — spadek wyników to sezonowość, nie problem na koncie". Konto bez konfiguracji = zaproponuj `/bdos-setup`.
 
 **Preferencje w YAML** (`~/.bdos/accounts.yaml` → `profile.preferences`):
 ```yaml

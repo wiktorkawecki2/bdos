@@ -49,33 +49,49 @@ class BdosContext:
         if p.competitors:
             parts.append(f"konkurencja: {', '.join(p.competitors)}")
 
-        # Sezonowość z kierunkiem (bieżący → następny miesiąc)
+        # Zbierz linie dodatkowe (PRZED sezonowością, bo insights mogą dodawać extra_lines)
+        extra_lines: list[str] = []
+
+        # Sezonowość — ludzki język, bez surowych indeksów
         if p.seasonality:
-            today = datetime.date.today()
-            cur_m = str(today.month)
-            next_m = str(today.month % 12 + 1)
-            cur_idx = p.seasonality.get(cur_m)
-            next_idx = p.seasonality.get(next_m)
-            if cur_idx is not None:
-                label = "szczyt" if cur_idx > 120 else "dołek" if cur_idx < 80 else "norma"
-                season_str = f"sezon: {label} ({int(cur_idx)}%)"
-                if next_idx is not None and next_idx != cur_idx:
-                    arrow = "↗" if next_idx > cur_idx else "↘"
-                    next_label = "szczyt" if next_idx > 120 else "dołek" if next_idx < 80 else "norma"
-                    season_str += f" → {next_label} ({int(next_idx)}%) {arrow}"
-                parts.append(season_str)
+            try:
+                from bdos.core.onboarding import get_seasonality_insights, MONTH_NAMES_PL
+                ly_monthly = p.last_year_monthly if hasattr(p, 'last_year_monthly') else {}
+                insights = get_seasonality_insights(
+                    p.seasonality,
+                    last_year_monthly={str(k): v for k, v in ly_monthly.items()} if ly_monthly else None,
+                )
+                if insights:
+                    # Znajdź ranking (zawiera "był" + "z 12" / "z X") — to główny kontekst
+                    ranking = next((i for i in insights if "był" in i.message and ". z " in i.message), None)
+                    main = ranking or insights[0]
+                    parts.append(f"sezon: {main.message}")
+                    # Najważniejszy action (high/medium severity) jako dodatkowa linia
+                    for ins in insights:
+                        if ins is not main and ins.action and ins.severity in ("high", "medium"):
+                            extra_lines.append(f"  📅 {ins.message} {ins.action}")
+                            break
+            except Exception:
+                # Fallback na prosty label gdy get_seasonality_insights niedostępne
+                today = datetime.date.today()
+                cur_m = str(today.month)
+                cur_idx = p.seasonality.get(cur_m)
+                if cur_idx is not None:
+                    label = "szczyt" if cur_idx > 120 else "dołek" if cur_idx < 80 else "norma"
+                    parts.append(f"sezon: {label}")
 
         if a.rules:
             parts.append(f"reguły: {len(a.rules)}")
         if a.safety.require_confirm_above != 500.0 or a.safety.min_budget != 0.0:
             parts.append(f"safety: max {a.safety.require_confirm_above} {a.currency}/dzień")
 
-        # Zbierz linie dodatkowe
-        extra_lines: list[str] = []
-
         notes = p.notes.strip() if p.notes else ""
         if notes:
-            extra_lines.append(f"  📝 {notes}")
+            # Ukryj surowe indeksy sezonowości gdy mamy get_seasonality_insights
+            if p.seasonality and ("indeks" in notes.lower() or "SZCZYT" in notes or "DOŁEK" in notes):
+                pass  # Sezonowość prezentowana przez insights, nie surowe indeksy
+            else:
+                extra_lines.append(f"  📝 {notes}")
 
         if p.preferences:
             extra_lines.append(f"  ⚠ Preferencje: {' | '.join(p.preferences)}")

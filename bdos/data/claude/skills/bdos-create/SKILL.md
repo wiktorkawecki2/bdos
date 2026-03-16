@@ -32,7 +32,34 @@ Zapytaj użytkownika które konto i co chce stworzyć (pokaż **nazwy** kont, NI
 import sys; sys.stdout.reconfigure(encoding='utf-8')
 from bdos import connect
 ctx = connect("alias-konta")
+account = ctx.account
 ```
+
+## Kontekst konta — OBOWIĄZKOWY przed tworzeniem
+
+**ZAWSZE sprawdź przed jakąkolwiek mutacją:**
+
+```python
+# Preferencje — stałe zasady klienta, MUSISZ respektować
+if account.profile.preferences:
+    print(f"Preferencje: {account.profile.preferences}")
+# Target — odnieś ustawienia nowej kampanii do celu konta
+if account.profile.target_cpa:
+    print(f"Target CPA: {account.profile.target_cpa}")
+if account.profile.target_roas:
+    print(f"Target ROAS: {account.profile.target_roas}")
+# Sezonowość — wpływa na rekomendacje budżetu startowego i biddingu
+if account.profile.seasonality:
+    from bdos.core.onboarding import get_seasonality_insights
+    ly = account.profile.last_year_monthly if hasattr(account.profile, 'last_year_monthly') else {}
+    insights = get_seasonality_insights(account.profile.seasonality, last_year_monthly=ly)
+```
+
+**Jak uwzględniać:**
+- Preferencja "nie chce broad match" → **nie proponuj broad match**, nawet jeśli normalnie byś zaproponował
+- Preferencja "budżet max X na PMax" → nie twórz PMax z budżetem powyżej limitu
+- W szczycie sezonowym → wyższy budżet startowy (popyt rośnie). W dołku → niższy budżet
+- Target CPA/ROAS konta → ustaw cele nowej kampanii odpowiednio
 
 ## RSA (Responsive Search Ads)
 

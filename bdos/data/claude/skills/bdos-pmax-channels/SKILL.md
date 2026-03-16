@@ -8,7 +8,7 @@ Analiza kanałów kampanii Performance Max — rozbij wydatki na kanały, znajd�
 
 - **Mapowanie kanałów PMax**: knowledge-scripts.md § "PMax — mapowanie kanałów"
 - **Red flagi PMax**: knowledge-pmax-shopping.md (kanibalizacja, zasoby, budżet na Display/Video)
-- **Kontekst konta**: `ctx.context` — cel, target ROAS/CPA, preferencje
+- **Kontekst konta**: `ctx.context` — cel, target ROAS/CPA, preferencje, sezonowość. Odnieś ROAS per kanał do target ROAS konta. Respektuj preferencje (np. "nie chce YouTube w PMax" → flaguj wydatki na YT). W komentarzach uwzględnij sezonowość z `get_seasonality_insights()`
 
 ## WAŻNE — ograniczenia i pułapki
 

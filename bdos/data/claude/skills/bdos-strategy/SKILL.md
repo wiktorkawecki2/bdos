@@ -22,13 +22,22 @@ accs = Registry().all()
 
 ## Procedura analizy strategii
 
-### Krok 1 — Pobierz dane
+### Krok 1 — Pobierz dane i kontekst
 
 ```python
 import sys; sys.stdout.reconfigure(encoding='utf-8')
 from bdos import connect
 ctx = connect("alias-konta")
+account = ctx.account
 
+# Preferencje — MUSISZ respektować w rekomendacjach strategicznych
+if account.profile.preferences:
+    print(f"Preferencje: {account.profile.preferences}")
+# np. "nie chce broad match" → nie rekomenduj broad w strategii
+# "budżet max 2000/msc na PMax" → ogranicz rekomendacje skalowania PMax
+```
+
+```python
 result = ctx.engine.execute(
     entity="campaigns",
     fields=["name", "status", "type", "bid_strategy", "portfolio_strategy",

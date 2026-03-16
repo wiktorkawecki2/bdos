@@ -19,10 +19,19 @@ accs = Registry().all()
 import sys; sys.stdout.reconfigure(encoding='utf-8')
 from bdos import connect
 ctx = connect("alias-konta")
+account = ctx.account
 
 result = ctx.engine.execute(entity="change_history", days=29, limit=100)
 # Klucze w result.data: change_time, operation, resource_type, campaign, user_email, client_type
 ```
+
+## Kontekst konta — uwzględniaj przy analizie zmian
+
+Sprawdź `ctx.context` — odnieś zmiany do konfiguracji konta:
+- **Reguły** (`account.rules`) → jeśli zmiana dotyczy kampanii z alertem (np. CPA powyżej progu) — zaznacz: "ta kampania ma CPA powyżej celu, zmiana mogła wpłynąć na wynik"
+- **Preferencje** (`account.profile.preferences`) → jeśli zmiana łamie preferencję klienta — **oznacz jako red flag** (np. ktoś dodał broad match, a klient tego nie chce)
+- **Target ROAS/CPA** → przy zmianach biddingu/budżetu porównaj z celem konta
+- **Sezonowość** → przy zmianach budżetu zaznacz czy to szczyt/dołek (kontekst dla decyzji)
 
 ## Co pokazać
 

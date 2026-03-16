@@ -45,8 +45,21 @@ Zapytaj użytkownika które konto zdiagnozować (pokaż **nazwy** kont, NIE alia
    account = ctx.account
    ```
 
-2. **Sprawdź czy konto ma reguły**
+2. **Sprawdź kontekst konta** (reguły, preferencje, cele)
+   ```python
+   print(ctx.context)
+   # Sprawdź preferencje — musisz je respektować w rekomendacjach
+   if account.profile.preferences:
+       print(f"Preferencje: {account.profile.preferences}")
+   # Sprawdź target — do odniesienia wyników
+   if account.profile.target_cpa:
+       print(f"Target CPA: {account.profile.target_cpa}")
+   if account.profile.target_roas:
+       print(f"Target ROAS: {account.profile.target_roas}")
+   ```
    Jeśli `account.configured == False` lub `len(account.rules) == 0` → zaproponuj ustalenie reguł i kontekstu biznesowego (skill `/bdos-setup`). Jeśli użytkownik odmówi — kontynuuj bez reguł.
+
+   **Preferencje uwzględniaj w rekomendacjach** — np. jeśli klient "nie chce broad match", nie rekomenduj przejścia na broad. Jeśli ma limit budżetu na PMax, nie proponuj zwiększenia ponad limit.
 
 3. **Uruchom diagnostykę**
    ```python
