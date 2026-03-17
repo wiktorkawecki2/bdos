@@ -155,9 +155,17 @@ Wklej w terminal i naciśnij Enter:
 curl -sS https://webi.sh/gh | sh
 ```
 
-Po zakończeniu **zamknij terminal i otwórz nowy** (żeby komenda `gh` była dostępna).
+Teraz wklej **dwie komendy osobno** (po każdej naciśnij Enter):
 
-W nowym terminalu wklej i naciśnij Enter:
+```
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+```
+source ~/.zshrc
+```
+
+Teraz wklej i naciśnij Enter:
 
 ```
 gh auth login

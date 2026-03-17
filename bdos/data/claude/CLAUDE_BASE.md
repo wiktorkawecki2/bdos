@@ -29,6 +29,7 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 | **Duża zmiana budżetu** (>30%) | WYSOKIE | Pokaż: stary → nowy, zmiana %, ostrzeż o wpływie na Smart Bidding. Learning period 7-14 dni. |
 | **Kampania bez targetowania geo** | WYSOKIE | **NIGDY nie zostawiaj kampanii bez lokalizacji.** Sprawdź geo po każdej zmianie ustawień kampanii. |
 | **Wstrzymywanie kampanii z dobrymi wynikami** | WYSOKIE | Sprawdź metryki (ROAS, konwersje, udział w kosztach). Ostrzeż jeśli kampania dowozi kluczowe wyniki. |
+| **Wstrzymywanie kampanii PMax z listing groups per item_id** | WYSOKIE | **ZAWSZE sprawdź czy te same item_id nie są EXCLUDED w innych kampaniach.** Nie wystarczy sprawdzić product_type — sprawdź pełne drzewo listing group do poziomu `product_item_id.value`. Bez tego produkty mogą przestać się wyświetlać. |
 | **Broad match keywords** | ŚREDNIE | **ZAWSZE pytaj użytkownika.** Nigdy nie dodawaj broad match bez zgody. Domyślnie: exact + phrase. |
 | **Włączanie automatycznych rekomendacji Google** (auto-apply) | ŚREDNIE | **NIGDY nie włączaj.** Ostrzeż użytkownika jeśli są włączone. |
 
@@ -49,8 +50,8 @@ Gdy informacje w plikach są sprzeczne, **wygrywa wyższy poziom**:
 
 **Etykiety zmian — OBOWIĄZKOWE:**
 - **Kampania**: **ZAWSZE** dodawaj etykietę `BDOS:DD.MM` (np. `BDOS:22.02`) do KAŻDEJ kampanii, którą tworzysz lub modyfikujesz. Automatycznie, bez pytania. Wyjątek: konto ma `skip_labels: true` w regułach.
-- **Reklamy i keywords**: Przy dodawaniu/modyfikowaniu reklam lub słów kluczowych **ZAWSZE pytaj użytkownika** czy chce dodać etykietę `BDOS:DD.MM` również na poziomie tych elementów. Nie dodawaj automatycznie — czekaj na decyzję.
-- **W preview (dry_run) ZAWSZE informuj** użytkownika że po wykonaniu zostanie dodana etykieta `BDOS:DD.MM` do kampanii + zapytaj o etykietę na reklamach/keywords.
+- **Reklamy i keywords (tylko Search)**: Przy dodawaniu/modyfikowaniu reklam lub słów kluczowych w kampaniach **Search** pytaj użytkownika czy chce dodać etykietę `BDOS:DD.MM` na poziomie tych elementów. **NIE pytaj o etykiety na reklamach/keywords dla PMax, Shopping, Display** — te typy kampanii nie mają tradycyjnych reklam ani keywords.
+- **W preview (dry_run) ZAWSZE informuj** użytkownika że po wykonaniu zostanie dodana etykieta `BDOS:DD.MM` do kampanii. Dla Search — zapytaj dodatkowo o etykietę na reklamach/keywords.
 
 **Keywords — match type to TOŻSAMOŚĆ frazy:**
 - Keyword "buty" [exact] i "buty" [phrase] to **DWA RÓŻNE byty** w Google Ads. Mają osobne statusy, stawki, Quality Score.
@@ -122,6 +123,7 @@ Preferencja ≠ reguła diagnostyczna. Preferencja = stała zasada klienta. Regu
 ### "Strategia / bid strategy / skalowanie" → `/bdos-strategy`
 ### "Keyword research / wolumeny fraz / rozpoznawalność marki / propozycje słów kluczowych" → `/bdos-keyword-research`
 ### "Analiza cen / wpływ cen / podwyżki / Price Panda" → `/bdos-price-panda`
+### "Sezonowość / czy wydajemy odpowiednio / budżety vs sezon / co skalować" → `/bdos-sezonowosc`
 ### "Zapytaj Andrzeja / co mówi Karol / best practices / jak robić PMax" → `/bdos-zapytaj-andrzeja`
 ### "Co się zmieniło na koncie?" → `/bdos-changes` lub:
 ```python
@@ -255,7 +257,7 @@ from bdos.core.mutations import (
     create_rsa,             # Responsive Search Ad
     create_dsa,             # Dynamic Search Ad
     change_bidding,         # Zmiana strategii biddingu
-    manage_listing_groups,  # Exclude/include product types w PMax
+    manage_listing_groups,  # Exclude/include product types lub item IDs w PMax
     create_sitelinks,       # Sitelink assets + przypisanie do kampanii
     update_sitelink_status, # Zmień status sitelink (PAUSED/ENABLED)
     create_callouts,        # Callout assets + przypisanie do kampanii
@@ -265,8 +267,12 @@ from bdos.core.mutations import (
     create_portfolio_bidding,  # Portfolio bidding strategy + przypisanie do kampanii
     toggle_ai_max,              # Włącz/wyłącz AI Max for Search na kampanii
     update_ad_urls,             # Zmień Final URL na reklamach w grupie/kampanii
+    set_ad_schedule,            # Harmonogram reklam (dni + godziny, domyślnie Pon-Pt 6-18)
+    remove_ad_schedule,         # Usuń harmonogram (reklamy całą dobę)
 )
 ```
+- **Parametr kampanii to ZAWSZE `campaign=` (str)** — NIE `campaign_id=`. ID jako string: `campaign='23630208124'`
+- Przykład: `pause_campaign(ctx, campaign='23630208124', dry_run=True)`
 - Wszystkie zwracają `dict`: `{"success": True/False, ...}` | `dry_run=True` domyślnie
 - **Gdy brakuje mutacji w `mutations.py`** → pisz przez `ctx.client.mutate()` (ma SafetyLimits, auto-label, auto-cache-clear). Procedura dry_run obowiązuje tak samo. Przeczytaj knowledge-scripts.md przed pisaniem surowych mutacji
 - **NIGDY** nie mów użytkownikowi "zrób to ręcznie w panelu Google Ads" — jeśli API to obsługuje, napisz mutację

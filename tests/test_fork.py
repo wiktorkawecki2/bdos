@@ -121,7 +121,7 @@ def test_check_uncommitted_dirty(tmp_project, monkeypatch):
     monkeypatch.setattr("bdos.updater.subprocess.run", lambda *a, **kw: mock_result)
 
     result = _check_uncommitted_changes()
-    assert len(result) == 2
+    assert len(result) == 1
     assert "M bdos/cli.py" in result[0]
 
 

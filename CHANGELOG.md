@@ -1,5 +1,41 @@
 # BDOS AI — Changelog
 
+## v1.0.4 (17.03.2026)
+
+### Sezonowość — nowy moduł i skill
+- Nowy moduł `bdos/tools/seasonality.py` — analiza sezonowości konta na 4 poziomach
+- `monthly_overview(ctx)` — przegląd 13 miesięcy, automatyczny zapis sezonowości do profilu konta (`seasonality` + `last_year_monthly`)
+- `analyze(ctx)` — porównanie 30d vs ub.r. z 4 warstwami:
+  - **Kampanie** — pełne konto (totals z `campaigns` entity, nie `shopping_performance`)
+  - **Product types** — z `shopping_performance`, porównanie per typ + lookahead na następny miesiąc
+  - **Brands** — porównanie per marka produktu
+  - **Produkty** — drill-down: niedowydatki, marnotrawcy, top performers (z item_id)
+- `coverage` — ile % wydatków/wartości konta pokrywają dane produktowe (konta lead gen = 0%, pełna analiza przez warstwę kampaniową)
+- Nowy skill `/bdos-sezonowosc` — procedura krok po kroku, prezentacja w języku klienta
+- Routing w CLAUDE_BASE: "sezonowość / czy wydajemy odpowiednio / budżety vs sezon" → `/bdos-sezonowosc`
+
+### Mutacje — harmonogram reklam
+- `set_ad_schedule(ctx, campaign, days, start_hour, end_hour, dry_run)` — ustawia harmonogram wyświetlania. Domyślnie Pon-Pt 6:00-18:00. Automatycznie czyści istniejące harmonogramy
+- `remove_ad_schedule(ctx, campaign, dry_run)` — usuwa harmonogram (reklamy całą dobę)
+- Nowe enumy: `DAY_MONDAY..DAY_SUNDAY`, `MINUTE_ZERO..MINUTE_FORTY_FIVE`
+
+### Mutacje — manage_listing_groups z item_id
+- `manage_listing_groups` — nowy parametr `item_ids` do exclude/include po `product_item_id` (nie tylko `product_type`)
+- `_make_dimension("item_id", value)` — obsługa wymiaru item_id w listing group filters
+- `_resolve_campaign` — akceptuje `int` oprócz `str` (auto-konwersja)
+
+### Bezpieczeństwo zmian
+- Nowa reguła: wstrzymywanie kampanii PMax z listing groups per item_id → sprawdź czy te same item_id nie są EXCLUDED w innych kampaniach
+- Etykiety zmian — precyzja: pytaj o etykiety na reklamach/keywords **tylko dla Search**. PMax, Shopping, Display nie mają tradycyjnych reklam/keywords — nie pytaj
+
+### Wiedza i pułapki
+- Pułapka `MinuteOfHour.ZERO = 2` (nie 0!) — proto enumy z logicznym zerem ≠ proto 0. Dotyczy DayOfWeek, MinuteOfHour i każdego enuma gdzie wartość "zero/pierwsza" ma int > 0
+- Dane klientów w core — `"unikalnekosmetyki.pl"` → `"example-shop.pl"`, `"vin in"` → `"marka X"` (core jest publiczny)
+
+### Onboarding
+- Nowe szablony: `onboarding-mcp-mac.md`, `onboarding-mcp-windows.md` — instrukcje MCP
+- Zaktualizowany `onboarding-mac.md`
+
 ## v1.0.3 (15.03.2026)
 
 ### Kontekst konta — automatyczny

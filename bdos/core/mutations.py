@@ -97,6 +97,19 @@ LISTING_GROUP_UNIT = 3
 # AssetLinkStatus — inne niż CampaignStatus!
 ASSET_LINK_ENABLED = 2
 ASSET_LINK_PAUSED = 4
+# DayOfWeek — UWAGA: MONDAY=2 (nie 1!), 0=UNSPECIFIED
+DAY_MONDAY = 2
+DAY_TUESDAY = 3
+DAY_WEDNESDAY = 4
+DAY_THURSDAY = 5
+DAY_FRIDAY = 6
+DAY_SATURDAY = 7
+DAY_SUNDAY = 8
+# MinuteOfHour — UWAGA: ZERO=2 (nie 0!), 0=UNSPECIFIED
+MINUTE_ZERO = 2
+MINUTE_FIFTEEN = 3
+MINUTE_THIRTY = 4
+MINUTE_FORTY_FIVE = 5
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -127,9 +140,10 @@ def _cid(ctx) -> str:
     return ctx.account.id.replace("-", "")
 
 
-def _resolve_campaign(ctx, ref: str) -> dict:
+def _resolve_campaign(ctx, ref: str | int) -> dict:
     """Znajdź kampanię po nazwie lub ID. Zwraca dict z id, name, status, resource_name, budget_rn."""
     cid = _cid(ctx)
+    ref = str(ref)
     safe = ref.replace("'", "\\'")
 
     if ref.strip().isdigit():
@@ -383,6 +397,12 @@ def _make_dimension(dimension_name: str, value: str | None = None):
                 value="", index=index,
             )
 
+    elif dimension_name == "item_id":
+        if value is not None:
+            dim.product_item_id = ListingGroupFilterDimension.ProductItemId(value=value)
+        else:
+            dim.product_item_id = ListingGroupFilterDimension.ProductItemId(value="")
+
     elif dimension_name == "product_channel":
         if value is not None:
             channel_val = 2 if value.upper() == "ONLINE" else 3  # ONLINE=2, LOCAL=3
@@ -407,7 +427,7 @@ def _make_dimension(dimension_name: str, value: str | None = None):
 
 
 _VALID_DIMENSIONS = set(_PRODUCT_TYPE_LEVELS) | set(_CUSTOM_LABEL_INDICES) | {
-    "brand", "product_channel", "product_condition",
+    "brand", "item_id", "product_channel", "product_condition",
 }
 
 
@@ -523,7 +543,7 @@ def create_pmax_feed_only(
        product_types=["panele winylowe"], product_type_level=2, parent_product_type="panele podłogowe"
 
     2) Generic (listing_filters) — obsługuje dowolną kombinację wymiarów:
-       listing_filters=[{"dimension": "brand", "values": ["vin in"]}]
+       listing_filters=[{"dimension": "brand", "values": ["marka X"]}]
        listing_filters=[
            {"dimension": "product_type_l1", "values": ["panele podłogowe"]},
            {"dimension": "product_type_l2", "values": ["panele winylowe"]},
@@ -1916,7 +1936,7 @@ def create_dsa_campaign(
     Args:
         ctx: BdosContext
         name: nazwa kampanii
-        domain: domena strony (np. "unikalnekosmetyki.pl")
+        domain: domena strony (np. "example-shop.pl")
         budget_daily: budżet dzienny w walucie konta
         ads: lista dict z kluczami "description" i "description2" (max 90 zn. każdy)
         ad_group_name: nazwa grupy reklam (domyślnie = name)
@@ -2096,14 +2116,19 @@ def manage_listing_groups(
     ctx,
     campaign: str = None,
     product_types: list[str] = None,
+    item_ids: list[str] = None,
     action: str = "exclude",
     asset_group: str | None = None,
     dry_run: bool = True, **kwargs,
 ) -> dict:
-    """Zmień status filtrów produktów w PMax (exclude/include product types).
+    """Zmień status filtrów produktów w PMax (exclude/include product types lub item IDs).
 
     Zamienia UNIT_INCLUDED ↔ UNIT_EXCLUDED na istniejących listing group filters.
     Operacja atomic: remove old + create new w jednym mutate.
+
+    Tryby:
+    - product_types=['panele winylowe'] — filtruje po product_type
+    - item_ids=['17390', '17391'] — filtruje po product_item_id
     """
     _validate_kwargs("manage_listing_groups", kwargs, {
         "campaign_id": "Użyj: campaign=<nazwa lub ID>",
@@ -2111,11 +2136,14 @@ def manage_listing_groups(
         "types": "Użyj: product_types=[<lista>]",
         "asset_group_id": "Użyj: asset_group=<nazwa lub ID>",
         "asset_group_name": "Użyj: asset_group=<nazwa lub ID>",
+        "item_id": "Użyj: item_ids=[<lista>]",
     })
     if not campaign:
         return {"success": False, "error": "Parametr 'campaign' jest wymagany (nazwa lub ID)"}
-    if not product_types:
-        return {"success": False, "error": "Parametr 'product_types' jest wymagany (lista typów produktów)"}
+    if not product_types and not item_ids:
+        return {"success": False, "error": "Podaj product_types=[...] lub item_ids=[...]"}
+    if product_types and item_ids:
+        return {"success": False, "error": "Podaj product_types LUB item_ids, nie oba naraz"}
     if action not in ("exclude", "include"):
         return {"success": False, "error": f"Nieznana akcja: '{action}'. Dostępne: exclude, include"}
 
@@ -2159,18 +2187,29 @@ def manage_listing_groups(
     ag_name = ag.get("asset_group_name", "?")
     ag_rn = f"customers/{cid}/assetGroups/{ag_id}"
 
+    # --- Determine mode: product_type vs item_id ---
+    use_item_ids = bool(item_ids)
+
     # --- Read current listing group filters ---
-    # Short keys after client.query(): resource_name, asset_group_listing_group_filter_type,
-    # value, level, parent_listing_group_filter
-    filters_raw = ctx.client.query(
-        f"SELECT asset_group_listing_group_filter.resource_name, "
-        f"asset_group_listing_group_filter.type, "
-        f"asset_group_listing_group_filter.case_value.product_type.value, "
-        f"asset_group_listing_group_filter.case_value.product_type.level, "
-        f"asset_group_listing_group_filter.parent_listing_group_filter "
-        f"FROM asset_group_listing_group_filter "
-        f"WHERE asset_group.id = {ag_id}"
-    )
+    if use_item_ids:
+        filters_raw = ctx.client.query(
+            f"SELECT asset_group_listing_group_filter.resource_name, "
+            f"asset_group_listing_group_filter.type, "
+            f"asset_group_listing_group_filter.case_value.product_item_id.value, "
+            f"asset_group_listing_group_filter.parent_listing_group_filter "
+            f"FROM asset_group_listing_group_filter "
+            f"WHERE asset_group.id = {ag_id}"
+        )
+    else:
+        filters_raw = ctx.client.query(
+            f"SELECT asset_group_listing_group_filter.resource_name, "
+            f"asset_group_listing_group_filter.type, "
+            f"asset_group_listing_group_filter.case_value.product_type.value, "
+            f"asset_group_listing_group_filter.case_value.product_type.level, "
+            f"asset_group_listing_group_filter.parent_listing_group_filter "
+            f"FROM asset_group_listing_group_filter "
+            f"WHERE asset_group.id = {ag_id}"
+        )
     if not filters_raw:
         return {"success": False, "error": f"Asset group '{ag_name}' nie ma listing group filters"}
 
@@ -2178,58 +2217,96 @@ def manage_listing_groups(
     changes = []
     skipped = []
 
-    for pt in product_types:
-        pt_lower = pt.strip().lower()
-        matched_filter = None
-        for f in filters_raw:
-            f_type = f.get("asset_group_listing_group_filter_type")
-            if f_type == SUBDIVISION:
-                continue
-            f_value = str(f.get("value", "") or "").strip()
-            if not f_value:
-                continue
-            if pt_lower in f_value.lower():
-                matched_filter = f
-                break
+    if use_item_ids:
+        # --- item_id mode ---
+        for item_id in item_ids:
+            item_id = str(item_id).strip()
+            matched_filter = None
+            for f in filters_raw:
+                f_type = f.get("asset_group_listing_group_filter_type")
+                if f_type == SUBDIVISION:
+                    continue
+                f_value = str(f.get("value", "") or "").strip()
+                if f_value == item_id:
+                    matched_filter = f
+                    break
 
-        if matched_filter is None:
-            available = sorted(set(
-                str(f.get("value", "")).strip() for f in filters_raw
-                if f.get("asset_group_listing_group_filter_type") != SUBDIVISION
-                and str(f.get("value", "")).strip()
-            ))
-            return {"success": False, "error":
-                    f"Nie znaleziono product type '{pt}' w filtrach.\n"
-                    f"Dostępne wartości: {', '.join(available[:20])}"}
+            if matched_filter is None:
+                return {"success": False, "error":
+                        f"Nie znaleziono item_id '{item_id}' w listing group filters kampanii '{camp['name']}'."}
 
-        cur_type = matched_filter.get("asset_group_listing_group_filter_type")
-        if cur_type == target_type:
-            skipped.append({
-                "product_type": str(matched_filter.get("value", "")),
-                "reason": f"już {'EXCLUDED' if action == 'exclude' else 'INCLUDED'}",
-            })
-        else:
-            changes.append({
-                "matched_value": str(matched_filter.get("value", "")),
-                "old_type": "INCLUDED" if cur_type == UNIT_INCLUDED else "EXCLUDED",
-                "new_type": "EXCLUDED" if action == "exclude" else "INCLUDED",
-                "resource_name": matched_filter.get("resource_name", ""),
-                "parent": matched_filter.get("parent_listing_group_filter", ""),
-                "level": matched_filter.get("level"),
-            })
+            cur_type = matched_filter.get("asset_group_listing_group_filter_type")
+            if cur_type == target_type:
+                skipped.append({
+                    "item_id": item_id,
+                    "reason": f"już {'EXCLUDED' if action == 'exclude' else 'INCLUDED'}",
+                })
+            else:
+                changes.append({
+                    "matched_value": item_id,
+                    "old_type": "INCLUDED" if cur_type == UNIT_INCLUDED else "EXCLUDED",
+                    "new_type": "EXCLUDED" if action == "exclude" else "INCLUDED",
+                    "resource_name": matched_filter.get("resource_name", ""),
+                    "parent": matched_filter.get("parent_listing_group_filter", ""),
+                    "dimension": "item_id",
+                })
+    else:
+        # --- product_type mode (original) ---
+        for pt in product_types:
+            pt_lower = pt.strip().lower()
+            matched_filter = None
+            for f in filters_raw:
+                f_type = f.get("asset_group_listing_group_filter_type")
+                if f_type == SUBDIVISION:
+                    continue
+                f_value = str(f.get("value", "") or "").strip()
+                if not f_value:
+                    continue
+                if pt_lower in f_value.lower():
+                    matched_filter = f
+                    break
+
+            if matched_filter is None:
+                available = sorted(set(
+                    str(f.get("value", "")).strip() for f in filters_raw
+                    if f.get("asset_group_listing_group_filter_type") != SUBDIVISION
+                    and str(f.get("value", "")).strip()
+                ))
+                return {"success": False, "error":
+                        f"Nie znaleziono product type '{pt}' w filtrach.\n"
+                        f"Dostępne wartości: {', '.join(available[:20])}"}
+
+            cur_type = matched_filter.get("asset_group_listing_group_filter_type")
+            if cur_type == target_type:
+                skipped.append({
+                    "product_type": str(matched_filter.get("value", "")),
+                    "reason": f"już {'EXCLUDED' if action == 'exclude' else 'INCLUDED'}",
+                })
+            else:
+                changes.append({
+                    "matched_value": str(matched_filter.get("value", "")),
+                    "old_type": "INCLUDED" if cur_type == UNIT_INCLUDED else "EXCLUDED",
+                    "new_type": "EXCLUDED" if action == "exclude" else "INCLUDED",
+                    "resource_name": matched_filter.get("resource_name", ""),
+                    "parent": matched_filter.get("parent_listing_group_filter", ""),
+                    "level": matched_filter.get("level"),
+                    "dimension": "product_type",
+                })
+
+    label_key = "item_id" if use_item_ids else "product_type"
 
     if not changes:
         return {"success": True, "dry_run": True, "preview": {
             "campaign_name": camp["name"], "asset_group": ag_name,
             "action": action, "changes": [], "skipped": skipped,
-            "message": "Brak zmian — wszystkie product types już mają żądany status",
+            "message": f"Brak zmian — wszystkie {label_key}s już mają żądany status",
         }}
 
     if dry_run:
         return {"success": True, "dry_run": True, "preview": {
             "campaign_id": camp["id"], "campaign_name": camp["name"],
             "asset_group": ag_name, "action": action,
-            "changes": [{"product_type": c["matched_value"],
+            "changes": [{label_key: c["matched_value"],
                          "old": c["old_type"], "new": c["new_type"]} for c in changes],
             "skipped": skipped,
         }}
@@ -2251,9 +2328,14 @@ def manage_listing_groups(
             temp_rn = f"customers/{cid}/assetGroupListingGroupFilters/{ag_id}~{-(i + 1)}"
 
             dim = ListingGroupFilterDimension()
-            dim.product_type = ListingGroupFilterDimension.ProductType(
-                value=c["matched_value"], level=c["level"]
-            )
+            if c.get("dimension") == "item_id":
+                dim.product_item_id = ListingGroupFilterDimension.ProductItemId(
+                    value=c["matched_value"]
+                )
+            else:
+                dim.product_type = ListingGroupFilterDimension.ProductType(
+                    value=c["matched_value"], level=c["level"]
+                )
 
             new_filter = AssetGroupListingGroupFilter()
             new_filter.resource_name = temp_rn
@@ -2275,7 +2357,7 @@ def manage_listing_groups(
             "campaign_id": camp["id"], "campaign_name": camp["name"],
             "asset_group": ag_name, "action": action,
             "changed_count": len(changes),
-            "changes": [{"product_type": c["matched_value"],
+            "changes": [{label_key: c["matched_value"],
                          "old": c["old_type"], "new": c["new_type"]} for c in changes],
             "skipped": skipped,
         }
@@ -3341,3 +3423,198 @@ def update_ad_urls(
         }
     except GoogleAdsException as e:
         return {"success": False, "error": f"Błąd zmiany URL: {_friendly_error(e)}"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# AD SCHEDULE — harmonogram wyświetlania reklam
+# ═══════════════════════════════════════════════════════════════════
+
+_DAY_NAME_TO_ENUM = {
+    "MON": DAY_MONDAY, "TUE": DAY_TUESDAY, "WED": DAY_WEDNESDAY,
+    "THU": DAY_THURSDAY, "FRI": DAY_FRIDAY, "SAT": DAY_SATURDAY, "SUN": DAY_SUNDAY,
+}
+_DAY_ENUM_TO_NAME = {
+    DAY_MONDAY: "Pon", DAY_TUESDAY: "Wt", DAY_WEDNESDAY: "Śr",
+    DAY_THURSDAY: "Czw", DAY_FRIDAY: "Pt", DAY_SATURDAY: "Sob", DAY_SUNDAY: "Nd",
+}
+
+
+def set_ad_schedule(
+    ctx,
+    campaign: str,
+    days: list[str] | None = None,
+    start_hour: int = 6,
+    end_hour: int = 18,
+    dry_run: bool = True,
+    **kwargs,
+) -> dict:
+    """Ustaw harmonogram wyświetlania reklam na kampanii.
+
+    Najpierw usuwa istniejące harmonogramy, potem ustawia nowe.
+    Domyślnie: Pon-Pt 6:00-18:00 (bez weekendów).
+
+    Args:
+        ctx: BdosContext
+        campaign: ID kampanii (str)
+        days: lista dni tygodnia, np. ['MON','TUE','WED','THU','FRI'].
+              Domyślnie Pon-Pt. Dozwolone: MON, TUE, WED, THU, FRI, SAT, SUN
+        start_hour: godzina rozpoczęcia (0-23), domyślnie 6
+        end_hour: godzina zakończenia (1-24), domyślnie 18
+        dry_run: True = preview, False = wykonaj
+
+    Returns:
+        dict z kluczami: success, dry_run, campaign_id, schedule, operations
+    """
+    _validate_kwargs("set_ad_schedule", kwargs, {
+        "campaign_id": "Użyj campaign= (str)",
+    })
+
+    if days is None:
+        days = ["MON", "TUE", "WED", "THU", "FRI"]
+
+    # Walidacja dni
+    invalid = [d for d in days if d.upper() not in _DAY_NAME_TO_ENUM]
+    if invalid:
+        return {"success": False, "error": f"Nieznane dni: {invalid}. Dozwolone: {list(_DAY_NAME_TO_ENUM.keys())}"}
+
+    # Walidacja godzin
+    if not (0 <= start_hour <= 23):
+        return {"success": False, "error": f"start_hour musi być 0-23, got {start_hour}"}
+    if not (1 <= end_hour <= 24):
+        return {"success": False, "error": f"end_hour musi być 1-24, got {end_hour}"}
+    if start_hour >= end_hour:
+        return {"success": False, "error": f"start_hour ({start_hour}) musi być < end_hour ({end_hour})"}
+
+    cid = ctx.customer_id
+    campaign_rn = f"customers/{cid}/campaigns/{campaign}"
+
+    # 1. Pobierz istniejące ad schedules do usunięcia
+    existing = ctx.client.query(f"""
+        SELECT campaign_criterion.criterion_id,
+               campaign_criterion.ad_schedule.day_of_week
+        FROM campaign_criterion
+        WHERE campaign_criterion.type = 'AD_SCHEDULE'
+        AND campaign.id = {campaign}
+    """)
+
+    # 2. Buduj operacje REMOVE (istniejące) + CREATE (nowe)
+    ops = []
+
+    # Remove existing
+    for row in existing:
+        criterion_rn = f"customers/{cid}/campaignCriteria/{campaign}~{row['criterion_id']}"
+        op = MutateOperation()
+        op.campaign_criterion_operation.remove = criterion_rn
+        ops.append(op)
+
+    # Create new
+    day_enums = [_DAY_NAME_TO_ENUM[d.upper()] for d in days]
+    for day_enum in day_enums:
+        op = MutateOperation()
+        criterion = op.campaign_criterion_operation.create
+        criterion.campaign = campaign_rn
+        criterion.ad_schedule.day_of_week = day_enum
+        criterion.ad_schedule.start_hour = start_hour
+        criterion.ad_schedule.start_minute = MINUTE_ZERO
+        criterion.ad_schedule.end_hour = end_hour
+        criterion.ad_schedule.end_minute = MINUTE_ZERO
+        ops.append(op)
+
+    # Opis harmonogramu
+    day_names = [_DAY_ENUM_TO_NAME[_DAY_NAME_TO_ENUM[d.upper()]] for d in days]
+    schedule_desc = f"{', '.join(day_names)} {start_hour}:00–{end_hour}:00"
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "campaign_id": campaign,
+            "schedule": schedule_desc,
+            "existing_removed": len(existing),
+            "new_schedules": len(day_enums),
+            "operations": len(ops),
+        }
+
+    try:
+        ctx.client.mutate(ops, dry_run=False)
+        return {
+            "success": True, "dry_run": False,
+            "campaign_id": campaign,
+            "schedule": schedule_desc,
+            "existing_removed": len(existing),
+            "new_schedules": len(day_enums),
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd ustawienia harmonogramu: {_friendly_error(e)}"}
+
+
+def remove_ad_schedule(
+    ctx,
+    campaign: str,
+    dry_run: bool = True,
+    **kwargs,
+) -> dict:
+    """Usuń harmonogram wyświetlania reklam z kampanii (reklamy całą dobę).
+
+    Args:
+        ctx: BdosContext
+        campaign: ID kampanii (str)
+        dry_run: True = preview, False = wykonaj
+
+    Returns:
+        dict z kluczami: success, dry_run, campaign_id, removed
+    """
+    _validate_kwargs("remove_ad_schedule", kwargs, {
+        "campaign_id": "Użyj campaign= (str)",
+    })
+
+    cid = ctx.customer_id
+
+    existing = ctx.client.query(f"""
+        SELECT campaign_criterion.criterion_id,
+               campaign_criterion.ad_schedule.day_of_week,
+               campaign_criterion.ad_schedule.start_hour,
+               campaign_criterion.ad_schedule.end_hour
+        FROM campaign_criterion
+        WHERE campaign_criterion.type = 'AD_SCHEDULE'
+        AND campaign.id = {campaign}
+    """)
+
+    if not existing:
+        return {
+            "success": True, "dry_run": dry_run,
+            "campaign_id": campaign,
+            "removed": 0,
+            "message": "Brak harmonogramu — kampania już wyświetla się całą dobę.",
+        }
+
+    ops = []
+    for row in existing:
+        criterion_rn = f"customers/{cid}/campaignCriteria/{campaign}~{row['criterion_id']}"
+        op = MutateOperation()
+        op.campaign_criterion_operation.remove = criterion_rn
+        ops.append(op)
+
+    schedule_info = []
+    for row in existing:
+        day = row.get("day_of_week", "?")
+        sh = row.get("start_hour", "?")
+        eh = row.get("end_hour", "?")
+        schedule_info.append(f"{day} {sh}:00–{eh}:00")
+
+    if dry_run:
+        return {
+            "success": True, "dry_run": True,
+            "campaign_id": campaign,
+            "to_remove": len(ops),
+            "current_schedule": schedule_info,
+        }
+
+    try:
+        ctx.client.mutate(ops, dry_run=False, allow_remove=True)
+        return {
+            "success": True, "dry_run": False,
+            "campaign_id": campaign,
+            "removed": len(ops),
+        }
+    except GoogleAdsException as e:
+        return {"success": False, "error": f"Błąd usuwania harmonogramu: {_friendly_error(e)}"}

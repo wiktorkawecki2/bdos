@@ -987,6 +987,7 @@ Te błędy się powtarzają. **Każdy z nich = crash lub złe wyniki**:
 - **Bidding strategy**: `maximize_clicks` NIE ISTNIEJE jako pole Campaign. Użyj `target_spend`. Pełna tabela → sekcja 7 "Zmiana bidding strategy"
 - **update_mask — subfields**: pola z sub-message (bidding, settings) wymagają ścieżek do subfields: `target_spend.target_spend_micros` NIE `target_spend`. Bez tego → `FIELD_HAS_SUBFIELDS` error
 - **Puste proto = silent no-op**: samo "dotknięcie" proto pola (`op.update.target_spend`) bez ustawienia wartości → API zwróci success ale nic nie zmieni
+- **Enumy z logicznym zerem ≠ proto 0**: `MinuteOfHour.ZERO = 2` (nie 0!), `DayOfWeek.MONDAY = 2` (nie 1!). Pisząc `ad_schedule.start_minute = 0` ustawiasz `UNSPECIFIED` → API rzuci `REQUIRED field not present`. ZAWSZE używaj named enum: `MinuteOfHour.ZERO`, `DayOfWeek.MONDAY` itd. Dotyczy KAŻDEGO enuma gdzie wartość logiczna "zero/pierwsza" ma proto int > 0
 
 ### Listing group filters (GAQL)
 - **NIE ISTNIEJĄ** pola: `.vertical`, `.dimension_type`, `.dimension_value` — crash
