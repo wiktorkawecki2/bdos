@@ -51,15 +51,14 @@ my/todos.yaml
 my/branding.yaml
 my/assets/
 
-# Przestrzeń użytkownika — nie commitować do core repo.
-# Jeśli masz forka i chcesz wersjonować swoje pliki, usuń tę linię:
-my/
+# Przestrzeń użytkownika — fork mode: my/ jest wersjonowane
+# my/
 
 # Backup przed update
 _backup/
 
 # Lokalna konfiguracja
-bdos_config.yaml
+# bdos_config.yaml
 my/.last_update_sha
 
 # CLAUDE.md jest generowany lokalnie (bdos update --regenerate)

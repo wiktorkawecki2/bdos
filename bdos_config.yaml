@@ -1,0 +1,12 @@
+version: 1.0.4
+updated_at: '2026-03-18'
+upstream_url: https://github.com/liveads-pl/BDOS-AI.git
+migrated: false
+claude_md:
+  include_user: true
+  knowledge_auto_scan: true
+commands:
+  base_prefix: bdos-
+  sync_on_update: true
+fork:
+  enabled: true
